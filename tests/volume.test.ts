@@ -2,7 +2,7 @@ import { attachVolume, volumeSource, feedHasVolume, closedCandles, isForming, gr
 import { yahooOnly, yahooId, yahooVolumeMulti } from '../src/fallback';
 import { lotUnits, lotInfo } from '../src/lots';
 import { SYMBOLS } from '../src/markets';
-import { vsaAnalyze, hasRealVolume } from '../src/vsa';
+import { hasRealVolume } from '../src/volume';
 import { analyzeAll } from '../src/refine';
 let fails = 0;
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
@@ -37,7 +37,7 @@ ok((volumeSource('frxBROUSD') as any)?.y === 'BZ=F' && (volumeSource('frxXBRUSD'
 ok((volumeSource('frxWTIUSD') as any)?.y === 'CL=F' && (volumeSource('frxXTIUSD') as any)?.y === 'CL=F' && (volumeSource('frxUSOIL') as any)?.y === 'CL=F', 'WTI oil uses NYMEX crude futures volume');
 ok((volumeSource('frxEURGBP') as any)?.y === '6E=F' && (volumeSource('frxAUDJPY') as any)?.y === '6A=F', 'oil patterns do not catch forex crosses (they get their currency legs)');
 
-// the VSA screen says WHY volume is missing (loading / feed failed / too few candles with trades / no source)
+// the volume messages say WHY volume is missing (loading / feed failed / too few candles with trades / no source)
 const gr = 900, c40 = Array.from({ length: 40 }, (_, i) => ({ t: 1_760_000_000 + i * gr, o: 1, h: 2, l: 1, c: 1.5 }));
 ok(volMissingNote('frxXAUUSD', gr, c40).startsWith('Loading real volume'), 'no state yet: says loading');
 setVolState('frxXAUUSD', gr, 'failed');
@@ -77,13 +77,11 @@ ok(granOf(cs) === g, 'granularity read from the candles');
 ok(isForming(cs, (tn + 100) * 1000) && !isForming(cs, (tn + g + 1) * 1000), 'last candle is forming until its time is over');
 ok(closedCandles(cs, (tn + 100) * 1000).length === 29 && closedCandles(cs, (tn + g + 1) * 1000).length === 30, 'forming candle dropped');
 
-// VSA without volume gives no signal at all
+// no volume: detection says so, and the combined engine still works without it
 const nov = Array.from({ length: 80 }, (_, i) => ({ t: tn - (79 - i) * g, o: 100 + i * 0.1, h: 101 + i * 0.1, l: 99 + i * 0.1, c: 100.5 + i * 0.1 }));
-const v0 = vsaAnalyze(nov);
-ok(v0.ok && !v0.hasVolume && v0.signals.length === 0 && v0.bias === 'wait' && !v0.setup && !v0.reversal, 'no real volume: VSA abstains');
 ok(!hasRealVolume(nov) && hasRealVolume(nov.map((x) => ({ ...x, v: 500 }))), 'real volume detection');
 const a = analyzeAll(nov, new Date('2026-10-14T13:00:00Z'));
-ok(a.votes.find((x) => x.method === 'VSA')!.side === null, 'VSA casts no vote without volume');
+ok(a.votes.map((x) => x.method).join() === 'ICT,SMC,PAT,CDL' && !('vsa' in a), 'the combined engine has four voters (ICT, SMC, pattern, candle) and no VSA, volume or not');
 
 // NO REPAINT: whatever the forming candle does, the methods read the same closed candles
 let seed = 5; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -92,18 +90,16 @@ const ser = Array.from({ length: 260 }, (_, i) => { const o = p; p += Math.sin(i
 ok(isForming(ser, now.getTime()), 'test series ends with a forming candle');
 const ser2 = ser.map((x, i) => (i === ser.length - 1 ? { ...x, h: x.h + 3, l: x.l - 3, c: x.c + 2, v: 99999 } : x));
 const A = analyzeAll(ser, now), B = analyzeAll(ser2, now);
-const sig = (r: any) => JSON.stringify([r.ict, r.smc, r.vsa, r.pat, r.cdl]);
-ok(sig(A) === sig(B), 'ICT, SMC, VSA, patterns and candles do not change when only the forming candle changes');
+const sig = (r: any) => JSON.stringify([r.ict, r.smc, r.pat, r.cdl]);
+ok(sig(A) === sig(B), 'ICT, SMC, patterns and candles do not change when only the forming candle changes');
 
-// ---- VSA volume rule: 70% of the last 40 candles + 2 of the newest 3, gaps skipped (was 85%) ----
+// ---- volume rule: 70% of the last 40 candles + 2 of the newest 3, gaps skipped (was 85%) ----
 {
   const g2 = 900, t2 = 1_760_000_000, mk = (hasVol: (i: number) => boolean) => Array.from({ length: 60 }, (_, i) => ({ t: t2 + i * g2, o: 100 + i * 0.1, h: 101 + i * 0.1, l: 99 + i * 0.1, c: 100.5 + i * 0.1, ...(hasVol(i) ? { v: 500 + (i % 7) * 40 } : {}) }));
   ok(hasRealVolume(mk((i) => !(i >= 20 && i < 31))), '29 of 40 candles with volume (the gold case from the screenshot) is enough now');
   ok(!hasRealVolume(mk((i) => i % 2 === 0)), 'half the candles with volume is still not enough');
   ok(!hasRealVolume(mk((i) => i < 55)), 'volume missing on the newest candles: no read (it would be about old candles)');
   ok(hasRealVolume(mk((i) => i !== 59 && i % 9 !== 0)), 'the forming candle may still lack volume');
-  const gap = vsaAnalyze(mk((i) => !(i >= 20 && i < 31)));
-  ok(gap.ok && gap.hasVolume, 'VSA runs through a futures break / quiet gap');
 }
 
 // ---- volume pane helpers ----

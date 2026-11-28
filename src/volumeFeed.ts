@@ -11,8 +11,8 @@ const share = (c: Candle[]) => { const k = volCover(c); return k.of ? k.have / k
 // Wraps a candle callback: every time candles arrive, real volume (see volume.ts) is merged in before they reach the charts and the analysis.
 //  1. Exchange volume first: Binance spot (crypto) or CME / COMEX / NYMEX / ICE futures (forex majors, gold, silver, oil), polled every 20 s.
 //  2. Deriv TICK volume when the futures volume does not load, has too many empty candles, or the pair has no futures contract (crosses).
-//     Only one of the two is used for all candles at a time (never mixed inside one chart) and the VSA screen says which one.
-// If neither can be reached the candles still flow, just without volume (VSA then says so and gives no signal).
+//     Only one of the two is used for all candles at a time (never mixed inside one chart) and the volume label says which one.
+// If neither can be reached the candles still flow, just without volume (the volume tools then say so and give no signal).
 export function withVolume(sym: string, gran: number, count: number, cb: (c: Candle[]) => void, ticks?: TickLoader) {
   const src = feedHasVolume(sym) ? null : volumeSource(sym);
   const tk = !!ticks && !feedHasVolume(sym) && tickVolOk(sym, gran);

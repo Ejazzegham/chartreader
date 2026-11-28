@@ -7,7 +7,7 @@ The same app now also runs in a browser (Chrome, Safari, Edge, Firefox). The pho
 - After login, a trading dashboard:
   - **Left sidebar:** the whole menu (Analysis opens its method list), a Pro card, and your account.
   - **Top bar:** search for any market (press Ctrl+K), live status, notifications, PRO badge, your account.
-  - **Home dashboard:** hero (Analyze / Plan / Execute), **Choose Analysis Method** tiles (ICT, SMC, Top-Down, Scanner, VSA, Candlestick), **Select Market** with **Watchlist / Forex / Crypto / Deriv** tabs and symbol cards, the chart panel (timeframes 1m to 1D; **Pro chart** = TradingView with its drawing tools, **Quick** = the app's own candle chart, which also works for Deriv), and Today's Analysis, Quick Tools and Risk Management cards. "Open ICT analysis" jumps to the full Analysis page with that pair and method.
+  - **Home dashboard:** hero (Analyze / Plan / Execute), **Choose Analysis Method** tiles (ICT, SMC, Top-Down, Scanner, Candlestick), **Select Market** with **Watchlist / Forex / Crypto / Deriv** tabs and symbol cards, the chart panel (timeframes 1m to 1D; **Pro chart** = TradingView with its drawing tools, **Quick** = the app's own candle chart, which also works for Deriv), and Today's Analysis, Quick Tools and Risk Management cards. "Open ICT analysis" jumps to the full Analysis page with that pair and method.
   - **Right panel (from 1240 px):** Market Watch table (Forex / Crypto / Deriv, star to keep a market in your watchlist), Forex Sessions with local times, the news warning and a daily reminder.
 - **Every other page** (Analysis, Markets, Journal, Risk & TP Planner, History, Forex Market Hours, Performance, Trade Checklist, News, Settings, How to use, About, and the method pages) has the same style as the dashboard: a header with a small title line, a big title, a subtitle and a chart picture; rounder cards; section titles with an icon circle; and the same sidebar, top bar and right panel.
 - Pages that are a stack of cards (Settings, Forex Market Hours, Performance, Trade Checklist, Risk planner, How to use, About) are laid out in **two balanced columns**; the Markets list is two columns of rows. This is done by `Cols` in `src/ui.tsx`; inside a column every part sizes itself to the column.
@@ -48,11 +48,11 @@ The site must be served over **https** (the app's PIN hashing and the licence de
 - Firebase console > Authentication > Settings > **Authorized domains**: add your website's domain.
 - If the Firebase **Web API key** is restricted in Google Cloud (Credentials), add your website's address under "HTTP referrers".
 
-## Real volume for VSA (app, website and server)
+## Real volume (app, website and server)
 
-VSA reads real traded volume, not spread. Crypto: Binance spot volume. Forex, gold, silver, DXY: volume of the matching CME / COMEX / ICE futures contract (spot forex has no central exchange). Deriv synthetic indices have no market volume, so VSA reads spread there and says so. The VSA screen names the volume source. Details: `src/volume.ts`, `src/volumeFeed.ts` and CHANGES.md.
+Volume tools (the volume pane, candlestick confirmation, the VSA Zone Strategy and VSA 1-Minute Scalp) read real traded volume, not spread. Crypto: Binance spot volume. Forex, gold, silver, DXY: volume of the matching CME / COMEX / ICE futures contract (spot forex has no central exchange). Deriv synthetic indices have no market volume, so nothing is guessed there. The screens name the volume source. Details: `src/volume.ts`, `src/volumeFeed.ts` and CHANGES.md.
 
-After you change the analysis code in `src/`, run `npm run build:server` (it rebuilds `worker/src/server/analysis/`) and deploy the Worker (`cd worker`, then `npx wrangler deploy`). Until then the Worker's background alerts score VSA with the older copy.
+After you change the analysis code in `src/`, run `npm run build:server` (it rebuilds `worker/src/server/analysis/`) and deploy the Worker (`cd worker`, then `npx wrangler deploy`). Until then the Worker's background alerts use the older copy of the analysis.
 
 ## What is different in the browser
 

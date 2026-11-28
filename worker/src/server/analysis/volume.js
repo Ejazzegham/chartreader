@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.closedCandles = exports.isForming = exports.granOf = exports.volCover = exports.VSA_MIN_COVER = exports.getTickState = exports.setTickState = exports.getVolState = exports.setVolState = exports.hasVolumePath = exports.getVolUsed = exports.setVolUsed = exports.TICK_LABEL = exports.tickVolOk = exports.TICK_MAX_GRAN = exports.feedHasVolume = void 0;
+exports.closedCandles = exports.isForming = exports.granOf = exports.hasRealVolume = exports.volCover = exports.VOLUME_MIN_COVER = exports.getTickState = exports.setTickState = exports.getVolState = exports.setVolState = exports.hasVolumePath = exports.getVolUsed = exports.setVolUsed = exports.TICK_LABEL = exports.tickVolOk = exports.TICK_MAX_GRAN = exports.feedHasVolume = void 0;
 exports.crossLegs = crossLegs;
 exports.volumeSource = volumeSource;
 exports.noVolumeReason = noVolumeReason;
@@ -56,7 +56,7 @@ function noVolumeReason(id) {
     return 'This market has no real volume feed.';
 }
 // ---- Deriv TICK volume: the number of price updates inside each candle ----
-// This is the volume MetaTrader shows for spot forex / gold / silver / oil, and the one most retail VSA is done on. It comes from the same
+// This is the volume MetaTrader shows for spot forex / gold / silver / oil, and the one most retail volume analysis is done on. It comes from the same
 // Deriv feed as the candles, so it needs no second website and works for the crosses that have no futures contract. It is a count of
 // price changes, NOT traded lots, so it is always labelled "tick volume". Counting ticks costs one request per 5000 ticks, so it is
 // limited to M1 - H1 (the pages are read newest first and shown while they load); synthetic indices tick at a fixed rate, so their tick count
@@ -87,7 +87,7 @@ const setVolUsed = (id, gran, u) => { volUsed.set(`${id}:${gran}`, u); };
 exports.setVolUsed = setVolUsed;
 const getVolUsed = (id, gran) => volUsed.get(`${id}:${gran}`);
 exports.getVolUsed = getVolUsed;
-// Name of the volume that the VSA is really reading for this market + timeframe
+// Name of the volume that is really being read for this market + timeframe
 function volLabel(id, gran) {
     const src = volumeSource(id), u = (0, exports.getVolUsed)(id, gran);
     return u === 'ticks' || (!src && (0, exports.tickVolOk)(id, gran)) ? exports.TICK_LABEL : src?.label ?? '';
@@ -104,13 +104,23 @@ const setTickState = (id, gran, s) => { volState.set(`${id}:${gran}:t`, s); };
 exports.setTickState = setTickState;
 const getTickState = (id, gran) => volState.get(`${id}:${gran}:t`);
 exports.getTickState = getTickState;
-// VSA runs when at least this share of the last 40 candles carries a traded volume (and 2 of the newest 3 do). A futures market has a daily
-// break and quiet minutes where spot keeps trading, so some candles have none; those are skipped by VSA, never guessed.
-exports.VSA_MIN_COVER = 0.7;
+// Volume counts as present when at least this share of the last 40 candles carries a traded volume (and 2 of the newest 3 do). A futures market has a daily
+// break and quiet minutes where spot keeps trading, so some candles have none; those are skipped, never guessed.
+exports.VOLUME_MIN_COVER = 0.7;
 // How many of the last 40 candles carry a traded volume
 const volCover = (c) => { const w = c.slice(-40); return { have: w.filter((x) => (x.v ?? 0) > 0).length, of: w.length }; };
 exports.volCover = volCover;
-// Short word for the "Volume feed" tile while VSA has no volume yet
+// Real volume present: at least 70% of the last 40 candles carry a traded volume (VOLUME_MIN_COVER), and 2 of the newest 3 do, so the read
+// is about NOW and not about old candles. Candles without volume are skipped by the engines (no signal on them, left out of every average).
+const hasRealVolume = (c) => {
+    const w = c.slice(-40);
+    if (w.length < 30)
+        return false;
+    const has = (x) => (x.v ?? 0) > 0;
+    return w.filter(has).length >= Math.ceil(w.length * exports.VOLUME_MIN_COVER) && w.slice(-3).filter(has).length >= 2;
+};
+exports.hasRealVolume = hasRealVolume;
+// Short word for the "Volume feed" tile while there is no usable volume yet
 function volTile(id, gran) {
     const src = volumeSource(id), tk = (0, exports.tickVolOk)(id, gran);
     const f = src ? ((0, exports.feedHasVolume)(id) ? 'ok' : (0, exports.getVolState)(id, gran)) : undefined, t = tk ? (0, exports.getTickState)(id, gran) : undefined;
@@ -131,7 +141,7 @@ function volMissingNote(id, gran, c) {
             : `${src.label} is loaded, but only ${cv.have} of the last ${cv.of} candles have traded volume (that futures market is closed or very quiet at these hours).`;
     const tick = !tk ? '' : tst === 'failed' ? 'Deriv tick volume could not be loaded (connection busy, or the market is closed); retrying.'
         : tst !== 'ok' ? 'Loading Deriv tick volume ...' : `Tick volume is loaded but only ${cv.have} of the last ${cv.of} candles have it yet.`;
-    return `${[fut, tick].filter(Boolean).join(' ')} VSA needs volume on at least ${Math.round(exports.VSA_MIN_COVER * 100)}% of the last 40 candles, including the newest ones.`;
+    return `${[fut, tick].filter(Boolean).join(' ')} Volume signals need volume on at least ${Math.round(exports.VOLUME_MIN_COVER * 100)}% of the last 40 candles, including the newest ones.`;
 }
 // Put volume on candles. `vol` = candles of the volume source (any granularity that divides `gran`, usually 1 minute or the same).
 // A candle gets the SUM of the volume bars that start inside it. Candles with no matching bar are left without volume (never invented).

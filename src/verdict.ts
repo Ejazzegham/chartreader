@@ -10,8 +10,8 @@ import { QUALITY } from './quality';
 //   1. the market is open and the candles are fresh (checked by session.ts before the analysis runs)
 //   2. combined score is at least 70% (never lower, whatever the slider says)
 //   3. LOCATION: an ICT or SMC zone gives the entry area
-//   4. CONFLUENCE: at least 3 of the 5 methods (ICT, SMC, VSA, chart pattern, candlestick) point the same way,
-//      and at least one of them is a confirmation method (VSA, pattern or candle), not only a zone
+//   4. CONFLUENCE: at least 3 of the 4 methods (ICT, SMC, chart pattern, candlestick) point the same way,
+//      and at least one of them is a confirmation method (pattern or candle), not only a zone
 //   5. NOTHING AGAINST: no method disagrees, and the higher timeframe is not against the trade
 //   6. TIMING: price is in the zone and reacted (entry now), or is still approaching the zone and within 1 ATR of it (near entry).
 //      A zone price already touched and left is not an approach: that trade is running without you, so no alert
@@ -52,15 +52,14 @@ export function judge(all: All, ctx: JudgeCtx): Verdict {
   const vote = (name: string, s: 'buy' | 'sell' | null) => { if (s === side) v.agree.push(name); else if (s) v.oppose.push(name); };
   vote('ICT', all.ict.ok ? sideOf(all.ict.setup?.side) : null);
   vote('SMC', all.smc.ok ? sideOf(all.smc.setup?.side) : null);
-  vote('VSA', all.vsa.ok ? sideOf(all.vsa.bias) : null);
   vote('Pattern', all.pat.best ? sideOf(all.pat.best.dir) : null);
   vote('Candle', all.cdl.best ? sideOf(all.cdl.best.dir) : null);
 
   const need = Math.max(ALERT_MIN, ctx.minProb ?? 0);
   if (cb.score < need) v.blocked.push(`Score ${cb.score}% is under the ${need}% needed for an alert.`);
   if (!v.agree.some((m) => m === 'ICT' || m === 'SMC')) v.blocked.push('No ICT or SMC zone gives the entry location.');
-  if (v.agree.length < MIN_AGREE) v.blocked.push(`Only ${v.agree.length} of 5 methods agree (need ${MIN_AGREE}).`);
-  else if (!v.agree.some((m) => m === 'VSA' || m === 'Pattern' || m === 'Candle')) v.blocked.push('No confirmation from VSA, a chart pattern or a candlestick.');
+  if (v.agree.length < MIN_AGREE) v.blocked.push(`Only ${v.agree.length} of 4 methods agree (need ${MIN_AGREE}).`);
+  else if (!v.agree.some((m) => m === 'Pattern' || m === 'Candle')) v.blocked.push('No confirmation from a chart pattern or a candlestick.');
   if (v.oppose.length) v.blocked.push(`${v.oppose.join(', ')} ${v.oppose.length > 1 ? 'point' : 'points'} the other way.`);
   if (spike && side !== spike) v.blocked.push(spikeWhy(ctx.id));
   if (cb.htf === 'against' && !spike) v.blocked.push('The higher timeframe trend is against this trade.');

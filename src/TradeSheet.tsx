@@ -4,7 +4,6 @@ import Modal from './Modal';
 import { useWindowDimensions } from './win';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import TradeChart from './TradeChart';
-import { VSA_RULE } from './vsa';
 import { useApp } from './store';
 import { Btn, Icon } from './ui';
 import { Signal, floatR, stopAtBE, money, sourceName } from './trades';
@@ -77,20 +76,19 @@ export function TradeActions({ s, price, onDone }: { s: Signal; price?: number; 
 // Which method found the entry and how it is meant to be taken. `source` looks like "ICT", "Scanner · ICT zone", "Candle · Engulfing" ...
 function methodInfo(s: Signal): { name: string; how: string } {
   const src = s.source || '', low = src.toLowerCase();
-  if (low.startsWith('vsa')) return { name: 'VSA reversal entry', how: VSA_RULE };
   if (low.includes('smc')) return { name: 'Smart Money Concepts', how: 'Price returns to an order block / decisional zone after a structure break. The entry is the reaction from that zone, with the stop beyond the block.' };
   if (low.includes('ict')) return { name: 'ICT', how: 'Liquidity is swept, structure shifts, then price retraces into a fair value gap / order block (optimal trade entry). Enter on the reaction from the zone, stop beyond the sweep.' };
   if (low.startsWith('candle')) return { name: src, how: 'A candlestick pattern at a key level. Enter only after the confirmation candle closes, stop beyond the pattern.' };
   if (low.startsWith('pattern')) return { name: src, how: 'A chart pattern. Enter on the break and retest of its neckline / boundary, stop on the other side of the pattern.' };
   if (low.startsWith('scalp')) return { name: 'Scalp', how: 'A reversal candle (doji, hammer, shooting star, engulfing, tweezer, morning / evening star ...) on a supply / demand zone, entered on the confirmation candle. Stop beyond the pattern extreme. Close when price breaks the previous candle low (buy) or high (sell).' };
   if (low.startsWith('top')) return { name: 'Top-Down', how: 'The higher timeframe sets the direction, the lower timeframe gives the entry. Trade only with the higher-timeframe trend.' };
-  if (low.startsWith('scanner') || low.startsWith('combined')) return { name: src.replace('Scanner · ', 'Scanner: '), how: 'ICT, SMC, VSA and pattern votes combined into one entry. The zone gives the location, the other methods confirm it.' };
+  if (low.startsWith('scanner') || low.startsWith('combined')) return { name: src.replace('Scanner · ', 'Scanner: '), how: 'ICT, SMC, pattern and candlestick votes combined into one entry. The zone gives the location, the other methods confirm it.' };
   return { name: sourceName(src), how: 'Entry, stop and targets as planned when the trade was taken.' };
 }
 
 function WhyPanel({ s }: { s: Signal }) {
   const { th } = useApp();
-  const m = methodInfo(s), isVsa = (s.source || '').toLowerCase().startsWith('vsa');
+  const m = methodInfo(s);
   const lines = (s.why ?? []).filter(Boolean);
   const f = (n: number) => n.toFixed(s.dec);
   return (
@@ -114,7 +112,7 @@ function WhyPanel({ s }: { s: Signal }) {
           })}
         </View>
       )}
-      {isVsa && s.level !== undefined && <Text style={{ color: th.gold, fontSize: 12.5, fontWeight: '800' }}>Broken and retested level: {f(s.level)}</Text>}
+      {s.level !== undefined && <Text style={{ color: th.gold, fontSize: 12.5, fontWeight: '800' }}>Key level: {f(s.level)}</Text>}
       {!!s.zone && <Text style={{ color: th.dim, fontSize: 12 }}>Entry zone: {f(Math.min(...s.zone))} to {f(Math.max(...s.zone))}</Text>}
     </View>
   );

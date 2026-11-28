@@ -9,7 +9,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 const GOLD = '#C8A96A';
 const NAVY = '#0F1E3D';
 const BARS = [30, 44, 38, 58, 50, 70, 60, 80, 66, 88, 76, 96, 82, 100, 86, 98, 78, 92, 70, 84, 62, 74, 54, 66, 46, 58, 40, 50, 34, 44, 30, 38, 26, 32];
-const MARQUEE = ['ICT', 'SMC', 'TOP-DOWN', 'SCANNER', 'VSA', 'CANDLESTICK', 'FOREX', 'GOLD', 'CRYPTO', 'SYNTHETIC INDICES'];
+const MARQUEE = ['ICT', 'SMC', 'TOP-DOWN', 'SCANNER', 'CANDLESTICK', 'FOREX', 'GOLD', 'CRYPTO', 'SYNTHETIC INDICES'];
 
 // The wave and the annotation points, in the design's 1280-wide units (x) and "pixels above the horizon" (y). They are scaled to the real size below.
 const WAVE: [string, number[]][] = [['M', [-20, 28]], ['C', [140, 50, 220, 10, 360, 40]], ['S', [560, 100, 680, 60]], ['S', [900, 10, 1020, 75]], ['S', [1200, 120, 1300, 95]]];

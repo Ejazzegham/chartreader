@@ -381,7 +381,7 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
       {view === 'signals' && (
         <View style={{ gap: 10 }}>
           {!desk.autoLog && <View style={{ padding: 12, borderRadius: 6, borderWidth: 1, borderColor: th.gold + '88', backgroundColor: th.gold + '14' }}><Text style={{ color: P.head, fontSize: 12.5 }}>Auto-log is off. Turn it on in the settings on the right to receive setups.</Text></View>}
-          {shownSigs.length === 0 && <Empty icon="radio-outline" title={sigs.length ? 'No signals match your filters' : 'Waiting for setups'} text={sigs.length ? 'Change or clear a filter to see them.' : `Open Analysis (Scanner, Top-Down, ICT, SMC, VSA, candlesticks, scalping). Any setup scoring ${desk.minScore}+ is saved here with its entry, stop and targets.`}>
+          {shownSigs.length === 0 && <Empty icon="radio-outline" title={sigs.length ? 'No signals match your filters' : 'Waiting for setups'} text={sigs.length ? 'Change or clear a filter to see them.' : `Open Analysis (Scanner, Top-Down, ICT, SMC, candlesticks, scalping). Any setup scoring ${desk.minScore}+ is saved here with its entry, stop and targets.`}>
             {!sigs.length && <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}><Btn2 label="Open Analysis" solid onPress={() => setTab(1)} /><Btn2 label="Open Scanner" onPress={() => setTab(12)} /></View>}
           </Empty>}
           {shownSigs.slice(0, limit).map(sigRow)}

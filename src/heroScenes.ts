@@ -90,10 +90,10 @@ const brand: Scene = (cx, W, H, t, sy, st) => {
   candleRun(cx, S, t * 0.018 + sy * 0.4, 16, 8, (v) => H * (0.84 - v * 0.2), 0.3, W);
 };
 
-// Analysis: the "Orbit" hero. Six method pills (ICT, SMC, Top-Down, Scanner, VSA, Candlestick) circle a VERDICT core that alternates TRADE (green) / WAIT (amber),
+// Analysis: the "Orbit" hero. Five method pills (ICT, SMC, Top-Down, Scanner, Candlestick) circle a VERDICT core that alternates TRADE (green) / WAIT (amber),
 // with dashed rings, spokes with light dots flowing into the core and green pulse waves. It draws its own dark navy background (see OWN_BG), and sizes itself to the
 // hero height, so the hero box itself is unchanged.
-const ORBIT_NODES: [string, number][] = [['ICT', -90], ['SMC', -30], ['TOP-DOWN', 30], ['SCANNER', 90], ['VSA', 150], ['CANDLESTICK', 210]];
+const ORBIT_NODES: [string, number][] = [['ICT', -90], ['SMC', -18], ['TOP-DOWN', 54], ['SCANNER', 126], ['CANDLESTICK', 198]];
 const analysis: Scene = (cx, W, H, t) => {
   const R1 = Math.min(H * 0.5 - 4, W * 0.45), R2 = R1 * 0.73, R3 = R1 * 0.46, RC = R1 * 0.285; // outer ring, node ring (brass), inner ring, core
   const ox = Math.min(W * 0.8, W - R2 - 56), oy = H * 0.43;

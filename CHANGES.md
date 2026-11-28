@@ -1,3 +1,12 @@
+## Removed: VSA Analysis method (website, app and engine)
+
+- The **VSA Analysis** method is gone: its card on the Analysis page, its tab in ICT Lab, its checkbox in the Scanner, its chart markers, and the engine files `src/vsa.ts` and `src/VsaCard.tsx` (plus `tests/vsa.test.ts`). **VSA Zone Strategy** and **VSA 1-Minute Scalp** are untouched (`vsaStrategy.ts`, `vsaScalpM1.ts`, `screens/VsaStrategies.tsx`).
+- The combined entry (`refine.ts`) and the alert gate (`verdict.ts`) now use four methods: ICT, SMC, chart pattern, candlestick. Alerts still need 3 of them to agree (`MIN_AGREE`), none against, and a pattern or candle as confirmation. The +12 / -15 score adjustment that VSA used to give is gone, so combined scores can be lower than before for the same chart.
+- `hasRealVolume` moved to `src/volume.ts` and `VSA_MIN_COVER` is now `VOLUME_MIN_COVER`. The volume feed itself stays: the candlestick engine and the two VSA strategies read volume.
+- The Gemini prompt no longer asks for a VSA read. The volume column is still sent when real volume exists.
+- Journal trades saved earlier with a VSA source still open; they show their saved entry, stop, targets and key level with the generic trade view.
+- Run `npm run build:server` and redeploy the Worker so the background alerts use the same four-method rules.
+
 ## Markets + TradingView merged into one page: "TradingView"
 - The website now has a single **TradingView** page (tab 22). The separate Markets page is gone from the top bar and footer; the old Markets slot (tab 2) forwards to TradingView on the website, so every old "Explore Markets / View All Markets" button still works. The phone keeps its own Markets list.
 - Removed the duplicates: the Markets hero, category cards, Top Watchlist, Market Explorer list and the Live Market Chart (the TradingView page already has the market picker with search, categories and watchlist, and the full chart workspace).

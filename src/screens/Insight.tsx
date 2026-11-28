@@ -70,7 +70,7 @@ export default function Insight({ on, symId = 'frxEURUSD', method = 'liquidity' 
   const planModel = all.combo ? all.combo.basis : ict.setup?.model ?? '';
 
   const biasCol = mom.bias === 'bullish' ? th.buy : mom.bias === 'bearish' ? th.sell : th.gold;
-  const chartMethod = method === 'momentum' ? (all.vsa.hasVolume ? 'vsa' : 'all') : 'ict';
+  const chartMethod = method === 'momentum' ? 'all' : 'ict';
 
   return (
     <View style={{ gap: 12 }}>

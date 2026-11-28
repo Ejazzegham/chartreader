@@ -8,7 +8,6 @@ const entry_1 = require("./entry");
 const quality_1 = require("./quality");
 const ict_1 = require("./ict");
 const smc_1 = require("./smc");
-const vsa_1 = require("./vsa");
 const patterns_1 = require("./patterns");
 const scalp_1 = require("./scalp");
 const I = require("./indicators");
@@ -99,19 +98,16 @@ function confirm(c, side, entry, tp1, a) {
 // The same candles give the ICT method its higher-timeframe bias. opts.ict = ICT rule parameters, opts.news = text when major news is near.
 function analyzeAll(c, now = new Date(), opts = {}) {
     // Every method reads CLOSED candles only. The forming candle has a partial volume and a close that can still change, so a signal read
-    // from it appears and disappears inside the candle (repainting). Zones, structure, patterns and VSA come from closed candles; the entry
+    // from it appears and disappears inside the candle (repainting). Zones, structure and patterns come from closed candles; the entry
     // planner below still uses the live price, because that is where the trade would really be taken.
     const nowMs = now.getTime(), cc = (0, volume_1.closedCandles)(c, nowMs), htf = opts.htf ? (0, volume_1.closedCandles)(opts.htf, nowMs) : autoHtf(cc);
-    const ict = (0, ict_1.ictAnalyze)(cc, now, { htf, params: opts.ict, news: opts.news }), smc = (0, smc_1.smcAnalyze)(cc, { htf }), vsa = (0, vsa_1.vsaAnalyze)(cc), pat = (0, patterns_1.patternsAnalyze)(cc), cdl = (0, candles_1.candlesAnalyze)(cc), scalp = (0, scalp_1.scalpAnalyze)(cc, now, opts);
+    const ict = (0, ict_1.ictAnalyze)(cc, now, { htf, params: opts.ict, news: opts.news }), smc = (0, smc_1.smcAnalyze)(cc, { htf }), pat = (0, patterns_1.patternsAnalyze)(cc), cdl = (0, candles_1.candlesAnalyze)(cc), scalp = (0, scalp_1.scalpAnalyze)(cc, now, opts);
     const votes = [];
     const sideOf = (d) => (d === 'bullish' || d === 'buy' || d === 'bull' ? 'buy' : d === 'bearish' || d === 'sell' || d === 'bear' ? 'sell' : null);
     const iSide = ict.setup?.side ?? sideOf(ict.trend);
     votes.push({ method: 'ICT', side: ict.ok ? iSide : null, text: !ict.ok ? (ict.reason ?? 'No data') : ict.setup ? `${ict.setup.model}, grade ${ict.setup.grade}` : `Structure ${ict.trend}, no clean POI yet` });
     const sSide = smc.setup?.side ?? sideOf(smc.trend);
     votes.push({ method: 'SMC', side: smc.ok ? sSide : null, text: !smc.ok ? (smc.reason ?? 'No data') : smc.setup ? `${smc.setup.model}, grade ${smc.setup.grade}` : `Swing structure ${smc.trend}, no POI yet` });
-    const vSide = vsa.ok ? sideOf(vsa.bias) : null;
-    const lastSig = vsa.signals[vsa.signals.length - 1];
-    votes.push({ method: 'VSA', side: vSide, text: !vsa.ok ? (vsa.reason ?? 'No data') : !vsa.hasVolume ? 'No real volume for this market: VSA gives no signal' : `${lastSig ? vsa_1.VSA_NAMES[lastSig.tag] : 'No clear signal'}, score ${vsa.score > 0 ? '+' : ''}${vsa.score}` });
     const p = pat.best;
     votes.push({ method: 'PAT', side: p ? sideOf(p.dir) : null, text: p ? `${p.name} (${p.status})` : pat.ok ? 'No clear pattern' : (pat.reason ?? 'No data') });
     const cb = cdl.best;
@@ -123,10 +119,9 @@ function analyzeAll(c, now = new Date(), opts = {}) {
         sellW += w; };
     add(iSide, ict.setup ? 3 : 1);
     add(sSide, smc.setup ? 3 : 1);
-    add(vSide, vsa.setup ? 2 : 1.5);
     add(p ? sideOf(p.dir) : null, p ? (p.status === 'forming' ? 1 : 2) : 0);
     add(cb ? sideOf(cb.dir) : null, cb ? (cb.status === 'confirmed' ? 1.5 : 0.75) : 0);
-    const out = { ict, smc, vsa, pat, cdl, scalp, votes };
+    const out = { ict, smc, pat, cdl, scalp, votes };
     if (Math.abs(buyW - sellW) < 2) {
         out.why = 'The methods disagree, so there is no combined entry. Wait for them to line up.';
         return out;
@@ -202,22 +197,14 @@ function analyzeAll(c, now = new Date(), opts = {}) {
         basis = `${cdl.setup.pattern.name} candle`;
         base = 32;
     }
-    else if (vsa.setup && vsa.setup.side === side) {
-        entry = vsa.setup.entry;
-        sl = vsa.setup.sl;
-        zTop = vsa.setup.zoneTop;
-        zBot = vsa.setup.zoneBottom;
-        basis = `${vsa_1.VSA_NAMES[vsa.setup.tag]} bar`;
-        base = 30;
-    }
     else {
         out.why = 'The methods agree on direction but none gives a clean zone to enter from yet.';
         return out;
     }
     const notes = [];
-    // ---- refine: snap to a VSA / pattern level that sits inside a wide zone
+    // ---- refine: snap to a pattern level that sits inside a wide zone
     if (zTop - zBot > 1.0 * a) {
-        const near = [vsa.setup?.side === side ? { v: vsa.setup.entry, n: 'VSA test level' } : null, pat.setup?.side === side ? { v: pat.setup.entry, n: 'pattern level' } : null]
+        const near = [pat.setup?.side === side ? { v: pat.setup.entry, n: 'pattern level' } : null]
             .filter((x) => !!x && x.v >= zBot && x.v <= zTop).sort((x, y) => Math.abs(x.v - price) - Math.abs(y.v - price))[0];
         if (near) {
             entry = near.v;
@@ -257,13 +244,8 @@ function analyzeAll(c, now = new Date(), opts = {}) {
     }
     const t3 = [tps[0], tps[1], tps[2]];
     const rr = t3.map((v) => Math.abs(v - entry) / risk);
-    // ---- confirmation from VSA and the pattern
+    // ---- confirmation from the pattern and the candlestick
     let score = base;
-    const vsaSame = vSide === side, vsaOpp = vSide !== null && vSide !== side;
-    if (vsaSame)
-        score += 12;
-    else if (vsaOpp)
-        score -= 15;
     const patSame = p && sideOf(p.dir) === side, patOpp = p && sideOf(p.dir) !== side;
     if (patSame)
         score += p.status === 'forming' ? 6 : 12;
@@ -329,7 +311,6 @@ function analyzeAll(c, now = new Date(), opts = {}) {
     const checks = [
         { text: overlap ? 'ICT and SMC zones overlap (highest quality location)' : `Location from ${basis}`, ok: overlap || !!(zi || zs) },
         { text: (zs?.confluence.find((x) => x.key === 'idm')?.text) ?? 'SMC inducement: not available', ok: !!smc.idm && smc.idm.taken },
-        { text: vsaSame ? `VSA agrees: ${lastSig ? vsa_1.VSA_NAMES[lastSig.tag] : 'bias ' + vsa.bias}` : vsaOpp ? 'VSA disagrees with this direction' : 'VSA has no clear read', ok: vsaSame },
         { text: patSame ? `Pattern agrees: ${p.name} (${p.status})` : patOpp ? `Pattern disagrees: ${p.name}` : 'No chart pattern confirming', ok: !!patSame },
         { text: cdlSame ? `Candle agrees: ${cb.name} (${cb.status === 'confirmed' ? 'confirmed' : 'not confirmed yet'})` : cdlOpp ? `Candle disagrees: ${cb.name}` : 'No candlestick signal', ok: !!cdlSame },
         { text: `TP1 risk:reward 1:${rr[0].toFixed(1)}`, ok: rr[0] >= 0.95 },
@@ -343,23 +324,17 @@ function analyzeAll(c, now = new Date(), opts = {}) {
         if (cf.info.blocked !== null)
             notes.push('A strong level sits before TP1. Consider closing more at TP1.');
     }
-    if (vsaOpp)
-        notes.push('VSA reads the other way. Consider waiting for a test or a smaller size.');
     if (smc.idm && !smc.idm.taken && zs)
         notes.push('SMC inducement is not swept yet: a limit order here can get run first.');
-    if (vsa.ok && !vsa.hasVolume)
-        notes.push('VSA is off for this market: no real volume exists for it, so it gives no signal.');
     notes.unshift(plan.label + '. ' + plan.trigger);
     out.combo = { side, entry, sl, tps: t3, rr, score, grade, zoneTop: zTop, zoneBottom: zBot, basis, checks, notes, plan, htf: htfState };
     return out;
 }
 // One line of context per method for the Gemini prompt.
 function methodsContext(all, f) {
-    const { smc, vsa, pat, cdl } = all, out = [];
+    const { smc, pat, cdl } = all, out = [];
     if (smc.ok)
         out.push(`SMC: swing ${smc.trend}${smc.swing ? ` last ${smc.swing.kind} ${smc.swing.dir}` : ''}${smc.idm ? `, inducement at ${f(smc.idm.price)} ${smc.idm.taken ? 'taken' : 'pending'}` : ''}${smc.setup ? `, POI ${f(smc.setup.zone.bottom)}-${f(smc.setup.zone.top)} (score ${smc.setup.poiScore}/8, ${smc.setup.ready ? 'all rules pass' : 'rules missing'}) entry ${f(smc.setup.entry)} SL ${f(smc.setup.sl)}` : ''}${smc.bias ? `, bias ${smc.bias.dir}` : ''}`);
-    if (vsa.ok)
-        out.push(vsa.hasVolume ? `VSA: real volume, bias ${vsa.bias}, ${vsa.signals.slice(-3).map((s) => `${vsa_1.VSA_NAMES[s.tag]} ${s.dir}`).join('; ') || 'no signals'}` : 'VSA: no real volume for this market, not used');
     if (pat.best)
         out.push(`Pattern: ${pat.best.name} ${pat.best.status}, entry ${f(pat.best.entry)} SL ${f(pat.best.sl)} target ${f(pat.best.target)}`);
     if (cdl.best)

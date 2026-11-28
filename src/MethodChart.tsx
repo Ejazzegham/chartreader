@@ -20,7 +20,7 @@ export function heikin(c: Candle[]): Candle[] {
   return out;
 }
 
-export type Method = 'ict' | 'smc' | 'vsa' | 'pat' | 'candle' | 'scalp' | 'div' | 'all';
+export type Method = 'ict' | 'smc' | 'pat' | 'candle' | 'scalp' | 'div' | 'all';
 export type ChartLine = { v: number[]; color: string; label: string };
 export type ChartPlan = { entry: number; sl: number; tps: number[]; tag: string };
 type Lv = { v: number; color: string; label: string; dash?: string; w?: number };
@@ -41,7 +41,7 @@ export default function MethodChart({ data, all, method, width: fullW, dec, heig
   const cmarks = React.useMemo(() => (showPat ? candleMarks(data) : []), [showPat, data]);
   if (data.length < 2) return <View style={{ height, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={th.accent} /></View>;
 
-  const { ict, smc, vsa, pat, cdl, scalp, combo } = all;
+  const { ict, smc, pat, cdl, scalp, combo } = all;
   const cur = method === 'pat' ? (pat.list.find((q) => q.key === patKey) ?? pat.best) : undefined; // the pattern drawn on the chart
   const padR = 62, W = width - padR, s0 = z.start, vis = data.slice(z.start, z.end), n = z.slots; // slots = candles + empty space on the right
   const anyVol = data.some((c) => (c.v ?? 0) > 0);
@@ -55,7 +55,6 @@ export default function MethodChart({ data, all, method, width: fullW, dec, heig
   const pick = plan ? plan : method === 'scalp' ? (scalp.setup && { entry: scalp.setup.entry, sl: scalp.setup.sl, tps: scalp.setup.tps, tag: 'SCALP' })
     : method === 'ict' ? (ict.setup && { entry: ict.setup.entry, sl: ict.setup.sl, tps: ict.setup.tps, tag: 'ICT' })
     : method === 'smc' ? (smc.setup && { entry: smc.setup.entry, sl: smc.setup.sl, tps: smc.setup.tps, tag: 'SMC' })
-    : method === 'vsa' ? (vsa.setup && { entry: vsa.setup.entry, sl: vsa.setup.sl, tps: vsa.setup.tps, tag: 'VSA' })
     : method === 'candle' ? (cdl.setup && { entry: cdl.setup.entry, sl: cdl.setup.sl, tps: cdl.setup.tps, tag: cdl.setup.state === 'armed' ? 'WAIT' : 'CANDLE' })
     : method === 'pat' ? (cur && cur !== pat.best ? { entry: cur.entry, sl: cur.sl, tps: [cur.target], tag: 'PAT' } : pat.setup && { entry: pat.setup.entry, sl: pat.setup.sl, tps: pat.setup.tps, tag: 'PAT' })
     : (combo && { entry: combo.entry, sl: combo.sl, tps: combo.tps, tag: 'ENTRY' });
@@ -248,39 +247,6 @@ export default function MethodChart({ data, all, method, width: fullW, dec, heig
             <SvgText x={Math.max(2, X(Math.max(s0, ict.lastBreak.i - 12)))} y={y(ict.lastBreak.level) - 3} fontSize={9} fontWeight="800" fill={th.accent}>{ict.lastBreak.kind === 'CHoCH' ? 'CHoCH / MSS' : 'BOS'}</SvgText>
           </G>
         )}
-
-        {/* VSA signal markers */}
-        {method === 'vsa' && vsa.signals.filter((g) => zx(g.i)).map((g, k) => {
-          const c = data[g.i], x = X(g.i), bull = g.dir === 'bull', col = bull ? th.buy : th.sell;
-          const yy = bull ? y(c.l) + 5 : y(c.h) - 5;
-          return (
-            <G key={`vs${k}`}>
-              <Polygon points={bull ? `${x},${yy} ${x - 4},${yy + 7} ${x + 4},${yy + 7}` : `${x},${yy} ${x - 4},${yy - 7} ${x + 4},${yy - 7}`} fill={col} />
-              <SvgText x={x} y={bull ? yy + 17 : yy - 10} fontSize={8} fontWeight="800" fill={col} textAnchor="middle">{g.tag}</SvgText>
-            </G>
-          );
-        })}
-        {method === 'vsa' && vsa.setup && zx(vsa.setup.i) && box(vsa.setup.zoneTop, vsa.setup.zoneBottom, vsa.setup.i, vsa.setup.side === 'buy' ? th.buy : th.sell, 'Confirm', 'vz')}
-        {/* VSA reversal: the key level and a P / B / R / C marker on the pattern, breakout, retest and confirmation candles */}
-        {method === 'vsa' && vsa.reversal && (() => {
-          const r = vsa.reversal, col = r.side === 'buy' ? th.buy : th.sell, lvl = r.level;
-          const pts = ([['P', r.patternI], ['B', r.breakoutI], ['R', r.retestI], ['C', r.confirmI]] as const).filter(([, i]) => i !== undefined && zx(i as number));
-          return (
-            <G>
-              {lvl >= lo && lvl <= hi && <Line x1={Math.max(0, X(Math.max(r.patternI, s0)))} x2={W} y1={y(lvl)} y2={y(lvl)} stroke={th.gold} strokeWidth={1.2} strokeDasharray="2 3" />}
-              {pts.map(([k, i]) => {
-                const c = data[i as number], x = X(i as number), above = r.side === 'buy' ? k !== 'P' : k === 'P';
-                const yy = above ? y(c.h) - 12 : y(c.l) + 12;
-                return (
-                  <G key={`rv${k}`}>
-                    <Circle cx={x} cy={yy} r={7} fill={k === 'C' ? col : th.panel} stroke={k === 'C' ? col : th.gold} strokeWidth={1.2} />
-                    <SvgText x={x} y={yy + 3} fontSize={8.5} fontWeight="900" fill={k === 'C' ? ink(col) : th.gold} textAnchor="middle">{k}</SvgText>
-                  </G>
-                );
-              })}
-            </G>
-          );
-        })()}
 
         {showPat && cdl.best && zx(cdl.best.i) && (
           <Rect x={X(cdl.best.from) - step / 2} y={8} width={(cdl.best.i - cdl.best.from + 1) * step} height={plotH} fill={(cdl.best.dir === 'bullish' ? th.buy : th.sell) + '16'} stroke={(cdl.best.dir === 'bullish' ? th.buy : th.sell) + '66'} strokeWidth={0.8} strokeDasharray="3 3" />

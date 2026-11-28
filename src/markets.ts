@@ -417,7 +417,7 @@ const tickPage = (sym: string, end: number | 'latest', count: number): Promise<n
   const id = req({ ticks_history: sym, end, count, style: 'ticks' }, (d) => { if (d.error) fin(null); else fin((d.history?.times ?? []).map(Number)); }, true);
   timer = setTimeout(() => { hs.delete(id); fin(null); }, 12000);
 });
-// The old limit was 7 pages (35 000 ticks): on a busy pair that covered only the newest ~29 candles, which is one reason VSA said "too little volume".
+// The old limit was 7 pages (35 000 ticks): on a busy pair that covered only the newest ~29 candles, which is one reason the volume tools said "too little volume".
 // Now up to TICK_PAGES pages (225 000 ticks) are read within TICK_BUDGET_MS, newest first, and `onPart` is called every 3 pages with the candles
 // counted so far, so volume bars appear while the older history is still loading.
 export const TICK_PAGES = 45, TICK_BUDGET_MS = 60000;
@@ -452,7 +452,7 @@ export function watchCandles(sym: string, gran: number, cb0: (c: Candle[]) => vo
   if (bnS) { // crypto pairs (also cryBTCUSD ...) come from Binance, not Deriv (their candles already carry real volume)
     return watchBnCandles(bnRaw(bnS), gran, (c) => { onSrc?.('binance'); cb0(c); }, onErr, count);
   }
-  // Deriv and Yahoo candles carry no volume: real exchange volume (Binance spot / CME futures) is merged in for VSA, see volume.ts
+  // Deriv and Yahoo candles carry no volume: real exchange volume (Binance spot / CME futures) is merged in for the volume tools, see volume.ts
   const vf = withVolume(sym, gran, count, cb0, derivTickBars), cb = vf.push;
   if (yahooOnly(sym)) { // DXY and oil: not on Deriv, so skip the 6 s wait and read the Yahoo source straight away
     let off = false, t: any = null, first = true;

@@ -1,6 +1,5 @@
 import { withVolume } from '../src/volumeFeed';
-import { getVolUsed, getVolState, getTickState } from '../src/volume';
-import { vsaAnalyze } from '../src/vsa';
+import { getVolUsed, getVolState, getTickState, hasRealVolume } from '../src/volume';
 let fails = 0;
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -15,14 +14,13 @@ const candles = Array.from({ length: 80 }, (_, i) => { const o = p; p += (rnd() 
 const loader = async (_s: string, g: number, fromT: number, alive: () => boolean) => (alive() ? candles.slice(1).map((c, i) => ({ t: c.t, o: 0, h: 0, l: 0, c: 0, v: 40 + (i * 7) % 41 })) : []);
 
 (async () => {
-  // 1) cross pair with no futures contract: tick volume reaches the candles, and VSA now has volume to work with
+  // 1) cross pair with no futures contract: tick volume reaches the candles, and the volume rule now passes
   let got: any[] = [];
   const f1 = withVolume('frxEURJPY', gran, 120, (c) => { got = c; }, loader);
   f1.push(candles); await sleep(60);
   ok(got.length === 80 && got.slice(-40).every((c) => (c.v ?? 0) > 0), 'cross pair: candles carry tick volume');
   ok(getVolUsed('frxEURJPY', gran) === 'ticks' && getTickState('frxEURJPY', gran) === 'ok', 'cross pair: source reported as tick volume');
-  const v1 = vsaAnalyze(got.slice(0, -1));
-  ok(v1.ok && v1.hasVolume, 'VSA has volume on the cross pair (it said "Spread only" before)');
+  ok(hasRealVolume(got.slice(0, -1)), 'the cross pair has enough volume for the volume tools (it said "Spread only" before)');
   f1.stop();
 
   // 2) gold: futures volume fails (Yahoo blocked) -> ticks take over and the failure is reported

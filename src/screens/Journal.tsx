@@ -609,7 +609,7 @@ export default function Journal({ embedded = false, active: activeProp }: { embe
             </View>
             {!desk.autoLog && <Card style={{ borderColor: th.gold }}><Body color={th.gold}>Auto-log is off. Turn it on with the settings button above to receive setups.</Body></Card>}
             {shownSigs.length === 0 && (
-              <Empty icon="radio-outline" title="Waiting for setups" text={`Open Analysis (Scanner, Top-Down, ICT, SMC, VSA, candlesticks, scalping). Any setup scoring ${desk.minScore}+ is saved here with its entry, stop and targets. No typing needed.`}>
+              <Empty icon="radio-outline" title="Waiting for setups" text={`Open Analysis (Scanner, Top-Down, ICT, SMC, candlesticks, scalping). Any setup scoring ${desk.minScore}+ is saved here with its entry, stop and targets. No typing needed.`}>
                 <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
                   <View><Btn ghost label="Analysis" icon="analytics" onPress={() => setTab(1)} /></View>
                   <View><Btn ghost label="Scanner" icon="radio" onPress={() => setTab(12)} /></View>

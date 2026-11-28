@@ -5,8 +5,7 @@ import { LinearGradient } from '../FlatGradient';
 import { useApp } from '../store';
 import { Screen, Card, Dim, Body, Btn, Badge, Icon, TimeframeBar, Row } from '../ui';
 import { analyzeAll } from '../refine';
-import { hasVolumePath, feedHasVolume } from '../volume';
-import { hasRealVolume } from '../vsa';
+import { hasVolumePath, feedHasVolume, hasRealVolume } from '../volume';
 import { priceDec, Candle, SYMBOLS, TFS, symOf, isBad, isClosed, useFeed, watchCandles } from '../markets';
 import { useNews, riskFor, currenciesOf, fmtIn, localTime } from '../news';
 import NewsBanner from '../NewsBanner';
@@ -26,11 +25,11 @@ const GROUPS = [{ k: 'favs', label: 'Watchlist' }, { k: 'forex', label: 'Forex' 
 // Top-Down has its own engine and always reads 4H, 1H and 15m, whatever timeframe is chosen above.
 const METHODS = [
   { k: 'ict', label: 'ICT', name: 'ICT' }, { k: 'smc', label: 'SMC', name: 'SMC' }, { k: 'pat', label: 'Chart pattern', name: 'Pattern' },
-  { k: 'topdown', label: 'Top-Down', name: 'TopDown' }, { k: 'vsa', label: 'VSA', name: 'VSA' }, { k: 'candle', label: 'Candlestick', name: 'Candle' },
+  { k: 'topdown', label: 'Top-Down', name: 'TopDown' }, { k: 'candle', label: 'Candlestick', name: 'Candle' },
 ] as const;
 type MKey = typeof METHODS[number]['k'];
 const ALL_M: MKey[] = METHODS.map((m) => m.k);
-const COMBO_M: MKey[] = ['ict', 'smc', 'vsa', 'pat', 'candle']; // the combined entry and its alert gate merge these five, so they only exist when all five are ticked
+const COMBO_M: MKey[] = ['ict', 'smc', 'pat', 'candle']; // the combined entry and its alert gate merge these four, so they only exist when all four are ticked
 const TD_TFS = [14400, 3600, 900], TD_COUNT = 320;              // Top-Down: 4H, 1H, 15m, 320 candles for a real EMA 200
 const BG_MAX = 100; // pairs the server scans while the app is closed (the server accepts 100)
 const isSpike = (id: string) => /^(BOOM|CRASH)\d+N?$/.test(id); // Deriv spike pairs (Boom / Crash): ALWAYS in the background list, they must never be cut off by the cap
@@ -40,7 +39,7 @@ type Hit = {
   id: string; name: string; price: number; dec: number; trend: 'bullish' | 'bearish' | 'range';
   side: 'buy' | 'sell' | null; score: number; grade: string; entry?: number; sl?: number; tps?: number[]; basis?: string;
   scalp: 'buy' | 'sell' | null; rsi: number | null; why?: string; ok: boolean; plan?: { label: string; trigger: string; cancelIf: string }; htf?: string; zone?: [number, number]; checks?: string[];
-  setups?: MethodSetup[];                             // every method's own setup scoring 70+ (ICT, SMC, VSA, pattern, candle, scalp, combined), best first
+  setups?: MethodSetup[];                             // every method's own setup scoring 70+ (ICT, SMC, pattern, candle, scalp, combined), best first
   closed?: boolean;                                   // the market is shut or the feed is not live: nothing is analysed, nothing rings
   alert?: AlertLevel; qgrade?: 'A+' | 'A' | null; agree?: string[]; blocked?: string[]; // result of the entry gate (src/verdict.ts): qgrade is A+ (score 85+) or A for every setup that passed it
 };
@@ -61,7 +60,7 @@ function candlesOnce(id: string, gran: number, count = 150, wantVol = true): Pro
     timer = setTimeout(() => fin(latest), TIMEOUT);
     // Deriv candles arrive first and the real volume (Binance / futures) a moment later: wait for it, but never longer than 4 s
     const needVol = wantVol && hasVolumePath(id, gran) && !feedHasVolume(id);
-    const withVol = (c: Candle[]) => hasRealVolume(c); // same rule as the VSA engine
+    const withVol = (c: Candle[]) => hasRealVolume(c); // same rule the volume feed uses (the candlestick engine reads volume too)
     un = watchCandles(id, gran, (c) => {
       latest = c;
       if (!needVol || withVol(c)) { clearTimeout(grace); fin(c); return; }
@@ -108,9 +107,9 @@ export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }:
   const scan = async () => {
     const my = ++runId.current, list = ids(group), gran = Number(tf);
     if (!sel.length) { setHits([]); setDone(0); setTotal(0); setAt(0); setBusy(false); return; } // nothing ticked: nothing to scan
-    // only the ticked methods are read; the combined entry needs all five of the methods it merges
+    // only the ticked methods are read; the combined entry needs all four of the methods it merges
     const only = [...METHODS.filter((m) => sel.includes(m.k)).map((m) => m.name), ...(full ? ['Combined'] : [])] as MethodSetup['method'][];
-    const engine = sel.some((k) => k !== 'topdown'); // ICT, SMC, VSA, pattern or candle ticked: run the shared engine
+    const engine = sel.some((k) => k !== 'topdown'); // ICT, SMC, pattern or candle ticked: run the shared engine
     setBusy(true); setDone(0); setTotal(list.length); setOpen('');
     const out: Hit[] = [];
     for (let i = 0; i < list.length; i += BATCH) {
@@ -130,7 +129,7 @@ export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }:
         const floor = Math.max(SETUP_MIN, minProb);
         const a = engine ? analyzeAll(c, now, { sessions: ['forex', 'indices'].includes(s.cat), htf: h.length >= 40 ? h : undefined }) : null;
         const cb = full ? a?.combo : undefined;
-        // 3. The entry gate: score, ICT/SMC location, 3+ methods agreeing, nothing against, timing, risk, news. It judges the combined setup, so it only runs when all five methods are ticked.
+        // 3. The entry gate: score, ICT/SMC location, 3+ methods agreeing, nothing against, timing, risk, news. It judges the combined setup, so it only runs when all four methods are ticked.
         const v = a && cb ? (() => { const q = qualify(a, { id, cat: s.cat, now, c, minProb, newsDanger: riskFor(id).level === 'danger' }); return { ...q.verdict, level: q.level, grade: q.grade, blocked: q.reasons }; })() : null;
         // Top-Down reads its own three timeframes (4H, 1H, 15m)
         let extra: MethodSetup[] = [], tdTrend: Hit['trend'] | undefined;
@@ -259,7 +258,7 @@ export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }:
             })}
           </View>
           {picked.includes('topdown') && <Dim>Top-Down always reads 4H, 1H and 15m, whatever timeframe is chosen above.</Dim>}
-          {!full && picked.length > 0 && <Dim>The combined entry and its alarm need ICT, SMC, VSA, chart pattern and candlestick all ticked. With fewer, you get each ticked method's own setups and no alarm or push.</Dim>}
+          {!full && picked.length > 0 && <Dim>The combined entry and its alarm need ICT, SMC, chart pattern and candlestick all ticked. With fewer, you get each ticked method's own setups and no alarm or push.</Dim>}
         </Card>
 
         <LinearGradient colors={[th.accent + '33', th.panel]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 6, borderWidth: 1, borderColor: th.accent + '55', padding: 16 }}>
@@ -336,7 +335,7 @@ export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }:
                       <>
                         {h.side ? (
                           <View style={{ marginBottom: 4 }}>
-                            <Dim>{`Combined read: ${h.agree?.length ?? 0}/5 methods agree${h.agree?.length ? ` (${h.agree.join(', ')})` : ''}${h.htf === 'with' ? ' · with the higher timeframe' : h.htf === 'against' ? ' · AGAINST the higher timeframe' : ''}`}</Dim>
+                            <Dim>{`Combined read: ${h.agree?.length ?? 0}/4 methods agree${h.agree?.length ? ` (${h.agree.join(', ')})` : ''}${h.htf === 'with' ? ' · with the higher timeframe' : h.htf === 'against' ? ' · AGAINST the higher timeframe' : ''}`}</Dim>
                             {h.alert ? <Body color={th.buy}>{h.alert === 'entry' ? 'Alert: entry now. Passed every entry check.' : 'Alert: near the entry. Passed every entry check, wait for the reaction.'}</Body>
                               : h.blocked?.length ? <Dim>{`No alert (the combined setup did not pass every check): ${h.blocked.join(' ')}`}</Dim> : null}
                           </View>
@@ -376,7 +375,7 @@ export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }:
         {!busy && at > 0 && weak > 0 && <Dim>{`${weak} weaker setup${weak > 1 ? 's' : ''} hidden: under ${floorP}%.`}</Dim>}
         {!sel.length && <Card><Body color={th.dim}>No method is ticked. Tick one or more methods above and the scan starts.</Body></Card>}
         {!busy && at > 0 && shown.length === 0 && closedHits.length < hits.length && <Card><Body color={th.dim}>{only ? 'No setups on this list right now. Turn off "Only show setups" to see every market, or try another timeframe.' : 'Nothing to show.'}</Body></Card>}
-        <Dim>The scanner checks every pair of the selected market (crypto: the 60 most traded). It skips closed markets and stale data, then runs only the methods you ticked above (ICT, SMC, chart pattern, Top-Down, VSA, candlestick) on each pair. Any ticked method that finds a setup scoring 70+ is listed with its entry, stop and targets, and the same trade found by several methods is merged. A notification only rings for the combined setup (all five engine methods ticked) when 3+ methods agree, none is against, and price is in the entry zone or within 1 ATR of it. Educational tool, not financial advice.</Dim>
+        <Dim>The scanner checks every pair of the selected market (crypto: the 60 most traded). It skips closed markets and stale data, then runs only the methods you ticked above (ICT, SMC, chart pattern, Top-Down, candlestick) on each pair. Any ticked method that finds a setup scoring 70+ is listed with its entry, stop and targets, and the same trade found by several methods is merged. A notification only rings for the combined setup (all four engine methods ticked) when 3+ methods agree, none is against, and price is in the entry zone or within 1 ATR of it. Educational tool, not financial advice.</Dim>
       </View>
   );
   return embedded ? body : <Screen fx="analysis" icon="radio" title={t('tabScanner')} subtitle={t('navDescScanner')} right={<Badge label="PRO" color={th.gold} />}>{body}</Screen>;

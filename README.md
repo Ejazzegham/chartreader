@@ -79,11 +79,10 @@ Built with Expo and Expo Go. New accounts get a 3-day free trial; after that the
 ## Update: methods, zoom, logo
 
 - **No "AI" wording anywhere in the app.** Buttons now read "Analysis of this chart", "Review of my plan", "Better entry", "Refine with all methods". The Gemini key is still needed for those buttons, so Settings still says where to get it.
-- **ICT Lab has 5 views**: Combined, ICT, SMC, VSA and Patterns. Each draws its own overlay on the chart and gives its own entry, stop loss and 3 take profits.
+- **ICT Lab views**: Combined, ICT, SMC, Patterns and Candles (the VSA Analysis view was removed later, see CHANGES.md). Each draws its own overlay on the chart and gives its own entry, stop loss and 3 take profits.
   - **SMC**: swing and internal BOS / CHoCH, decisional order block, supply / demand bases, breaker blocks, inducement.
-  - **VSA**: climaxes, springs, upthrusts, no demand / no supply, strength / weakness. Deriv and forex feeds carry no volume, so VSA then reads spread and close position only and says so. Volume bars are drawn when a feed has real volume.
   - **Patterns**: double top / bottom, head and shoulders (and inverse), triangles, wedges, rectangle, each with neckline, measured target, entry and stop.
-  - **Combined**: ICT and SMC zones give the location (overlap is best), VSA and the pattern confirm or veto, and can snap the entry to a tighter level.
+  - **Combined**: ICT and SMC zones give the location (overlap is best), the pattern and the candlestick confirm or veto, and the pattern can snap the entry to a tighter level.
 - **Zoom in / out** on the Quick chart and every ICT Lab chart: + / - buttons, left / right, reset, pinch with two fingers, drag sideways to pan.
 - **Logo** added: app icon, adaptive icon, splash, favicon, login and PIN screens, and the side menu.
 - Corner radius reduced across the app.

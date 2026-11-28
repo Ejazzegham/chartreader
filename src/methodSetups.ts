@@ -2,16 +2,14 @@ import type { Candle } from './markets';
 import type { All } from './refine';
 import { atr } from './ta';
 import { planEntry } from './entry';
-import { VSA_NAMES } from './vsa';
 import type { TopDown } from './topdown';
 
 // =====================================================================================
 // Every method looks for its own trade. This collects them all with entry, stop, targets and a 0-100 score,
 // so the Scanner can show a setup when ANY method finds one at 70 or more (not only when the methods agree).
 //   ICT, SMC, Candlestick, Scalping (supply/demand reversal candle, CRT): the method's own score.
-//   VSA: strength of the volume-spread read (only exists after the 4-stage reversal is confirmed).
 //   Pattern: the pattern's quality score.
-//   Combined: the merged ICT + SMC + VSA + pattern + candle entry from refine.ts.
+//   Combined: the merged ICT + SMC + pattern + candle entry from refine.ts.
 // Setups that are already over (price through the stop, TP1 reached) or more than 8 ATR away are dropped.
 // Setups from different methods that sit on the same entry are merged and list the methods that agree ("also").
 // Pure maths, no imports from the app, so the server scanner uses the same rules.
@@ -19,7 +17,7 @@ import type { TopDown } from './topdown';
 export const SETUP_MIN = 70;
 
 export type MethodSetup = {
-  method: 'Combined' | 'ICT' | 'SMC' | 'VSA' | 'Pattern' | 'Candle' | 'Scalp' | 'TopDown';
+  method: 'Combined' | 'ICT' | 'SMC' | 'Pattern' | 'Candle' | 'Scalp' | 'TopDown';
   label: string;                         // what the method saw, for example "Order block + FVG" or "Head and Shoulders (breakout)"
   side: 'buy' | 'sell'; entry: number; sl: number; tps: [number, number, number]; rr: [number, number, number];
   score: number; grade: 'A+' | 'A' | 'B' | 'C'; zone: [number, number];   // zone = [bottom, top]
@@ -54,8 +52,6 @@ export function methodSetups(all: All, c: Candle[], min = SETUP_MIN, only?: Meth
   if (i) push('ICT', i.model, i, i.score, i.zoneBottom, i.zoneTop, okTexts(i.confluence));
   const s = use('SMC') && all.smc.ok ? all.smc.setup : undefined;
   if (s) push('SMC', s.model, s, s.score, s.zone.bottom, s.zone.top, okTexts(s.confluence));
-  const v = use('VSA') && all.vsa.ok ? all.vsa.setup : undefined;
-  if (v) push('VSA', VSA_NAMES[v.tag] ?? 'VSA reversal', v, Math.abs(all.vsa.score), v.zoneBottom, v.zoneTop, [v.note]);
   const p = use('Pattern') && all.pat.ok ? all.pat.setup : undefined;
   if (p) push('Pattern', `${p.pattern.name} (${p.pattern.status})`, p, p.pattern.quality, Math.min(p.entry, p.sl), Math.max(p.entry, p.sl), [p.pattern.note]);
   const d = use('Candle') && all.cdl.ok ? all.cdl.setup : undefined;

@@ -37,7 +37,7 @@ ok('a higher floor hides setups', (() => { const c: any[] = []; return methodSet
       c.push({ t: nowS - 60 - (len - 1 - i) * gran, o, c: p, h: Math.max(o, p) + rnd() * vol * 0.6, l: Math.min(o, p) - rnd() * vol * 0.6, v: 800 + rnd() * 1500 });
     }
     const a = analyzeAll(c, T);
-    for (const pick of [['ICT'], ['SMC', 'VSA'], ['Pattern', 'Candle', 'ICT']] as const) {
+    for (const pick of [['ICT'], ['SMC', 'Pattern'], ['Pattern', 'Candle', 'ICT']] as const) {
       const list = methodSetups(a, c, SETUP_MIN, [...pick]); checked++;
       for (const s of list) { if (!(pick as readonly string[]).includes(s.method)) leaked++; if (s.also.some((m) => !(pick as readonly string[]).includes(m))) leakedAlso++; }
     }

@@ -7,7 +7,6 @@ import { TpLadder, Checklist, Tile, SetupCard } from '../ProUI';
 import NewsBanner from '../NewsBanner';
 import { analyzeAll, methodsContext } from '../refine';
 import MethodChart, { Method } from '../MethodChart';
-import { VSA_NAMES, VSA_RULE, VSA_HELP } from '../vsa';
 import { GUIDE } from '../candles';
 import { PATTERN_GUIDE } from '../patterns';
 import { CANDLE_SHEET } from '../candles';
@@ -16,8 +15,7 @@ import { useSignalLog, Logged } from '../signalLog';
 import TakeSkip from '../TakeSkip';
 import PremiumBtn from '../PremiumBtn';
 import { Fineprint } from '../Note';
-import VsaCard from '../VsaCard';
-import { volMissingNote, hasVolumePath, volLabel, volTile } from '../volume';
+import { volLabel } from '../volume';
 import { BodyProps } from '../embed';
 import { LANGS } from '../i18n';
 import { Candle, SYMBOLS, TFS, symOf, isBad, useFeed, watchCandles, quotes } from '../markets';
@@ -66,7 +64,7 @@ export default function ICTLab({ embedded, on, symId: symProp, setSymId: setSymP
   const sym = symOf(symId), dec = quotes[symId]?.dec ?? (data.length && data[data.length - 1].c >= 100 ? 2 : 5);
   const sessions = ['forex', 'indices'].includes(sym.cat); // synthetic indices and crypto trade around the clock
   const all = useMemo(() => analyzeAll(data, new Date(), { sessions }), [data, sessions]);
-  const { ict, smc, vsa, pat, cdl, combo } = all;
+  const { ict, smc, pat, cdl, combo } = all;
   const [guide, setGuide] = useState(false);
   const [patGuide, setPatGuide] = useState(false);
   const newsText = useMemo(() => { const r = newsRisk(currenciesOf(symId), events, Date.now()); return r.level === 'danger' && r.event ? `${r.event.cur} ${r.event.title} in ${fmtIn(r.mins)}` : null; }, [events, symId, data]);
@@ -88,10 +86,6 @@ export default function ICTLab({ embedded, on, symId: symProp, setSymId: setSymP
     const ck = (l?: { text: string; ok: boolean }[]) => (l ?? []).filter((q) => q.ok).slice(0, 5).map((q) => q.text);
     if (method === 'ict') return ictX.setup && ictX.setup.ready ? z(ictX.setup, 'ICT', false, { why: [`${ictX.setup.model}: enter on the pullback into the zone, stop beyond ${f(ictX.setup.invalidation)}`, ...ck(ictX.setup.confluence)], zone: [ictX.setup.zoneBottom, ictX.setup.zoneTop] }) : null; // only a trade with all 8 questions answered "yes" goes to the Journal
     if (method === 'smc') return z(smcX.setup, 'SMC', false, smcX.setup ? { why: [`${smcX.setup.model}: enter on the reaction from the ${smcX.setup.zone.label}`, ...ck(smcX.setup.confluence)], zone: [smcX.setup.zone.bottom, smcX.setup.zone.top] } : undefined);
-    if (method === 'vsa') {
-      const v = Math.abs(vsa.score), r = vsa.reversal;
-      return vsa.setup ? z({ ...vsa.setup, score: Math.min(100, v + 20), grade: v >= 60 ? 'A' : v >= 40 ? 'B' : 'C' }, 'VSA', false, { why: [VSA_RULE, ...(r ? r.steps.map((q) => (q.ok ? '✓ ' : '… ') + q.text) : []), VSA_HELP[vsa.setup.tag]].filter(Boolean), zone: [vsa.setup.zoneBottom, vsa.setup.zoneTop], level: vsa.setup.level }) : null;
-    }
     if (method === 'candle') return cdl.setup ? z(cdl.setup, `Candle · ${cdl.setup.pattern.name}`, cdl.setup.state === 'armed') : null;
     if (method === 'pat') { const q = pat.setup?.pattern.quality ?? 0; return pat.setup ? z({ ...pat.setup, score: Math.min(100, q), grade: q >= 80 ? 'A' : q >= 65 ? 'B' : 'C' }, `Pattern · ${pat.setup.pattern.name}`) : null; }
     if (method === 'scalp') return z(all.scalp.setup, 'Scalp');
@@ -146,7 +140,7 @@ export default function ICTLab({ embedded, on, symId: symProp, setSymId: setSymP
         </>)}
         <TimeframeBar value={tf} options={TFS} onChange={setTf} />
 
-        {!methodProp && (<TimeframeBar value={method} options={[{ k: 'all', label: t('methodAll') }, { k: 'ict', label: 'ICT' }, { k: 'smc', label: 'SMC' }, { k: 'vsa', label: 'VSA' }, { k: 'pat', label: t('methodPat') }, { k: 'candle', label: 'Candles' }]} onChange={(k) => setMethod(k as Method)} />)}
+        {!methodProp && (<TimeframeBar value={method} options={[{ k: 'all', label: t('methodAll') }, { k: 'ict', label: 'ICT' }, { k: 'smc', label: 'SMC' }, { k: 'pat', label: t('methodPat') }, { k: 'candle', label: 'Candles' }]} onChange={(k) => setMethod(k as Method)} />)}
 
         <Card style={{ padding: 8, direction: 'ltr' }}>
           {err ? (
@@ -288,37 +282,6 @@ export default function ICTLab({ embedded, on, symId: symProp, setSymId: setSymP
                 <View style={{ height: 8 }} />
                 {smcX.zones.map((q, i) => <Row key={i} k={`${q.side === 'bullish' ? '▲' : '▼'} ${q.label}${q.fresh ? '' : ' (tested)'}`} v={`${f(q.bottom)} - ${f(q.top)}`} color={q.side === 'bullish' ? th.buy : th.sell} />)}
                 {smcX.range && <Row k="EQ 50%" v={f(smcX.range.eq)} color={th.accent2} />}
-              </Card>
-            )}
-          </>
-        )}
-
-        {method === 'vsa' && (
-          <>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Tile label={t('vsaBias')} value={vsa.bias === 'wait' ? t('wait') : t(vsa.bias)} color={vsa.bias === 'buy' ? th.buy : vsa.bias === 'sell' ? th.sell : th.gold} sub={`${vsa.score > 0 ? '+' : ''}${vsa.score}`} />
-              <Tile label={t('vsaFeed')} value={vsa.hasVolume ? (volLabel(symId, Number(tf)).startsWith('Deriv tick') ? 'Tick volume' : t('vsaReal')) : hasVolumePath(symId, Number(tf)) ? volTile(symId, Number(tf)) : t('vsaSpread')} color={vsa.hasVolume ? th.buy : th.gold} />
-            </View>
-            {!vsa.ok && <Card><Body color={th.gold}>{vsa.reason ?? t('planNoData')}</Body></Card>}
-            {vsa.ok && !vsa.hasVolume && <Card><Body color={th.gold}>{`${volMissingNote(symId, Number(tf), data)} ${vsa.reason ?? ''}`}</Body></Card>}
-            {vsa.ok && vsa.hasVolume && hasVolumePath(symId, Number(tf)) && <Card><Body color={th.dim}>{`Volume used by VSA: ${volLabel(symId, Number(tf))}. Signals are read on closed candles only.`}</Body></Card>}
-            {vsa.ok && vsa.hasVolume && vsa.signals.length === 0 && <Card><Body color={th.dim}>{t('vsaNone')}</Body></Card>}
-            {vsa.ok && vsa.hasVolume && <VsaCard vsa={vsa} f={f} />}
-            {vsa.setup && (
-              <SetupCard side={vsa.setup.side} model={VSA_NAMES[vsa.setup.tag]} score={Math.min(100, Math.abs(vsa.score) + 20)} grade={Math.abs(vsa.score) >= 60 ? 'A' : Math.abs(vsa.score) >= 40 ? 'B' : 'C'} entry={vsa.setup.entry} sl={vsa.setup.sl} tps={vsa.setup.tps} rr={vsa.setup.rr} f={f}
-                onSend={() => { setPrefill({ entry: vsa.setup!.entry, sl: vsa.setup!.sl, tps: [...vsa.setup!.tps], symbol: sym.name }); setTab(4); }} note={vsa.setup.note} />
-            )}
-            {cur && <TakeSkip symId={symId} name={sym.name} tf={tf} dec={dec} setup={cur} />}
-            {vsa.signals.length > 0 && (
-              <Card>
-                <SectionTitle icon="pulse-outline">{t('vsaSignals')}</SectionTitle>
-                <View style={{ height: 8 }} />
-                {[...vsa.signals].reverse().map((g, i) => (
-                  <View key={i} style={{ marginBottom: 8 }}>
-                    <Row k={`${g.dir === 'bull' ? '▲' : '▼'} ${VSA_NAMES[g.tag]}`} v={`${data.length - 1 - g.i} ${t('barsAgo')}`} color={g.dir === 'bull' ? th.buy : th.sell} />
-                    <Dim>{g.text}</Dim>
-                  </View>
-                ))}
               </Card>
             )}
           </>

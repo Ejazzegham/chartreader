@@ -72,7 +72,7 @@ function PhoneHome() {
   const todayMoney = todayPnl(journal);
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
-  // Pro tools: one featured card (Analysis: scanner, top-down, ICT, SMC, VSA, candlesticks, scalping) and a clean 2-column grid for the rest.
+  // Pro tools: one featured card (Analysis: scanner, top-down, ICT, SMC, candlesticks, scalping) and a clean 2-column grid for the rest.
   const grid: Tool[] = [
     { key: 'tabNews', icon: 'newspaper', tab: 13, desc: 'navDescNews', tint: [th.gold, th.sell] },
     { key: 'tabKillzones', icon: 'globe', tab: 8, desc: 'navDescKz', tint: [th.sell, th.gold] },
@@ -156,7 +156,7 @@ function PhoneHome() {
               </View>
             </View>
             <Text style={{ color: th.onAccent, fontSize: 28, fontWeight: '900', marginTop: 12, letterSpacing: -0.6 }}>Trade analysis</Text>
-            <Text style={{ color: th.onAccent + 'D0', lineHeight: 20, marginTop: 4 }}>Scanner, Top-Down, ICT, SMC, VSA, candlesticks and scalping. Every setup has an entry, stop loss and 3 take profits, and you choose Take or Skip.</Text>
+            <Text style={{ color: th.onAccent + 'D0', lineHeight: 20, marginTop: 4 }}>Scanner, Top-Down, ICT, SMC, candlesticks and scalping. Every setup has an entry, stop loss and 3 take profits, and you choose Take or Skip.</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14 }}>
               <Text style={{ color: th.onAccent, fontWeight: '900' }}>Open Analysis</Text>
               <Icon name="arrow-forward" size={16} color={th.onAccent} />

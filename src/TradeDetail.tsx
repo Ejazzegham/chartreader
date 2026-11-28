@@ -24,7 +24,7 @@ const methodDef = (src?: string) => {
   const s = (src ?? '').toLowerCase();
   if (!s) return undefined;
   const key = s.includes('scalp') || s.includes('crt') || s.includes('s/d') || s.includes('divergence') ? 'scalp'
-    : s.includes('smc') ? 'smc' : s.includes('ict') ? 'ict' : s.includes('vsa') ? 'vsa' : s.includes('candle') ? 'candle'
+    : s.includes('smc') ? 'smc' : s.includes('ict') ? 'ict' : s.includes('candle') ? 'candle'
     : s.includes('pattern') || s.includes('pat') ? 'pat' : s.includes('top') ? 'topdown' : s.includes('scan') ? 'scanner'
     : s.includes('entry') ? 'entry' : s.includes('planner') ? 'planner' : s.includes('combined') || s.includes('all') ? 'all' : '';
   return MDEFS.find((m) => m.k === key);

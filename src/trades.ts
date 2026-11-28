@@ -43,7 +43,7 @@ export type Signal = {
   mfe: number; mae: number; // best / worst R seen while open
   alerted?: boolean; // "price reached the entry zone" shown once
   note?: string;
-  // How the setup was found, kept so the Manage screen can draw it: the reason lines, the entry zone [bottom, top] and a key level (VSA: the broken level)
+  // How the setup was found, kept so the Manage screen can draw it: the reason lines, the entry zone [bottom, top] and a key level (a price line drawn on the chart)
   why?: string[]; zone?: [number, number]; level?: number;
   // Take-profit plan chosen when the trade was taken: share of the ORIGINAL position to close at TP1, TP2, TP3 (adds up to 1).
   plan?: number[];

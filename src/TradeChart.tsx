@@ -94,7 +94,7 @@ export default function TradeChart({ s, price, width: fullW, height = 300 }: { s
             </G>
           );
         })}
-        {/* key level (VSA: the broken level that was retested) */}
+        {/* key level (a price line saved with the trade) */}
         {s.level !== undefined && tag(s.level, th.gold, 'LEVEL', 'lvl', '2 3', 1)}
         {/* levels */}
         {ladder.map((l) => tag(l.v, th.buy, `${l.label}${l.hit ? ' ✓' : ''}`, l.label))}

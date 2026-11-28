@@ -300,7 +300,7 @@ function base(c, P, levelsFrom) {
 }
 // ---- guide step 1: higher-timeframe bias (bullish, bearish or none) and the draw on liquidity
 function biasOf(B, src) {
-    const { c, n, a, price } = B, why = [];
+    const { n, a, price } = B, why = [];
     let s = 0;
     const tag = src === 'htf' ? 'Higher timeframe' : 'Chart timeframe';
     if (B.trend === 'bullish') {
