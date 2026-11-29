@@ -1,3 +1,15 @@
+## Paper Trade page: Forex Sessions removed
+
+- The "Forex Sessions" panel is gone from the website's Paper Trade page (the right-hand column of its journal section, between Risk Configuration and Journal Discipline). Removed from `src/JournalHome.web.tsx` with the import and the `useGo` hook that only it used.
+- The Forex Sessions panel on the Markets and Home pages is unchanged.
+
+## Method pages: honeycomb style
+
+- Every analysis method now opens in the same honeycomb look as the Analysis page. On the website the shared method page (`src/MethodPage.web.tsx`) replaces the old "Choose Your Analysis Method" banner and card grid with a compact **honeycomb band**: all methods as hexagons by group colour, the open method ringed, one click to switch.
+- The method header got a hexagon badge (the method's code in its group colour) and a thin top line in that colour.
+- `Honeycomb` (in `src/AnalysisHome.web.tsx`) gained `compact` and `current` options and is shared by both pages; new exports `HexBadge`, `hexOrder`, `hexColor`.
+- The workspaces inside each method (ICT, SMC, Scanner and so on) and the phone layout are unchanged.
+
 ## Analysis page: Market Overview section removed
 
 - The "Market Overview" block at the top of the website's Analysis page (Total P&L, Today's P&L, Win Rate, Running / Closed Trades, Average R:R and the Quick Access buttons) is gone. The page now opens with the analysis methods. The Home and Markets pages have their own, separate market overviews and are unchanged.

@@ -8,12 +8,11 @@ import GuardBanner from './Guard';
 import { MiniRing } from './MethodArt';
 import { quotes, setWatch, symOf, chg } from './markets';
 import { useRealWindow } from './win';
-import { usePal, Panel, Btn, useGo } from './DesktopHome.web';
-import { Sessions } from './AnalysisHome.web';
+import { usePal, Panel, Btn } from './DesktopHome.web';
 import { Signal, totalR, floatR, money, fmtR, sourceName, todayPnl, stopAtBE } from './trades';
 
 // The journal half of the website's Paper Trade page (embedded by ManualTradeDesk.web.tsx through screens/Journal.tsx): Signals / Live / Closed / Insights tabs
-// with filters and tables, and a right column with risk settings, sessions, discipline, strategy results and sentiment.
+// with filters and tables, and a right column with risk settings, discipline, strategy results and sentiment.
 // The hero, the account numbers, the equity curve, win rate and per-symbol results live once, in the paper account section above it, so they are not repeated here.
 // All numbers come from the journal, the signals and the live prices. Nothing is made up.
 type Props = {
@@ -220,7 +219,7 @@ function Insights({ journal, desk, running, today }: { journal: Trade[]; desk: a
 }
 
 export default function JournalHome({ active, px, onTake, onManage, settings, showSet, toggleSet, exportCsv }: Props) {
-  const P = usePal(), th = P.th, go = useGo();
+  const P = usePal(), th = P.th;
   const w = useRealWindow().width;
   const { journal, signals, desk, skipSetup, clearSignals, closeSignal, breakEven, updateTrade, removeTrade, toast, setTab, setAsym, setHistOpen } = useApp();
   const [view, setView] = useState<View4>('signals');
@@ -418,7 +417,6 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
         <Btn2 label={showSet ? 'Close Settings' : 'Update Settings'} onPress={toggleSet} />
         {showSet && settings}
       </Panel>
-      <Sessions go={(t) => go(t)} style={{ flex: 0, minWidth: 0, padding: 20 }} />
       <Panel style={{ padding: 20, gap: 10 }}>
         <Head icon="water" title="Journal Discipline" />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
