@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, ScrollView, TextInput, Switch } from 'react-native';
 
 import { LinearGradient } from './FlatGradient';
-import { useApp } from './store';
 import { Icon, HeroBanner } from './ui';
 import { Coin } from './MarketWidgets';
 import { MDEFS, MDef, mdef } from './MethodArt';
@@ -324,56 +323,6 @@ function Hero({ w }: { w: number }) {
   );
 }
 
-// ---------- market overview (your own trading numbers) + quick access
-function Overview({ w, onOpenMethod, go }: { w: number; onOpenMethod: Props['onOpenMethod']; go: (t: number, e?: string) => void }) {
-  const P = usePal(), th = P.th, { journal, positions } = useApp() as any;
-  const j: any[] = journal ?? [], n = j.length, wins = j.filter((x) => x.pnl > 0).length, rate = n ? Math.round((wins / n) * 100) : 0;
-  const total = j.reduce((a, x) => a + x.pnl, 0), d0 = new Date(); d0.setHours(0, 0, 0, 0);
-  const today = j.filter((x) => x.date >= d0.getTime()).reduce((a, x) => a + x.pnl, 0);
-  const rs = j.filter((x) => typeof x.r === 'number'), avgR = rs.length ? rs.reduce((a, x) => a + x.r, 0) / rs.length : 0;
-  const run = (positions ?? []).length;
-  const money = (v: number) => `${v >= 0 ? '+' : '−'}$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const col = (v: number) => (v > 0 ? th.buy : v < 0 ? th.sell : P.head);
-  const stat = (icon: string, tint: string, label: string, value: string, sub: string, vc?: string) => (
-    <View key={label} style={{ flexGrow: 1, flexBasis: 150, minWidth: 140, padding: 16, gap: 6, borderRadius: 6, borderWidth: 1, borderColor: P.border, backgroundColor: P.card }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon name={icon} size={15} color={tint} /><Text style={{ color: P.body, fontSize: 11.5, fontWeight: '600' }}>{label}</Text></View>
-      <Text style={{ color: vc ?? P.head, fontSize: 24, fontWeight: '800', letterSpacing: -0.5 }}>{value}</Text>
-      <Text style={{ color: P.body, fontSize: 11.5 }}>{sub}</Text>
-    </View>
-  );
-  const quick = (icon: string, color: string, label: string, onPress: () => void) => (
-    <Pressable key={label} onPress={onPress} style={((s: any) => ({ flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 6, borderWidth: 1, borderColor: s.hovered ? P.blue + '66' : P.border, backgroundColor: s.hovered ? P.soft : P.alt, cursor: 'pointer' })) as any}>
-      <View style={{ width: 34, height: 34, borderRadius: 6, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={17} color="#FFFFFF" /></View>
-      <Text style={{ color: P.head, fontSize: 12.5, fontWeight: '700', flex: 1 }} numberOfLines={2}>{label}</Text>
-    </Pressable>
-  );
-  const two = w >= 1050;
-  return (
-    <Panel style={{ padding: 22, gap: 16 }}>
-      <SectionHead icon="stats-chart" title="Market Overview" sub="Your trading snapshot and key performance indicators." />
-      <View style={{ flexDirection: two ? 'row' : 'column', gap: 18 }}>
-        <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-          {stat('wallet', th.buy, 'Total P&L', n ? money(total) : '$0.00', `${n} closed trades`, n ? col(total) : undefined)}
-          {stat('calendar', th.buy, 'Today’s P&L', money(today), 'Since midnight', col(today))}
-          {stat('trophy', '#3B5B93', 'Win Rate', `${rate}%`, `${wins}W / ${n - wins}L`)}
-          {stat('pulse', P.blue, 'Running Trades', String(run), run ? 'Active' : 'None open')}
-          {stat('checkmark-done', P.blue, 'Closed Trades', String(n), 'Completed')}
-          {stat('speedometer', '#3B5B93', 'Average R:R', rs.length ? `1:${Math.abs(avgR).toFixed(1)}` : '—', 'Your average')}
-        </View>
-        <View style={{ width: two ? 300 : '100%', gap: 12, padding: 16, borderRadius: 6, borderWidth: 1, borderColor: P.border, backgroundColor: P.card }}>
-          <Text style={{ color: P.head, fontSize: 14, fontWeight: '800' }}>Quick Access</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {quick('add-circle', '#3B5B93', 'New Analysis', () => onOpenMethod(mdef('all')!))}
-            {quick('search', '#3B5B93', 'Scanner', () => onOpenMethod(mdef('scanner')!))}
-            {quick('bar-chart', '#3B5B93', 'Chart', () => go(2))}
-            {quick('clipboard', '#3B5B93', 'Trade Plan', () => onOpenMethod(mdef('planner')!))}
-          </View>
-        </View>
-      </View>
-    </Panel>
-  );
-}
-
 // ---------- live market signals strip (live price and day momentum)
 function Signals({ onPair, go }: { onPair: (id: string) => void; go: (t: number, e?: string) => void }) {
   const P = usePal(), th = P.th, { quotes, db } = useFeed(true);
@@ -442,7 +391,6 @@ export default function AnalysisHome({ cfg, setC, probs, onOpenMethod, onPair, t
             <Pressable onPress={() => setHideNote(true)} hitSlop={8} style={{ cursor: 'pointer' } as any}><Icon name="close" size={18} color={P.body} /></Pressable>
           </View>
         )}
-        <Overview w={w} onOpenMethod={onOpenMethod} go={go} />
         <Methods w={w} onOpenMethod={onOpenMethod} go={go} />
         <Signals onPair={onPair} go={go} />
         <Scanner w={w} cfg={cfg} setC={setC} probs={probs} />

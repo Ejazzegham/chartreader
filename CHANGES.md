@@ -1,3 +1,8 @@
+## Analysis page: Market Overview section removed
+
+- The "Market Overview" block at the top of the website's Analysis page (Total P&L, Today's P&L, Win Rate, Running / Closed Trades, Average R:R and the Quick Access buttons) is gone. The page now opens with the analysis methods. The Home and Markets pages have their own, separate market overviews and are unchanged.
+- Removed from `src/AnalysisHome.web.tsx`: the `Overview` component and its render line, plus the `useApp` import only it used.
+
 ## Analysis page: honeycomb band
 
 - The Analysis page (website) shows the methods as a **honeycomb band** instead of rows of cards. One hexagon per method with its code and name, coloured by group (Core blue, Confirmation gold, Precision teal, VSA strategies violet); odd rows are offset like a real comb.
