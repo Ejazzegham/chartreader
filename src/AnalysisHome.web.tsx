@@ -5,7 +5,7 @@ import { LinearGradient } from './FlatGradient';
 import { useApp } from './store';
 import { Icon, HeroBanner } from './ui';
 import { Coin } from './MarketWidgets';
-import { MDEFS, MDef, MethodIcon, mdef } from './MethodArt';
+import { MDEFS, MDef, mdef } from './MethodArt';
 import { SYMBOLS, symOf, chg, setWatch, useFeed, SESSIONS, sessionOpen, fxWeekendClosed, isBad } from './markets';
 import { useRealWindow } from './win';
 import { usePal, useSetup, Panel, Spark, SentimentCard, LevelsCard, TfTabs, ChartHeader, ChartBody, FillChart, Footer, useGo } from './DesktopHome.web';
@@ -110,7 +110,7 @@ function Scanner({ w, cfg, setC, probs }: { w: number; cfg: Cfg; setC: Props['se
   );
 }
 
-// ---------- 2. analysis methods: every method in 3 rows of 5 cards
+// ---------- 2. analysis methods: every method as a hexagon in one honeycomb band
 const ROWS: { title: string; sub: string; icon: string; keys: string[] }[] = [
   { title: 'Core Analysis', sub: 'Market structure, smart money and multi-timeframe reading', icon: 'layers', keys: ['all', 'cr', 'ict', 'smc', 'topdown'] },
   { title: 'Confirmation & Patterns', sub: 'Scan markets and confirm setups with candles and patterns', icon: 'checkmark-done', keys: ['scanner', 'candle', 'pat', 'scalp'] },
@@ -119,27 +119,50 @@ const ROWS: { title: string; sub: string; icon: string; keys: string[] }[] = [
 ];
 const TAG: Record<string, string> = { all: 'All-in-one', cr: 'Chart Reader', ict: 'Smart Money', smc: 'Structure', topdown: 'Multi-timeframe', scanner: 'Scanner', candle: 'Candles', pat: 'Patterns', scalp: 'M1 – H1', vsazone: 'Volume · H1', vsam1: 'Volume · M1', liquidity: 'Liquidity', entry: 'Entries', momentum: 'Momentum', planner: 'Risk & Plan' };
 
-function MethodCard({ d, cols, onOpen }: { d: MDef; cols: number; onOpen: () => void }) {
-  const P = usePal();
+// The methods as a honeycomb band: one hexagon per method, coloured by its group (Core, Confirm, Precision, VSA strategies).
+// It measures its own width and fits as many hexagons per row as it can; odd rows are shifted half a hexagon, like a real comb.
+const HEX_FILL: [string, string, string][] = [['#3B7BEA', '#1B3A80', '#FFFFFF'], ['#E6C77F', '#B88A2E', '#0A1530'], ['#5FE0D2', '#25A89B', '#0A1530'], ['#8B6BF0', '#5B3FD0', '#FFFFFF']]; // [from, to, text]
+const HEX_CODE: Record<string, string> = { all: 'CMB', cr: 'CR', ict: 'ICT', smc: 'SMC', topdown: 'TD', scanner: 'SCN', candle: 'CDL', pat: 'PAT', scalp: 'SCP', liquidity: 'LIQ', entry: 'ENT', momentum: 'MOM', planner: 'PLN', vsazone: 'VZ', vsam1: 'V1' };
+const HEX_NAME: Record<string, string> = { all: 'Combined Analysis', cr: 'CR (Chart Reader)', ict: 'ICT Analysis', smc: 'SMC Analysis', topdown: 'Top-Down', scanner: 'Market Scanner', candle: 'Candlestick Patterns', pat: 'Chart Patterns', scalp: 'Scalping', liquidity: 'Liquidity Map', entry: 'Entry Finder', momentum: 'Momentum & Volume', planner: 'Trade Planner', vsazone: 'VSA Zone Strategy', vsam1: 'VSA 1-Minute Scalp' };
+const HEX_CLIP = 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)';
+const groupOf = (k: string) => Math.max(0, ROWS.findIndex((r) => r.keys.includes(k)));
+// a long name goes on two lines, split at the space nearest the middle
+const hexLines = (n: string): string[] => {
+  if (n.length <= 11 || !n.includes(' ')) return [n];
+  let at = n.indexOf(' ');
+  for (let i = 0; i < n.length; i++) if (n[i] === ' ' && Math.abs(i - n.length / 2) < Math.abs(at - n.length / 2)) at = i;
+  return [n.slice(0, at), n.slice(at + 1)];
+};
+
+function Honeycomb({ items, onOpen }: { items: MDef[]; onOpen: (d: MDef) => void }) {
+  const [bw, setBw] = useState(0);
+  const gap = 6;
+  const n = Math.max(3, Math.min(8, Math.floor((bw + gap) / (112 + gap)) || 3));        // hexagons in a full row
+  const hw = Math.min(128, (bw - (n - 1) * gap) / n), hh = hw * 1.1547, step = hh * 0.75 + gap * 0.87, sc = hw / 120;
+  const rows: MDef[][] = [];
+  for (let i = 0, r = 0; i < items.length; r++) { const c = r % 2 ? n - 1 : n; rows.push(items.slice(i, i + c)); i += c; }
+  const x0 = (bw - (n * hw + (n - 1) * gap)) / 2;
   return (
-    <Pressable accessibilityRole="button" onPress={onOpen} style={((st: any) => ({ flexGrow: 1, flexBasis: 0, minWidth: cols === 5 ? 190 : 220, minHeight: 148, padding: 16, gap: 12, borderRadius: 6, borderWidth: 1, borderColor: st.hovered ? d.colors[0] + '99' : P.border, backgroundColor: st.hovered ? (P.dark ? P.th.panel2 : '#F8FAFF') : P.card, cursor: 'pointer', shadowColor: P.shadow, shadowOpacity: st.hovered ? 0.14 : 0.04, shadowRadius: st.hovered ? 20 : 10, shadowOffset: { width: 0, height: st.hovered ? 8 : 3 } })) as any}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <MethodIcon def={d} size={46} />
-        <View style={{ paddingHorizontal: 9, height: 22, borderRadius: 6, justifyContent: 'center', backgroundColor: d.colors[0] + '1A' }}><Text style={{ color: d.colors[1], fontSize: 10.5, fontWeight: '700' }}>{TAG[d.k] ?? 'Analysis'}</Text></View>
-      </View>
-      <Text style={{ color: P.head, fontSize: 16, fontWeight: '800', letterSpacing: -0.2 }} numberOfLines={2}>{d.label}</Text>
-      <View style={{ flex: 1 }} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: P.border, paddingTop: 12 }}>
-        <Text style={{ color: P.blue, fontSize: 13, fontWeight: '700' }}>Open analysis</Text><Icon name="arrow-forward" size={14} color={P.brass} />
-      </View>
-    </Pressable>
+    <View onLayout={(e) => setBw(Math.floor(e.nativeEvent.layout.width))} style={{ width: '100%', height: bw && rows.length ? (rows.length - 1) * step + hh : 0 }}>
+      {bw > 0 && rows.map((row, r) => row.map((d, c) => {
+        const g = HEX_FILL[groupOf(d.k)], lines = hexLines(HEX_NAME[d.k] ?? d.label);
+        const left = x0 + c * (hw + gap) + (r % 2 ? (hw + gap) / 2 : 0), top = r * step;
+        return (
+          <Pressable key={d.k} accessibilityRole="button" accessibilityLabel={`${d.label}. ${d.desc}`} onPress={() => onOpen(d)} ref={((el: any) => el?.setAttribute?.('title', `${d.label}: ${d.desc}`)) as any}
+            style={((st: any) => ({ position: 'absolute', left, top, width: hw, height: hh, alignItems: 'center', justifyContent: 'center', clipPath: HEX_CLIP, backgroundImage: `linear-gradient(135deg, ${g[0]}, ${g[1]})`, transform: [{ scale: st.hovered ? 1.07 : 1 }], filter: st.hovered ? 'brightness(1.1)' : undefined, zIndex: st.hovered ? 2 : 1, cursor: 'pointer' })) as any}>
+            <Text style={{ color: g[2], fontSize: Math.max(13, Math.round(19 * sc)), fontWeight: '800', letterSpacing: 0.3 }}>{HEX_CODE[d.k] ?? d.k.toUpperCase()}</Text>
+            {lines.map((l, i) => <Text key={i} style={{ color: g[2], fontSize: Math.max(10, Math.round(11.5 * sc)), lineHeight: Math.max(12, Math.round(13 * sc)), textAlign: 'center', marginTop: i ? 0 : 2 }}>{l}</Text>)}
+          </Pressable>
+        );
+      }))}
+    </View>
   );
 }
 
 function Methods({ w, onOpenMethod, go }: { w: number; onOpenMethod: Props['onOpenMethod']; go: (t: number, e?: string) => void }) {
   const P = usePal();
   const [mq, setMq] = useState('');
-  const t = mq.trim().toLowerCase(), head = w >= 760, cols = w >= 1100 ? 5 : w >= 760 ? 3 : 1;
+  const t = mq.trim().toLowerCase(), head = w >= 760;
   const match = (d: MDef) => !t || (d.label + ' ' + d.desc + ' ' + (TAG[d.k] ?? '')).toLowerCase().includes(t);
   const total = MDEFS.filter(match).length;
   return (
@@ -152,33 +175,25 @@ function Methods({ w, onOpenMethod, go }: { w: number; onOpenMethod: Props['onOp
           {!!mq && <Pressable onPress={() => setMq('')} hitSlop={8}><Icon name="close-circle" size={17} color={P.body} /></Pressable>}
         </View>
       </View>
-      {ROWS.map((r, ri) => {
-        const items = r.keys.map((k) => mdef(k)).filter((d): d is MDef => !!d && match(d));
-        if (!items.length && !(ri === ROWS.length - 1 && !t)) return null;
-        const fill = ri === ROWS.length - 1 && !t ? 5 - items.length : 0; // last row: the Learning Center card completes the grid
-        return (
-          <View key={r.title} style={{ gap: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={{ width: 26, height: 26, borderRadius: 6, backgroundColor: P.soft, alignItems: 'center', justifyContent: 'center' }}><Icon name={r.icon} size={14} color={P.blue} /></View>
-              <Text style={{ color: P.head, fontSize: 13.5, fontWeight: '800' }}>{r.title}</Text>
-              {w >= 900 && <Text style={{ color: P.body, fontSize: 12 }}>{r.sub}</Text>}
-              <View style={{ flex: 1, height: 1, backgroundColor: P.border }} />
-              <Text style={{ color: P.body, fontSize: 11.5, fontWeight: '600' }}>{`0${ri + 1}`}</Text>
+      <Honeycomb items={ROWS.flatMap((r) => r.keys.map((k) => mdef(k))).filter((d): d is MDef => !!d && match(d))} onOpen={onOpenMethod} />
+      {total > 0 && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
+          {ROWS.map((r, ri) => (
+            <View key={r.title} style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+              <View style={{ width: 11, height: 11, borderRadius: 3, transform: [{ rotate: '45deg' }], backgroundColor: HEX_FILL[ri][0] }} />
+              <Text style={{ color: P.body, fontSize: 12, fontWeight: '600' }}>{r.title}</Text>
             </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-              {items.map((d) => <MethodCard key={d.k} d={d} cols={cols} onOpen={() => onOpenMethod(d)} />)}
-              {fill > 0 && (
-                <Pressable onPress={() => go(14)} style={((st: any) => ({ flexGrow: fill, flexBasis: 0, minWidth: cols === 5 ? 190 : 220, minHeight: 176, padding: 18, gap: 10, justifyContent: 'center', borderRadius: 6, borderWidth: 1, borderStyle: 'dashed', borderColor: P.blue + '66', backgroundColor: st.hovered ? P.soft : P.alt, cursor: 'pointer' })) as any}>
-                  <View style={{ width: 46, height: 46, borderRadius: 6, backgroundColor: P.blue, alignItems: 'center', justifyContent: 'center' }}><Icon name="school" size={22} color={P.th.onAccent} /></View>
-                  <Text style={{ color: P.head, fontSize: 14.5, fontWeight: '800' }}>New to these methods?</Text>
-                  <Text style={{ color: P.body, fontSize: 11.5, lineHeight: 16.5 }}>Learn how each method works, step by step, in the Learning Center.</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Text style={{ color: P.blue, fontSize: 12, fontWeight: '700' }}>Explore Learning Center</Text><Icon name="arrow-forward" size={12} color={P.blue} /></View>
-                </Pressable>
-              )}
-            </View>
-          </View>
-        );
-      })}
+          ))}
+        </View>
+      )}
+      {!t && (
+        <Pressable onPress={() => go(14)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+          <Icon name="school" size={15} color={P.blue} />
+          <Text style={{ color: P.body, fontSize: 12.5 }}>New to these methods?</Text>
+          <Text style={{ color: P.blue, fontSize: 12.5, fontWeight: '700' }}>Explore the Learning Center</Text>
+          <Icon name="arrow-forward" size={12} color={P.blue} />
+        </Pressable>
+      )}
       {t.length > 0 && total === 0 && <Text style={{ color: P.body, fontSize: 13 }}>No method matches “{mq}”.</Text>}
     </Panel>
   );

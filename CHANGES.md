@@ -1,3 +1,9 @@
+## Analysis page: honeycomb band
+
+- The Analysis page (website) shows the methods as a **honeycomb band** instead of rows of cards. One hexagon per method with its code and name, coloured by group (Core blue, Confirmation gold, Precision teal, VSA strategies violet); odd rows are offset like a real comb.
+- It measures its own width and fits 3 to 8 hexagons per row, so it works from phone to wide desktop. The search box still filters it, a group legend sits underneath, and the Learning Center link moved below the band.
+- Hover lifts a hexagon; the full name and description show as a tooltip and as the screen-reader label. Only `src/AnalysisHome.web.tsx` changed (the old `MethodCard` grid was replaced by `Honeycomb`).
+
 ## Removed: VSA Analysis method (website, app and engine)
 
 - The **VSA Analysis** method is gone: its card on the Analysis page, its tab in ICT Lab, its checkbox in the Scanner, its chart markers, and the engine files `src/vsa.ts` and `src/VsaCard.tsx` (plus `tests/vsa.test.ts`). **VSA Zone Strategy** and **VSA 1-Minute Scalp** are untouched (`vsaStrategy.ts`, `vsaScalpM1.ts`, `screens/VsaStrategies.tsx`).
