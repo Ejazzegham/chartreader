@@ -133,11 +133,13 @@ const hexLines = (n: string): string[] => {
   return [n.slice(0, at), n.slice(at + 1)];
 };
 
-function Honeycomb({ items, onOpen }: { items: MDef[]; onOpen: (d: MDef) => void }) {
+// compact: the smaller band at the top of every method page; current: the open method gets a ring (drawn as a bigger hexagon behind it)
+export function Honeycomb({ items, onOpen, current, compact }: { items: MDef[]; onOpen: (d: MDef) => void; current?: string; compact?: boolean }) {
+  const P = usePal();
   const [bw, setBw] = useState(0);
   const gap = 6;
-  const n = Math.max(3, Math.min(8, Math.floor((bw + gap) / (112 + gap)) || 3));        // hexagons in a full row
-  const hw = Math.min(128, (bw - (n - 1) * gap) / n), hh = hw * 1.1547, step = hh * 0.75 + gap * 0.87, sc = hw / 120;
+  const n = Math.max(3, Math.min(8, Math.floor((bw + gap) / ((compact ? 88 : 112) + gap)) || 3));        // hexagons in a full row
+  const hw = Math.min(compact ? 100 : 128, (bw - (n - 1) * gap) / n), hh = hw * 1.1547, step = hh * 0.75 + gap * 0.87, sc = hw / 120;
   const rows: MDef[][] = [];
   for (let i = 0, r = 0; i < items.length; r++) { const c = r % 2 ? n - 1 : n; rows.push(items.slice(i, i + c)); i += c; }
   const x0 = (bw - (n * hw + (n - 1) * gap)) / 2;
@@ -147,16 +149,33 @@ function Honeycomb({ items, onOpen }: { items: MDef[]; onOpen: (d: MDef) => void
         const g = HEX_FILL[groupOf(d.k)], lines = hexLines(HEX_NAME[d.k] ?? d.label);
         const left = x0 + c * (hw + gap) + (r % 2 ? (hw + gap) / 2 : 0), top = r * step;
         return (
-          <Pressable key={d.k} accessibilityRole="button" accessibilityLabel={`${d.label}. ${d.desc}`} onPress={() => onOpen(d)} ref={((el: any) => el?.setAttribute?.('title', `${d.label}: ${d.desc}`)) as any}
+          <React.Fragment key={d.k}>
+          {d.k === current && <View pointerEvents="none" style={{ position: 'absolute', left: left - 5, top: top - 5.8, width: hw + 10, height: hh + 11.6, clipPath: HEX_CLIP, backgroundColor: P.head, zIndex: 0 } as any} />}
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: d.k === current }} accessibilityLabel={`${d.label}. ${d.desc}`} onPress={() => onOpen(d)} ref={((el: any) => el?.setAttribute?.('title', `${d.label}: ${d.desc}`)) as any}
             style={((st: any) => ({ position: 'absolute', left, top, width: hw, height: hh, alignItems: 'center', justifyContent: 'center', clipPath: HEX_CLIP, backgroundImage: `linear-gradient(135deg, ${g[0]}, ${g[1]})`, transform: [{ scale: st.hovered ? 1.07 : 1 }], filter: st.hovered ? 'brightness(1.1)' : undefined, zIndex: st.hovered ? 2 : 1, cursor: 'pointer' })) as any}>
             <Text style={{ color: g[2], fontSize: Math.max(13, Math.round(19 * sc)), fontWeight: '800', letterSpacing: 0.3 }}>{HEX_CODE[d.k] ?? d.k.toUpperCase()}</Text>
             {lines.map((l, i) => <Text key={i} style={{ color: g[2], fontSize: Math.max(10, Math.round(11.5 * sc)), lineHeight: Math.max(12, Math.round(13 * sc)), textAlign: 'center', marginTop: i ? 0 : 2 }}>{l}</Text>)}
           </Pressable>
+          </React.Fragment>
         );
       }))}
     </View>
   );
 }
+
+// the methods in group order (Core, Confirmation, Precision, VSA strategies), as the band lays them out
+export const hexOrder = (): MDef[] => ROWS.flatMap((r) => r.keys.map((k) => mdef(k))).filter((d): d is MDef => !!d);
+
+// one hexagon in the method's group colour with its code: the badge in the method page header
+export function HexBadge({ k, size = 54 }: { k: string; size?: number }) {
+  const g = HEX_FILL[groupOf(k)];
+  return (
+    <View accessible={false} style={{ width: size, height: size * 1.1547, alignItems: 'center', justifyContent: 'center', clipPath: HEX_CLIP, backgroundImage: `linear-gradient(135deg, ${g[0]}, ${g[1]})` } as any}>
+      <Text style={{ color: g[2], fontSize: Math.round(size * 0.3), fontWeight: '800', letterSpacing: 0.3 }}>{HEX_CODE[k] ?? k.toUpperCase()}</Text>
+    </View>
+  );
+}
+export const hexColor = (k: string) => HEX_FILL[groupOf(k)][0];
 
 function Methods({ w, onOpenMethod, go }: { w: number; onOpenMethod: Props['onOpenMethod']; go: (t: number, e?: string) => void }) {
   const P = usePal();
@@ -174,7 +193,7 @@ function Methods({ w, onOpenMethod, go }: { w: number; onOpenMethod: Props['onOp
           {!!mq && <Pressable onPress={() => setMq('')} hitSlop={8}><Icon name="close-circle" size={17} color={P.body} /></Pressable>}
         </View>
       </View>
-      <Honeycomb items={ROWS.flatMap((r) => r.keys.map((k) => mdef(k))).filter((d): d is MDef => !!d && match(d))} onOpen={onOpenMethod} />
+      <Honeycomb items={hexOrder().filter(match)} onOpen={onOpenMethod} />
       {total > 0 && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
           {ROWS.map((r, ri) => (

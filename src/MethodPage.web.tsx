@@ -3,15 +3,15 @@ import { View, Text, Pressable, ScrollView } from 'react-native';
 import { LinearGradient } from './FlatGradient';
 
 import { useApp } from './store';
-import { Icon, HeroBanner } from './ui';
-import { MDEFS, MDef, MethodIcon } from './MethodArt';
+import { Icon } from './ui';
+import { MDef } from './MethodArt';
 import MarketsPanel from './MarketsPanel';
 import { useRealWindow, WidthCtx } from './win';
 import { usePal, useSetup, Panel, Footer, useGo, Btn } from './DesktopHome.web';
-import { Sessions, SectionHead } from './AnalysisHome.web';
+import { Sessions, SectionHead, Honeycomb, HexBadge, hexOrder, hexColor } from './AnalysisHome.web';
 
-// The website's method page. Every analysis method opens inside this one layout, designed like the "Choose Your Analysis Method" mockup:
-//   hero + the 14 method cards (the open one is highlighted)  ->  method header with Save Chart / Share / Full Screen  ->  the method workspace
+// The website's method page. Every analysis method opens inside this one layout:
+//   the honeycomb method band (the open one is ringed)  ->  method header with Save Chart / Share / Full Screen  ->  the method workspace
 //   on the left, Markets + Forex Sessions + Confluence Checklist on the right  ->  learning banner  ->  footer.
 // The method workspaces themselves (ICT, SMC, Scanner...) are passed in as children and keep all their logic.
 type Props = {
@@ -24,34 +24,13 @@ const GAP = 14;
 
 
 
-function Hero({ w }: { w: number }) {
-  return <HeroBanner fx="methods" icon="analytics" title="Choose Your Analysis Method" subtitle={`Explore ${MDEFS.length} powerful analysis methods to get deeper market insights and identify high-probability setups.`} />;
-}
-
-function MethodGrid({ w, cur, onOpen }: { w: number; cur?: string; onOpen: (d: MDef) => void }) {
-  const P = usePal();
-  const [gw, setGw] = useState(0);
-  const cols = w >= 1240 ? 7 : w >= 1000 ? 5 : w >= 760 ? 4 : w >= 520 ? 3 : 2;
-  const cw = gw ? Math.floor((gw - GAP * (cols - 1)) / cols) : 0;
+// The method switcher: the same honeycomb band as the Analysis page, smaller, with a ring round the open method.
+function MethodBand({ cur, onOpen }: { cur?: string; onOpen: (d: MDef) => void }) {
   return (
-    <View onLayout={(e) => setGw(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
-      {cw > 0 && MDEFS.map((d) => {
-        const on = d.k === cur;
-        // The cards sit on the animated backdrop, so they must be (almost) opaque or the text washes out. The open card gets a solid tinted fill + a strong border.
-        const idle = P.dark ? '#1A2050F2' : '#FFFFFFF5', hover = P.dark ? '#232B66F7' : '#F3F7FFFA', active = P.dark ? '#26357FFA' : '#E3EDFFFA';
-        return (
-          <Pressable key={d.k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${d.label}. ${d.desc}`} onPress={() => onOpen(d)}
-            style={((s: any) => ({ width: cw, minHeight: 148, padding: 14, gap: 10, borderRadius: 6, borderWidth: on ? 2 : 1, borderColor: on ? P.blue : s.hovered ? P.blue + 'AA' : P.dark ? '#FFFFFF4D' : '#C9D2E8', backgroundColor: on ? active : s.hovered ? hover : idle, cursor: 'pointer', shadowColor: P.shadow, shadowOpacity: on || s.hovered ? 0.22 : 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 5 } })) as any}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <MethodIcon def={d} size={42} />
-              <Icon name="chevron-forward" size={15} color={on ? P.blue : P.dark ? '#C7D0EA' : '#2B364D'} />
-            </View>
-            <Text style={{ color: P.dark ? '#FFFFFF' : '#0A1022', fontSize: 13.5, fontWeight: '800', lineHeight: 18 }} numberOfLines={2}>{d.label}</Text>
-            <Text style={{ color: P.dark ? '#D5DCF2' : '#2B364D', fontSize: 11.5, lineHeight: 16 }} numberOfLines={3}>{d.desc}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
+    <Panel style={{ padding: 22, gap: 14 }}>
+      <SectionHead icon="apps" title="Analysis Methods" sub="Switch method any time. The open one has a ring." />
+      <Honeycomb compact items={hexOrder()} current={cur} onOpen={onOpen} />
+    </Panel>
   );
 }
 
@@ -144,9 +123,9 @@ export default function MethodPage({ m, visible, symId, sym, onOpenMethod, onPai
   };
 
   const header = (
-    <Panel style={{ padding: 18, gap: 14 }}>
+    <Panel style={{ padding: 18, gap: 14, borderTopWidth: 3, borderTopColor: m ? hexColor(m.k) : undefined } as any}>
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
-        {m && <MethodIcon def={m} size={46} />}
+        {m && <HexBadge k={m.k} size={50} />}
         <View style={{ flex: 1, minWidth: 220 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Text style={{ color: P.head, fontSize: 20, fontWeight: '800', letterSpacing: -0.3 }}>{m?.label}</Text>
@@ -181,8 +160,7 @@ export default function MethodPage({ m, visible, symId, sym, onOpenMethod, onPai
       <LinearGradient pointerEvents="none" colors={['transparent', 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 330 }} />
       <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 24, paddingBottom: 30, gap: 22 }}>
         {top}
-        <Hero w={w} />
-        <MethodGrid w={w} cur={m?.k} onOpen={onOpenMethod} />
+        <MethodBand cur={m?.k} onOpen={onOpenMethod} />
         <View style={{ flexDirection: two ? 'row' : 'column', gap: 22, alignItems: 'flex-start' }}>
           {left}
           <View style={{ width: two ? 340 : '100%', gap: 18 }}>

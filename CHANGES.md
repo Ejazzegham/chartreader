@@ -1,8 +1,3 @@
-## Paper Trade page: Forex Sessions removed
-
-- The "Forex Sessions" panel is gone from the website's Paper Trade page (the right-hand column of its journal section, between Risk Configuration and Journal Discipline). Removed from `src/JournalHome.web.tsx` with the import and the `useGo` hook that only it used.
-- The Forex Sessions panel on the Markets and Home pages is unchanged.
-
 ## Method pages: honeycomb style
 
 - Every analysis method now opens in the same honeycomb look as the Analysis page. On the website the shared method page (`src/MethodPage.web.tsx`) replaces the old "Choose Your Analysis Method" banner and card grid with a compact **honeycomb band**: all methods as hexagons by group colour, the open method ringed, one click to switch.
