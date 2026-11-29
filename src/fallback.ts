@@ -18,7 +18,7 @@ export const yahooOnly = (id: string) => id === 'frxDXY' || OIL_IDS.includes(id)
 // Markets whose Yahoo candles carry their OWN exchange volume (the futures contract is the chart). DXY is not one of them: its candles are the spot index.
 export const yahooCarriesVolume = (id: string) => OIL_IDS.includes(id);
 
-const RANGE: Record<number, [string, string]> = { 60: ['1m', '1d'], 180: ['1m', '1d'], 300: ['5m', '5d'], 900: ['15m', '5d'], 1800: ['30m', '1mo'], 3600: ['60m', '1mo'], 7200: ['60m', '3mo'], 14400: ['60m', '3mo'], 86400: ['1d', '1y'] };
+const RANGE: Record<number, [string, string]> = { 60: ['1m', '5d'], 180: ['1m', '5d'], 300: ['5m', '5d'], 900: ['15m', '5d'], 1800: ['30m', '1mo'], 3600: ['60m', '1mo'], 7200: ['60m', '3mo'], 14400: ['60m', '3mo'], 86400: ['1d', '1y'] };
 
 // Two Yahoo hosts serve the same data: if one is blocked or slow on this network the other is tried (each with its own time limit).
 const HOSTS = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];

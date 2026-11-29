@@ -1115,3 +1115,10 @@ Then: npm run build:web
 - **Analysis** and **Paper Trade** (tab 16, and the phone Journal) show a "Create a free account" wall to visitors. New file `src/Gate.tsx`; wired in `App.tsx`.
 - The top bar shows **Log in / Sign up free** for visitors (`Desktop.web.tsx`, phone menu in `RightSidebar.tsx`). `AuthFlow` opens on demand and has a "Back to site" button. New store fields `authOpen` / `setAuthOpen`.
 - When the free trial or a plan ends, only Analysis and Paper Trade show the payment page. The rest of the site keeps working. After paying / renewing, both pages open again by themselves (same `live` check as before).
+
+## VSA Zone + VSA 1-Min Scalp in the Scanner, volume fix, no back-test / CSV
+
+- **Scanner:** two new methods to tick, **VSA Zone** (H1 zone + M5 confirmation) and **VSA 1-Min Scalp** (M1). They read their own candles (newest 1000) and only list a signal that has just formed (entry within the last 3 closed candles, price still near the entry, not past the stop or first target). Score = rule quality (70 + reward:risk + H1 bias), not a win probability. New file `src/vsaLive.ts`. Lists saved before this update get the two methods added once.
+- **Why VSA said "no volume":** the page counted volume over all 1000 candles, but the volume feeds only reach back a few hours / days (and the 1-minute futures feed only 1 day), so the old candles were empty and the page gave up. Now `volumeTail` uses the newest stretch that has volume and the page says how many candles it used; the real reason is shown when volume is missing (`volMissingNote`). The 1-minute / 3-minute futures volume now reaches 5 days back (`src/fallback.ts`). The forming candle is no longer read (no repainting).
+- **Removed:** the back-test results, equity line, trade list and the CSV loader on the two VSA pages. They now show the live chart, filters and the latest signal. (The engine files and `parseOhlcvCsv` stay for the tests.)
+- Test: `tests/vsalive.test.ts`.

@@ -17,6 +17,7 @@ import { scheduleState, marketState } from '../session';
 import { qualify, levelText, AlertLevel } from '../verdict';
 import { methodSetups, topDownSetup, MethodSetup, SETUP_MIN } from '../methodSetups';
 import { topDownAnalyze } from '../topdown';
+import { vsaZoneSetup, vsaScalpSetup, VSA_COUNT, VSA_ZONE_GRAN, VSA_SCALP_GRAN } from '../vsaLive';
 import { liveSame, muteKeys, riskMoney, guard, deskReady, defaultPlanPct, planFromPct } from '../trades';
 import { lotSpec, suggestLots, perPoint } from '../lots';
 import type { NewSignal } from '../store';
@@ -25,9 +26,11 @@ const TAB = 12;
 const GROUPS = [{ k: 'favs', label: 'Watchlist' }, { k: 'forex', label: 'Forex' }, { k: 'crypto', label: 'Crypto' }, { k: 'deriv', label: 'Synthetic' }];
 // The methods the person can tick. `name` is the MethodSetup.method it produces.
 // Top-Down has its own engine and always reads 4H, 1H and 15m, whatever timeframe is chosen above.
+// The two VSA methods also read their own timeframes (VSA Zone: H1 zones + M5 trigger, VSA 1-Min Scalp: M1) on the newest 1000 candles, and need real volume.
 const METHODS = [
   { k: 'ict', label: 'ICT', name: 'ICT' }, { k: 'smc', label: 'SMC', name: 'SMC' }, { k: 'pat', label: 'Chart pattern', name: 'Pattern' },
   { k: 'topdown', label: 'Top-Down', name: 'TopDown' }, { k: 'candle', label: 'Candlestick', name: 'Candle' },
+  { k: 'vsazone', label: 'VSA Zone', name: 'VSA Zone' }, { k: 'vsam1', label: 'VSA 1-Min Scalp', name: 'VSA 1-Min' },
 ] as const;
 type MKey = typeof METHODS[number]['k'];
 const ALL_M: MKey[] = METHODS.map((m) => m.k);
@@ -111,7 +114,7 @@ export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }:
     if (!sel.length) { setHits([]); setDone(0); setTotal(0); setAt(0); setBusy(false); return; } // nothing ticked: nothing to scan
     // only the ticked methods are read; the combined entry needs all four of the methods it merges
     const only = [...METHODS.filter((m) => sel.includes(m.k)).map((m) => m.name), ...(full ? ['Combined'] : [])] as MethodSetup['method'][];
-    const engine = sel.some((k) => k !== 'topdown'); // ICT, SMC, pattern or candle ticked: run the shared engine
+    const engine = sel.some((k) => !['topdown', 'vsazone', 'vsam1'].includes(k)); // ICT, SMC, pattern or candle ticked: run the shared engine
     setBusy(true); setDone(0); setTotal(list.length); setOpen('');
     const out: Hit[] = [];
     for (let i = 0; i < list.length; i += BATCH) {
@@ -140,6 +143,12 @@ export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }:
           const td = topDownAnalyze(c4, c1, c15, now), x = topDownSetup(td, c15, floor);
           if (x) extra = [x];
           if (td.ok) tdTrend = td.h4.trend;
+        }
+        // VSA Zone (M5) and VSA 1-Min Scalp (M1): own candles with real volume. Only a signal that just formed is returned (see src/vsaLive.ts).
+        if (sel.includes('vsazone') || sel.includes('vsam1')) {
+          const [cz, cm] = await Promise.all([sel.includes('vsazone') ? candlesOnce(id, VSA_ZONE_GRAN, VSA_COUNT) : Promise.resolve([] as Candle[]), sel.includes('vsam1') ? candlesOnce(id, VSA_SCALP_GRAN, VSA_COUNT) : Promise.resolve([] as Candle[])]);
+          const zs = sel.includes('vsazone') ? vsaZoneSetup(cz, VSA_ZONE_GRAN, floor) : null, ms1 = sel.includes('vsam1') ? vsaScalpSetup(cm, floor) : null;
+          extra = [...extra, ...(zs ? [zs] : []), ...(ms1 ? [ms1] : [])];
         }
         return {
           id, name: s.name, price: c[c.length - 1].c, dec, trend: a?.ict.trend ?? tdTrend ?? 'range', side: cb?.side ?? null, score: cb?.score ?? 0, grade: cb?.grade ?? '-',
@@ -181,8 +190,14 @@ export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }:
   }, [cfg?.auto, cfg?.alarm, (cfg as any)?.watch, (cfg as any)?.digest, (cfg as any)?.dayBreaks, (cfg as any)?.news, cfg?.minProb, full, tf, db.favs.join(','), mute.join(',')]);
   // the ticked methods are remembered
   useEffect(() => {
-    AsyncStorage.getItem('scan_methods').then((v) => {
-      if (v) { const l = (JSON.parse(v) as string[]).filter((k): k is MKey => (ALL_M as string[]).includes(k)); setPicked(l); setSel(l); }
+    AsyncStorage.getItem('scan_methods').then(async (v) => {
+      if (v) {
+        let l = (JSON.parse(v) as string[]).filter((k): k is MKey => (ALL_M as string[]).includes(k));
+        // the two VSA methods are new: add them ONCE to a list saved before they existed (the person can untick them afterwards)
+        if (!(await AsyncStorage.getItem('scan_vsa_added'))) { l = Array.from(new Set<MKey>([...l, 'vsazone', 'vsam1'])); AsyncStorage.setItem('scan_methods', JSON.stringify(l)).catch(() => {}); }
+        setPicked(l); setSel(l);
+      }
+      AsyncStorage.setItem('scan_vsa_added', '1').catch(() => {});
     }).catch(() => {}).finally(() => setMReady(true));
   }, []);
   const toggle = (k: MKey) => setPicked((o) => {

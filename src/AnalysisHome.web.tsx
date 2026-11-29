@@ -114,7 +114,7 @@ const ROWS: { title: string; sub: string; icon: string; keys: string[] }[] = [
   { title: 'Core Analysis', sub: 'Market structure, smart money and multi-timeframe reading', icon: 'layers', keys: ['all', 'cr', 'ict', 'smc', 'topdown'] },
   { title: 'Confirmation & Patterns', sub: 'Scan markets and confirm setups with candles and patterns', icon: 'checkmark-done', keys: ['scanner', 'candle', 'pat', 'scalp'] },
   { title: 'Precision & Execution', sub: 'Find liquidity, time the entry and plan the trade', icon: 'locate', keys: ['liquidity', 'entry', 'momentum', 'planner'] },
-  { title: 'VSA Strategies', sub: 'Volume spread analysis rules, back-tested on the live candles or your own CSV', icon: 'bar-chart', keys: ['vsazone', 'vsam1'] },
+  { title: 'VSA Strategies', sub: 'Volume spread analysis signals on live candles, also in the Scanner', icon: 'bar-chart', keys: ['vsazone', 'vsam1'] },
 ];
 const TAG: Record<string, string> = { all: 'All-in-one', cr: 'Chart Reader', ict: 'Smart Money', smc: 'Structure', topdown: 'Multi-timeframe', scanner: 'Scanner', candle: 'Candles', pat: 'Patterns', scalp: 'M1 – H1', vsazone: 'Volume · H1', vsam1: 'Volume · M1', liquidity: 'Liquidity', entry: 'Entries', momentum: 'Momentum', planner: 'Risk & Plan' };
 
