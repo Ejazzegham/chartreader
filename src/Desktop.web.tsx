@@ -19,7 +19,7 @@ export const useDesktop = () => useLayout().mode === 'desktop';
 const LINKS: [string, number, string][] = [['Home', 0, 'home-outline'], ['Analysis', 1, 'analytics-outline'], ['TradingView', 22, 'stats-chart-outline'], ['News', 13, 'newspaper-outline'], ['Community', 20, 'people-outline'], ['Paper Trade', 16, 'swap-vertical']]; // 16 = Paper Trade (tabManual), which also holds the Journal; Risk & TP Planner (4) is the first entry of the Tools menu
 const TOOLS: [number, string][] = [[4, 'calculator'], [8, 'globe'], [17, 'briefcase'], [18, 'business'], [19, 'logo-bitcoin'], [9, 'stats-chart'], [5, 'time'], [14, 'help-circle'], [15, 'information-circle'], [6, 'settings']];
 
-const TOOL_GROUPS: [string, (number | string)[]][] = [['TRADE', [4, 9, 5]], ['MARKETS', [8, 19, 18, 17]], ['SUPPORT', [14, 6, 'help']]]; // tab numbers from NAV; 'help' opens Help chat
+const TOOL_GROUPS: [string, (number | string)[]][] = [['TRADE', [4, 9, 5]], ['MARKETS', [8, 19, 18, 17]], ['SUPPORT', [14, 15, 6, 'help']]]; // tab numbers from NAV; 'help' opens Help chat
 const toolIcon: Record<number, string> = Object.fromEntries(TOOLS);
 
 // Premium Liquid Glass top bar: a floating frosted-glass bar (94% wide, 82 px tall, 26 px corners) with the brand on the left, the page links
@@ -29,7 +29,7 @@ export const NAV_H = 64;
 const BLUE = '#3B82F6', VIOLET = '#2563EB', NAVY = '#0F172A';
 const TRANS = { transitionProperty: 'background-color, border-color, box-shadow, color, transform', transitionDuration: '180ms', transitionTimingFunction: 'ease' } as any;
 function TopNav() {
-  const { th, t, tab, setTab, account, avatar, lic, setAdminOpen, setHelpOpen, setHistOpen, supportUnread, adminBadge, logout, settings } = useApp(), lang = settings.lang;
+  const { th, t, tab, setTab, account, avatar, lic, setAdminOpen, setHelpOpen, setHistOpen, supportUnread, adminBadge, logout, settings, loggedIn, setAuthOpen } = useApp(), lang = settings.lang;
   const L = useLayout();
   const compact = L.full < 1280, H = useRealWindow().height, navH = compact ? 54 : NAV_H; // compact = phone / tablet / small laptop: logo, icons and a menu button
   const [menu, setMenu] = useState<'' | 'tools' | 'user' | 'nav'>(''), [searchOpen, setSearchOpen] = useState(false), [q, setQ] = useState(''), [editOpen, setEditOpen] = useState(false);
@@ -140,7 +140,17 @@ function TopNav() {
               <Icon name="chevron-down" size={13} color={mute} />
             </Pressable></>}
           {!compact && vdiv}
-          {!paid && wide && <Pressable onPress={() => setTab(6)} style={((s: any) => ({ height: 36, paddingHorizontal: 16, borderRadius: 6, justifyContent: 'center', marginRight: 6, backgroundImage: `linear-gradient(135deg, ${BLUE}, ${VIOLET})`, boxShadow: s.hovered ? '0 10px 24px -8px rgba(37,99,235,0.85), inset 0 1px 0 rgba(255,255,255,0.4)' : '0 8px 20px -10px rgba(37,99,235,0.7), inset 0 1px 0 rgba(255,255,255,0.35)', cursor: 'pointer', ...TRANS })) as any}><Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '600' }}>Upgrade</Text></Pressable>}
+          {loggedIn && !paid && wide && <Pressable onPress={() => setTab(6)} style={((s: any) => ({ height: 36, paddingHorizontal: 16, borderRadius: 6, justifyContent: 'center', marginRight: 6, backgroundImage: `linear-gradient(135deg, ${BLUE}, ${VIOLET})`, boxShadow: s.hovered ? '0 10px 24px -8px rgba(37,99,235,0.85), inset 0 1px 0 rgba(255,255,255,0.4)' : '0 8px 20px -10px rgba(37,99,235,0.7), inset 0 1px 0 rgba(255,255,255,0.35)', cursor: 'pointer', ...TRANS })) as any}><Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '600' }}>Upgrade</Text></Pressable>}
+          {!loggedIn ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Pressable accessibilityRole="button" onPress={() => setAuthOpen('login')} style={((s: any) => ({ height: 38, paddingHorizontal: compact ? 12 : 16, borderRadius: 6, justifyContent: 'center', cursor: 'pointer', borderWidth: 1, borderColor: rule, backgroundColor: s.hovered ? (dk ? '#1A2233' : '#EEF2F8') : 'transparent', ...TRANS })) as any}>
+              <Text style={{ color: ink, fontSize: 14, fontWeight: '700' }}>Log in</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => setAuthOpen('signup')} style={((s: any) => ({ height: 38, paddingHorizontal: compact ? 12 : 16, borderRadius: 6, justifyContent: 'center', cursor: 'pointer', backgroundImage: `linear-gradient(135deg, ${BLUE}, ${VIOLET})`, opacity: s.hovered ? 0.92 : 1, ...TRANS })) as any}>
+              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>Sign up free</Text>
+            </Pressable>
+          </View>
+          ) : (
           <View>
             <Pressable accessibilityRole="button" accessibilityLabel="Account menu" onPress={() => setMenu(menu === 'user' ? '' : 'user')} style={((s: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 9, height: 44, paddingLeft: 4, paddingRight: compact ? 4 : 9, borderRadius: 6, cursor: 'pointer', backgroundColor: s.hovered ? (dk ? '#1A2233' : '#EEF2F8') : 'transparent', ...TRANS })) as any}>
               <View style={ring(32)}>{avatarEl(32)}<View style={{ position: 'absolute', right: 0, bottom: 0, width: 10, height: 10, borderRadius: 5, backgroundColor: '#16C784', borderWidth: 2, borderColor: '#FFFFFF' }} /></View>
@@ -168,6 +178,7 @@ function TopNav() {
               </View>
             )}
           </View>
+          )}
           {compact && (
             <Pressable accessibilityRole="button" accessibilityLabel="Menu" onPress={() => { setMenu(menu === 'nav' ? '' : 'nav'); setSearchOpen(false); }} style={((s: any) => chip(s, { width: 38, height: 38, marginLeft: 4, borderRadius: 6, alignItems: 'center', justifyContent: 'center', ...(menu === 'nav' ? { backgroundColor: 'rgba(37,99,235,0.18)', borderColor: 'rgba(37,99,235,0.4)' } : {}) }))}>
               <Icon name={menu === 'nav' ? 'close' : 'menu'} size={20} color={ink} />
@@ -182,8 +193,8 @@ function TopNav() {
               {sep}
               <Text style={{ color: mute, fontSize: 11, fontWeight: '700', letterSpacing: 1.4, paddingHorizontal: 12, paddingVertical: 4 }}>TOOLS</Text>
               {TOOLS.map(([i, icon], n) => item(icon, t(NAV[i].key), () => setTab(i), 0, tab === i, false, n))}
-              {item('chatbubbles-outline', 'Help chat', () => setHelpOpen(true), supportUnread, false, false, 0)}
-              {!paid && item('sparkles-outline', 'Upgrade', () => setTab(6), 0, false, false, 1)}
+              {loggedIn && item('chatbubbles-outline', 'Help chat', () => setHelpOpen(true), supportUnread, false, false, 0)}
+              {loggedIn && !paid && item('sparkles-outline', 'Upgrade', () => setTab(6), 0, false, false, 1)}
             </ScrollView>
           </View>
         )}
@@ -210,7 +221,7 @@ function TopNav() {
       </View>
       {menu === 'tools' && !compact && <ToolsOrbit th={th} top={navH + 20} onClose={() => setMenu('')} items={TOOL_GROUPS.flatMap(([, ids]) => ids).map((id): OrbitItem => {
         const special = typeof id === 'string', icon = id === 'help' ? 'chatbubbles-outline' : toolIcon[id as number];
-        const en = lang === 'en', label = id === 'help' ? 'Help Chat' : en && id === 5 ? 'History' : en && id === 4 ? 'Risk & TP Planner' : en && id === 14 ? 'Help & About' : t(NAV[id as number].key);
+        const en = lang === 'en', label = id === 'help' ? 'Help Chat' : en && id === 5 ? 'History' : en && id === 4 ? 'Risk & TP Planner' : en && id === 14 ? 'How to Use' : t(NAV[id as number].key);
         const go = () => { setMenu(''); if (id === 'help') setHelpOpen(true); else setTab(id as number); };
         return { id: String(id), label, icon, on: !special && tab === id, badge: id === 'help' ? supportUnread : 0, go };
       })} />}

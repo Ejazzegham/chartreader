@@ -1,3 +1,24 @@
+## New start screen (splash): light and minimal
+
+- The start screen is now the clean design (option A): soft background, logo, "Chart Reader", one line, and a thin blue progress bar. The same screen on the phone and the website. New file `src/SplashClean.tsx`; `src/Splash.tsx` and `src/Splash.web.tsx` now point to it.
+- The old animated map / candlestick screens (`SplashPhone.tsx`, `SplashGif.web.tsx`) are kept in the project but no longer used. Delete them later if you like (`splashMath.ts`, `splashMap.ts` and `tests/splash.test.ts` belong to them).
+- The line under the name is `TAGLINE` at the top of `src/SplashClean.tsx`: change it there.
+
+## Scanner robot: auto paper trades at 80%+
+
+- New **Robot: auto paper trades** switch on the Scanner page (also inside Analysis) with a minimum score (70 / 75 / 80 / 85 / 90, default 80). When a scan finishes, every setup at or above that score opens a paper trade by itself.
+- Price at the entry opens a market trade; otherwise a limit order is placed at the entry and fills by itself. Stop loss and TP1/TP2/TP3 come from the setup; TPs close 50/30/20 % automatically and the stop follows (auto stop).
+- Lot size = your Journal balance x risk %. Daily loss limit, max open trades and the pause-after-losses rule still apply. Skipped or already-traded setups are left alone.
+- While the robot is on, the 90 s auto re-scan keeps running. The page must stay open: the browser does the scanning. `bot` and `botScore` were added to `Desk` (`src/trades.ts`); the logic is in `src/screens/Scanner.tsx`.
+
+## Help & About split into two pages: "How to Use" and "About Us"
+
+- "How to use" (tab 14) and "About us" (tab 15) are separate pages again, each with its own menu entry. The combined `src/screens/HelpAbout.tsx` (with its switch bar) is removed.
+- `src/nav.ts`: tab 14 is now `tabGuide` (How to use); tab 15 `tabAbout` moved from hidden to the main menu. Tab numbers did not change.
+- `App.tsx` mounts `Guide` and `About` directly. Home's quick-start link now looks up `tabGuide`.
+- Website Tools menu (`Desktop.web.tsx`, `ToolsOrbit.web.tsx`): the Support group lists How to Use, About Us, Settings and Help Chat.
+- About's "Help center" link still opens How to use (tab 14).
+
 ## Method pages: honeycomb style
 
 - Every analysis method now opens in the same honeycomb look as the Analysis page. On the website the shared method page (`src/MethodPage.web.tsx`) replaces the old "Choose Your Analysis Method" banner and card grid with a compact **honeycomb band**: all methods as hexagons by group colour, the open method ringed, one click to switch.
@@ -1087,3 +1108,10 @@ Then: npm run build:web
 ## Sheet removed
 - The big frosted page sheet is gone (src/sheet.ts): pages sit directly on the animated backdrop and only the boxes stay glass.
 - Text that sits directly on the backdrop (home page section headings) uses onBack colours from usePal() so it stays readable in both themes. Notice strips got a solid fill.
+
+## Open site for guests: sign-up only for Analysis and Paper Trade
+
+- Anyone can open the site without an account (Home, Markets, TradingView, News, Community, Risk, Guide, About ...). The old forced login screen is gone.
+- **Analysis** and **Paper Trade** (tab 16, and the phone Journal) show a "Create a free account" wall to visitors. New file `src/Gate.tsx`; wired in `App.tsx`.
+- The top bar shows **Log in / Sign up free** for visitors (`Desktop.web.tsx`, phone menu in `RightSidebar.tsx`). `AuthFlow` opens on demand and has a "Back to site" button. New store fields `authOpen` / `setAuthOpen`.
+- When the free trial or a plan ends, only Analysis and Paper Trade show the payment page. The rest of the site keeps working. After paying / renewing, both pages open again by themselves (same `live` check as before).

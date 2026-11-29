@@ -1,1 +1,1 @@
-export { default } from './SplashPhone'; // phone: the start screen in SplashPhone.tsx (the website picks its own in Splash.web.tsx)
+export { default } from './SplashClean'; // the start screen (option A, light and minimal), the same on the phone and the website

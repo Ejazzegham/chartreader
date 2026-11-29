@@ -98,6 +98,7 @@ type Ctx = {
   saveProfile: (name: string, phone: string) => Promise<string | null>; changeEmail: (newEmail: string, currentPw: string) => Promise<string | null>; deleteAccount: (currentPw: string) => Promise<string | null>;
   setPin: (pin: string | null) => Promise<void>; checkPin: (pin: string) => Promise<boolean>; pinWait: () => number;
   tab: number; setTab: (i: number) => void;
+  authOpen: '' | 'login' | 'signup'; setAuthOpen: (v: '' | 'login' | 'signup') => void; // guest browsing: the log in / sign up screen is opened on demand (see Gate.tsx)
   menu: boolean; setMenu: (v: boolean) => void;
   prefill: Prefill | null; setPrefill: (p: Prefill | null) => void;
   asym: string | null; setAsym: (id: string | null) => void; // pair another page wants the Analysis tab to open
@@ -140,6 +141,8 @@ export function Provider({ children }: { children: React.ReactNode }) {
   const [emailVerified, setEmailVerified] = useState(true); // true until we know better, so the reminder never flashes up
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState(0);
+  const [authOpen, setAuthOpen] = useState<'' | 'login' | 'signup'>('');
+  useEffect(() => { if (loggedIn) setAuthOpen(''); }, [loggedIn]); // signed in: close the log in / sign up screen and stay on the page the person was on
   const [menu, setMenu] = useState(false);
   const [amethod, setAmethod] = useState(''); // '' = the Analysis landing page, otherwise the open method
   const [asym, setAsym] = useState<string | null>(null);
@@ -834,7 +837,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
   const rtl = settings.lang === 'ar' || settings.lang === 'ur';
 
   return (
-    <C.Provider value={{ googleLogin, googleOnly: isGoogleOnly(), th, t, rtl, ready, settings, setSettings, apiKey, live, avatar, setAvatar, lic, licErr, setLic, refreshLic, adminOpen, setAdminOpen, helpOpen, setHelpOpen, supportUnread, setSupportUnread, adminBadge, refreshBadges, histOpen, setHistOpen, notes, notesOpen, setNotesOpen, openNote, markNotesRead, clearNotes, removeNote, history, addItem, removeItem, clearHistory, journal, addTrade, removeTrade, updateTrade, signals, positions, openPos, closePos, setPosLevels: setPosLevelsFn, posBreakEven: posBreakEvenFn, desk, setDesk, logSignal, logSetup, proposeSignal, skipSetup, unskipSetup, skippedCount: skipped.length, setupHandled, takeSignal, partialClose, ackTp, pushState, startPush, alarms, raiseAlarm, dismissAlarm, cancelSignal, closeSignal, breakEven, clearSignals, track, toasts, toast, dismissToast, account, loggedIn, locked, covered, emailVerified, sendVerify, signup, enter, login, resetPassword, changePassword, logout, resetAccount, cloud, syncNow, saveProfile, changeEmail, deleteAccount, setPin, checkPin, pinWait, tab, setTab, menu, setMenu, prefill, setPrefill, amethod, setAmethod, asym, setAsym, bioUnlock, lockNow }}>
+    <C.Provider value={{ googleLogin, googleOnly: isGoogleOnly(), th, t, rtl, ready, settings, setSettings, apiKey, live, avatar, setAvatar, lic, licErr, setLic, refreshLic, adminOpen, setAdminOpen, helpOpen, setHelpOpen, supportUnread, setSupportUnread, adminBadge, refreshBadges, histOpen, setHistOpen, notes, notesOpen, setNotesOpen, openNote, markNotesRead, clearNotes, removeNote, history, addItem, removeItem, clearHistory, journal, addTrade, removeTrade, updateTrade, signals, positions, openPos, closePos, setPosLevels: setPosLevelsFn, posBreakEven: posBreakEvenFn, desk, setDesk, logSignal, logSetup, proposeSignal, skipSetup, unskipSetup, skippedCount: skipped.length, setupHandled, takeSignal, partialClose, ackTp, pushState, startPush, alarms, raiseAlarm, dismissAlarm, cancelSignal, closeSignal, breakEven, clearSignals, track, toasts, toast, dismissToast, account, loggedIn, locked, covered, emailVerified, sendVerify, signup, enter, login, resetPassword, changePassword, logout, resetAccount, cloud, syncNow, saveProfile, changeEmail, deleteAccount, setPin, checkPin, pinWait, tab, setTab, authOpen, setAuthOpen, menu, setMenu, prefill, setPrefill, amethod, setAmethod, asym, setAsym, bioUnlock, lockNow }}>
       {children}
     </C.Provider>
   );

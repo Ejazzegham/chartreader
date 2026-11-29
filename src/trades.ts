@@ -18,9 +18,11 @@ export type Desk = {
   minScore: number;     // only log setups with at least this score
   scanAlarm: boolean;   // the scanner rings an alarm when an auto re-scan finds a strong setup
   scanScore: number;    // ... scoring at least this much
+  bot: boolean;         // robot: the Scanner opens a paper trade by itself for every setup at or above botScore
+  botScore: number;     // the robot's minimum score (default 80)
 };
 // Nothing is pre-filled: the trader enters their own account numbers (Journal > options). Until then no money figures or limits are shown.
-export const DESK0: Desk = { balance: 0, riskPct: 0, dailyLossPct: 0, maxOpen: 0, autoLog: true, minScore: 50, scanAlarm: true, scanScore: 70 };
+export const DESK0: Desk = { balance: 0, riskPct: 0, dailyLossPct: 0, maxOpen: 0, autoLog: true, minScore: 50, scanAlarm: true, scanScore: 70, bot: false, botScore: 80 };
 export const deskReady = (d: Desk) => d.balance > 0 && d.riskPct > 0;
 export const isOldDemoDesk = (d: Partial<Desk>) => d.balance === 10000 && d.riskPct === 1 && d.dailyLossPct === 3 && d.maxOpen === 3; // the made-up numbers earlier versions saved
 

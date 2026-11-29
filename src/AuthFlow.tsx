@@ -64,9 +64,9 @@ const Page = ({ h = 230, title, subtitle, side = 'left', children }: { h?: numbe
   );
 };
 
-export default function AuthFlow() {
+function AuthSteps({ start }: { start?: 'login' | 'signup' | '' }) {
   const { th, t, account, signup, login, resetPassword, enter, resetAccount, googleLogin } = useApp();
-  const [step, setStep] = useState<'welcome' | 'login' | 'signup' | 'pin' | 'forgot'>(account ? 'login' : 'welcome');
+  const [step, setStep] = useState<'welcome' | 'login' | 'signup' | 'pin' | 'forgot'>(start === 'signup' && !account ? 'signup' : account || start === 'login' ? 'login' : 'welcome');
   const [name, setName] = useState('');
   const [email, setEmail] = useState(account?.email ?? '');
   const [pw, setPw] = useState('');
@@ -204,5 +204,21 @@ export default function AuthFlow() {
       {google}
       {link(t('haveAcct'), t('login'), () => setStep('login'))}
     </Page>
+  );
+}
+
+// The log in / sign up screens. On the website they open on demand (guests can browse without an account); `onBack` returns to the site.
+export default function AuthFlow({ start, onBack }: { start?: 'login' | 'signup' | ''; onBack?: () => void }) {
+  const { th } = useApp();
+  return (
+    <View style={{ flex: 1 }}>
+      <AuthSteps start={start} />
+      {!!onBack && (
+        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to the site" style={{ position: 'absolute', top: 14, left: 14, zIndex: 50, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 36, borderRadius: 8, backgroundColor: th.panel, borderWidth: 1, borderColor: th.line, cursor: 'pointer' } as any}>
+          <Icon name="arrow-back" size={16} color={th.text} />
+          <Text style={{ color: th.text, fontSize: 13, fontWeight: '700' }}>Back to site</Text>
+        </Pressable>
+      )}
+    </View>
   );
 }

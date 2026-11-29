@@ -6,7 +6,7 @@ import { useApp } from '../store';
 import { Screen, Card, Dim, Body, Btn, Badge, Icon, TimeframeBar, Row } from '../ui';
 import { analyzeAll } from '../refine';
 import { hasVolumePath, feedHasVolume, hasRealVolume } from '../volume';
-import { priceDec, Candle, SYMBOLS, TFS, symOf, isBad, isClosed, useFeed, watchCandles } from '../markets';
+import { priceDec, Candle, SYMBOLS, TFS, symOf, isBad, isClosed, useFeed, watchCandles, quotes } from '../markets';
 import { useNews, riskFor, currenciesOf, fmtIn, localTime } from '../news';
 import NewsBanner from '../NewsBanner';
 import TakeSkip from '../TakeSkip';
@@ -17,7 +17,9 @@ import { scheduleState, marketState } from '../session';
 import { qualify, levelText, AlertLevel } from '../verdict';
 import { methodSetups, topDownSetup, MethodSetup, SETUP_MIN } from '../methodSetups';
 import { topDownAnalyze } from '../topdown';
-import { liveSame, muteKeys } from '../trades';
+import { liveSame, muteKeys, riskMoney, guard, deskReady, defaultPlanPct, planFromPct } from '../trades';
+import { lotSpec, suggestLots, perPoint } from '../lots';
+import type { NewSignal } from '../store';
 
 const TAB = 12;
 const GROUPS = [{ k: 'favs', label: 'Watchlist' }, { k: 'forex', label: 'Forex' }, { k: 'crypto', label: 'Crypto' }, { k: 'deriv', label: 'Synthetic' }];
@@ -71,7 +73,7 @@ function candlesOnce(id: string, gran: number, count = 150, wantVol = true): Pro
 }
 
 export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }: BodyProps = {}) {
-  const { th, t, tab, setPrefill, setTab, logSetup, toast, raiseAlarm, signals, setupHandled, settings } = useApp();
+  const { th, t, tab, setPrefill, setTab, logSetup, toast, raiseAlarm, signals, setupHandled, settings, desk, setDesk, journal, proposeSignal, takeSignal } = useApp();
   const active = embedded ? !!on : tab === TAB;
   const { db } = useFeed(active);
   useNews(active);
@@ -192,10 +194,10 @@ export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }:
   // opening the page or changing market / timeframe / ticked methods starts a fresh scan (an older one is dropped by runId)
   useEffect(() => { if (!active || !mReady) return; setHits([]); setAt(0); scan(); }, [active, mReady, group, tf, selKey]);
   useEffect(() => {
-    if (!active || !auto) return;
+    if (!active || !(auto || desk.bot)) return; // the robot needs fresh scans, so it keeps the 90 s re-scan running while it is on
     const i = setInterval(() => { if (!busyRef.current) scan(); }, AUTO_MS);
     return () => clearInterval(i);
-  }, [active, auto, group, tf, selKey]);
+  }, [active, auto, desk.bot, group, tf, selKey]);
 
   // When a scan finishes, EVERY A and A+ setup (all that passed the entry gate) goes to the Journal for Take / Skip. No limit on how many, and it does not
   // depend on the Journal's auto-log switch. A setup you skipped or already took is not added again (the store checks).
@@ -204,6 +206,38 @@ export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }:
     hits.filter((h) => h.alert && h.qgrade && h.side && h.entry !== undefined && h.sl !== undefined && h.tps?.length && !gone(h))
       .forEach((h) => logSetup({ symId: h.id, name: h.name, tf, dec: h.dec, side: h.side!, entry: h.entry!, sl: h.sl!, tps: [...h.tps!], score: h.score, grade: h.qgrade!, source: srcOf(h), why: whyOf(h), zone: h.zone }));
   }, [at, busy, active]);
+  // ROBOT: when a scan finishes, every setup that scores at least the robot's level opens as a PAPER trade by itself: its own entry, stop loss and take profits.
+  // Price at the entry = market order now, otherwise a limit order that fills by itself. TP1/TP2/TP3 close 50/30/20 % automatically and the stop follows (auto stop).
+  // Size comes from the Journal rules (balance x risk %); your daily loss limit, max trades and pause rules still apply. Setups you skipped or already traded are left alone.
+  const botSeen = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!active || busy || !at || !desk.bot) return;
+    const equity = desk.balance + journal.reduce((a, j) => a + j.pnl, 0), rate = (id: string) => quotes[id]?.price;
+    let running = signals.filter((x) => x.status !== 'signal').length;
+    const picks = hits.filter((h) => !h.closed).map((h) => ({ h, x: vis(h).find((s) => s.score >= desk.botScore) }))
+      .filter((p): p is { h: Hit; x: MethodSetup } => !!p.x).sort((a, b) => b.x.score - a.x.score);
+    for (const { h, x } of picks) {
+      const key = `${h.id}|${x.side}|${x.entry.toFixed(h.dec)}|${x.sl.toFixed(h.dec)}`;
+      if (botSeen.current.has(key)) continue;
+      botSeen.current.add(key);
+      const g = guard(journal, desk, running);
+      if (g.level === 'stop' || g.until) { toast(`Robot paused: ${g.title}.`, 'bad'); break; }
+      if (desk.maxOpen > 0 && running >= desk.maxOpen) { toast(`Robot waiting: ${running} trades running (limit ${desk.maxOpen}).`, 'info'); break; }
+      const px = quotes[h.id]?.price ?? h.price, k = x.side === 'buy' ? 1 : -1;
+      const n: NewSignal = { symId: h.id, name: h.name, tf, dec: h.dec, side: x.side, entry: x.entry, sl: x.sl, tps: [...x.tps], score: x.score, grade: x.grade, source: keyOf(x.method), why: x.why, zone: x.zone };
+      const r = proposeSignal(n);
+      if (!r.id) continue; // for example a trade the other way already runs on this pair
+      const mkt = isFinite(px) && Math.abs(px - x.entry) <= 0.3 * Math.abs(x.entry - x.sl) && k * (x.sl - px) < 0 && k * (px - x.tps[0]) < 0;
+      const fill = mkt ? px : x.entry, dist = Math.abs(fill - x.sl), spec = lotSpec(h.id, px);
+      const lots = deskReady(desk) ? suggestLots(riskMoney(desk, equity), dist, h.id, px, rate) : spec.min; // no balance / risk set yet: the smallest lot
+      if (!(lots > 0)) { toast(`Robot skipped ${h.name}: even the smallest lot risks more than your ${desk.riskPct}% rule.`, 'info'); continue; }
+      const pl = planFromPct(defaultPlanPct(n.tps.length));
+      const e = takeSignal(r.id, mkt ? 'market' : 'limit', px, lots, perPoint(lots, h.id, px, rate), pl ? { plan: pl, auto: true, autoBe: true } : undefined);
+      if (e) continue;
+      running++;
+      toast(`Robot: ${h.name} ${x.side.toUpperCase()} ${x.score}% ${mkt ? `opened at ${px.toFixed(h.dec)}` : `limit order at ${x.entry.toFixed(h.dec)}`} · ${lots} lots · SL ${x.sl.toFixed(h.dec)} · TP ${x.tps[0].toFixed(h.dec)}`, 'good', { type: 'setup', sym: h.id });
+    }
+  }, [at, busy, active, desk.bot, desk.botScore]);
   // Probability filter (Analysis page): setups scoring under the chosen level are hidden. Rows with no setup stay unless "Only show setups" is on.
   const liveHits = hits.filter((h) => !h.closed), closedHits = hits.filter((h) => h.closed);
   const weak = liveHits.filter((h) => !h.setups?.length && h.side && h.score < floorP && !gone(h)).length;
@@ -288,6 +322,22 @@ export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }:
             <View style={{ flex: 1 }}><Body bold>Auto re-scan every 90 s</Body><Dim>Runs while this page is open</Dim></View>
             <Switch value={auto} onValueChange={setAuto} trackColor={{ true: th.accent, false: th.line }} thumbColor="#FFFFFF" />
           </View>)}
+        </Card>
+
+        <Card style={{ gap: 10, borderColor: desk.bot ? th.buy + '88' : th.line }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <View style={{ flex: 1 }}><Body bold>Robot: auto paper trades</Body><Dim>{desk.bot ? `ON: every setup of ${desk.botScore}% or more opens a paper trade by itself (entry, stop loss and take profits set). Keep this page open.` : `OFF: turn on to open a paper trade by itself for every setup of ${desk.botScore}% or more.`}</Dim></View>
+            <Switch value={desk.bot} onValueChange={(v) => setDesk({ bot: v })} trackColor={{ true: th.buy, false: th.line }} thumbColor="#FFFFFF" />
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <Text style={{ color: th.dim, fontSize: 11.5, fontWeight: '800', letterSpacing: 0.6 }}>MINIMUM SCORE</Text>
+            {[70, 75, 80, 85, 90].map((v) => (
+              <Pressable key={v} onPress={() => setDesk({ botScore: v })} accessibilityRole="button" style={{ paddingHorizontal: 12, height: 30, borderRadius: 6, justifyContent: 'center', borderWidth: 1, borderColor: desk.botScore === v ? th.accent : th.line, backgroundColor: desk.botScore === v ? th.accent + '22' : 'transparent', cursor: 'pointer' } as any}>
+                <Text style={{ color: desk.botScore === v ? th.accent : th.dim, fontWeight: '800', fontSize: 12.5 }}>{v}%</Text>
+              </Pressable>
+            ))}
+          </View>
+          {desk.bot && !deskReady(desk) && <Text style={{ color: th.gold, fontSize: 12, lineHeight: 17 }}>Set your paper balance and risk % in the Journal options so the robot can size each trade. Until then it uses the smallest lot.</Text>}
         </Card>
 
         {!busy && at > 0 && closedHits.length > 0 && (

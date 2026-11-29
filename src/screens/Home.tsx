@@ -33,7 +33,7 @@ type Tool = { key: string; icon: string; tab: number; desc: string; tint: [strin
 function PhoneHome() {
   const { th, t, account, history, journal, signals, positions, desk, setTab, setAmethod, tab, settings, setHistOpen, setHelpOpen, supportUnread } = useApp();
   const guide = (CONTENT[settings.lang] ?? CONTENT.en).guide;
-  const guideTab = NAV.findIndex((n) => n.key === 'tabHelp');
+  const guideTab = NAV.findIndex((n) => n.key === 'tabGuide');
   const gradeCol: Record<string, string> = { 'A+': th.buy, A: th.accent, B: th.gold, C: th.sell };
   const { quotes, db } = useFeed(tab === 0);
   const [sel, setSel] = useState<Sym | null>(null);

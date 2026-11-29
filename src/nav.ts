@@ -15,8 +15,8 @@ export const NAV: NavItem[] = [
   { key: 'tabChecklist', icon: 'shield-checkmark', group: 'hidden', desc: 'navDescChecklist' }, // tab 11: merged into Trade Edge (tab 9); this slot forwards there
   { key: 'tabScanner', icon: 'radio', group: 'hidden', desc: 'navDescScanner' },
   { key: 'tabNews', icon: 'newspaper', group: 'pro', desc: 'navDescNews' },
-  { key: 'tabHelp', icon: 'help-circle', group: 'main', desc: 'navDescHelp' }, // tab 14: Help & About = How to use + About us on one page
-  { key: 'tabAbout', icon: 'information-circle', group: 'hidden', desc: 'navDescAbout' }, // tab 15: merged into Help & About (tab 14); this slot forwards there
+  { key: 'tabGuide', icon: 'help-circle', group: 'main', desc: 'navDescGuide' }, // tab 14: How to use (its own page)
+  { key: 'tabAbout', icon: 'information-circle', group: 'main', desc: 'navDescAbout' }, // tab 15: About us (its own page)
   { key: 'tabManual', icon: 'swap-vertical', group: 'hidden', desc: 'navDescManual' }, // Manual Trade: opened from Home (and from a pair's chart in Markets), not part of the menu
   { key: 'tabPropFirms', icon: 'briefcase', group: 'pro', desc: 'navDescPropFirms' }, // tab 17: added last so the older tab numbers stay the same
   { key: 'tabBrokers', icon: 'business', group: 'pro', desc: 'navDescBrokers' }, // tab 18: added last so older tab numbers stay the same

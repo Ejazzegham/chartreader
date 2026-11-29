@@ -11,7 +11,7 @@ import { NAV } from './nav';
 
 // Compact right-hand sidebar: profile, every page, Trade history and the Pro tools. Slides in from the right edge.
 export default function RightSidebar() {
-  const { th, t, menu, setMenu, tab, setTab, account, logout, history, journal, lic, setAdminOpen, setHistOpen } = useApp();
+  const { th, t, menu, setMenu, tab, setTab, account, logout, history, journal, lic, setAdminOpen, setHistOpen, loggedIn, setAuthOpen } = useApp();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const W = Math.min(284, width * 0.76); // slim panel: never more than about three quarters of a phone, 284 px at most
@@ -80,7 +80,7 @@ export default function RightSidebar() {
           <Pressable onPress={() => go(6)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Avatar size={42} name={account?.name || account?.email} bg={th.onAccent + '26'} fg={th.onAccent} ring={th.onAccent + '88'} />
             <View style={{ flex: 1 }}>
-              <Text style={{ color: th.onAccent, fontWeight: '800', fontSize: 14.5 }} numberOfLines={1}>{account?.name || 'Your account'}</Text>
+              <Text style={{ color: th.onAccent, fontWeight: '800', fontSize: 14.5 }} numberOfLines={1}>{account?.name || (loggedIn ? 'Your account' : 'Welcome')}</Text>
               <Text style={{ color: th.onAccent, opacity: 0.85, fontSize: 11 }} numberOfLines={1}>{account?.email}</Text>
             </View>
             <View style={{ backgroundColor: th.onAccent, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3 }}>
@@ -108,10 +108,17 @@ export default function RightSidebar() {
         </ScrollView>
 
         <View style={{ paddingHorizontal: 10, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 8) + 2, borderTopWidth: 1, borderColor: th.hair, gap: 4 }}>
+          {!loggedIn ? (
+            <View style={{ gap: 8 }}>
+              <Pressable onPress={() => { setMenu(false); setAuthOpen('signup'); }} accessibilityRole="button" style={{ height: 42, borderRadius: 6, backgroundColor: th.accent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: th.onAccent, fontWeight: '800', fontSize: 14 }}>Sign up free</Text></Pressable>
+              <Pressable onPress={() => { setMenu(false); setAuthOpen('login'); }} accessibilityRole="button" style={{ height: 42, borderRadius: 6, borderWidth: 1, borderColor: th.line, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: th.text, fontWeight: '800', fontSize: 14 }}>Log in</Text></Pressable>
+            </View>
+          ) : (
           <Pressable onPress={() => { setMenu(false); logout(); }} accessibilityRole="button" accessibilityLabel={t('logout')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 42, borderRadius: 6, borderWidth: 1, borderColor: th.sell + '88', backgroundColor: th.sell + (pressed ? '30' : '1A') })}>
             <Icon name="log-out-outline" size={17} color={th.sell} />
             <Text style={{ color: th.sell, fontWeight: '800', fontSize: 14 }}>{t('logout')}</Text>
           </Pressable>
+          )}
           <PoweredBy compact />
           <Text style={{ color: th.dim, fontSize: 10, textAlign: 'center' }}>v{APP_VERSION}</Text>
         </View>

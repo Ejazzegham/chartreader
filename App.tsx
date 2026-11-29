@@ -5,7 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider, useApp } from './src/store';
 import AuthFlow from './src/AuthFlow';
 import PinScreen from './src/PinScreen';
-import Paywall from './src/Paywall';
+import Gate from './src/Gate';
 import Home from './src/screens/Home';
 import Markets from './src/screens/Markets';
 import Journal from './src/screens/Journal';
@@ -21,7 +21,8 @@ import Community from './src/screens/Community';
 import TradeEdge, { GoEdgeChecklist } from './src/screens/TradeEdge';
 import Analysis from './src/screens/Analysis';
 import News from './src/screens/News';
-import HelpAbout, { GoHelpAbout } from './src/screens/HelpAbout';
+import Guide from './src/screens/Guide';
+import About from './src/screens/About';
 import ManualTrade from './src/screens/ManualTrade';
 import RightSidebar from './src/RightSidebar';
 import TradeHistory from './src/TradeHistory';
@@ -60,9 +61,12 @@ const JournalPage = function JournalPage() {
   const { tab, setTab } = useApp();
   const wide = useLayout().mode === 'desktop';
   useEffect(() => { if (wide && tab === 3) setTab(16); }, [tab, wide]);
-  return wide ? null : <Journal />;
+  return wide ? null : <Gate what="Paper Trade"><Journal /></Gate>;
 };
-const COMPS = [Home, Analysis, Markets, JournalPage, Risk, History, Settings, Go('ict', 7), ForexHours, TradeEdge, Go('topdown', 10), GoEdgeChecklist, Go('scanner', 12), News, HelpAbout, GoHelpAbout, ManualTrade, PropFirms, Brokers, CryptoExchanges, Community, GoHistory, TradingView]; // same order as NAV in src/nav.ts
+const AnalysisPage = function AnalysisPage() { return <Gate what="Analysis"><Analysis /></Gate>; };
+const PaperTradePage = function PaperTradePage() { return <Gate what="Paper Trade"><ManualTrade /></Gate>; };
+// Analysis (tab 1) and Paper Trade (tab 16, and the phone Journal at tab 3) need an account and a live trial / plan; everything else is open to guests (see src/Gate.tsx).
+const COMPS = [Home, AnalysisPage, Markets, JournalPage, Risk, History, Settings, Go('ict', 7), ForexHours, TradeEdge, Go('topdown', 10), GoEdgeChecklist, Go('scanner', 12), News, Guide, About, PaperTradePage, PropFirms, Brokers, CryptoExchanges, Community, GoHistory, TradingView]; // same order as NAV in src/nav.ts
 const TABS = NAV.map((n, i) => ({ key: n.key, icon: n.icon, Comp: COMPS[i] }));
 
 // Every page stays mounted (so charts keep their state). The one you open fades and rises in.
@@ -73,7 +77,7 @@ function Page({ active, children }: { active: boolean; children: React.ReactNode
 }
 
 function Root() {
-  const { th, rtl, ready, loggedIn, locked, covered, tab, enter, adminOpen, setAdminOpen, lic, live } = useApp();
+  const { th, rtl, ready, loggedIn, locked, covered, tab, enter, adminOpen, setAdminOpen, lic, authOpen, setAuthOpen } = useApp();
   const [minTime, setMinTime] = useState(false); // start screen: shown for at least SPLASH_MS
   const [gone, setGone] = useState(false);
   const desk = useDesktop(); // website on a wide screen: sidebar + page + market watch instead of the bottom bar
@@ -85,13 +89,11 @@ function Root() {
     <View style={{ flex: 1, backgroundColor: ready ? (Platform.OS === 'web' ? 'transparent' : th.bg) : '#FFFFFF', direction: rtl ? 'rtl' : 'ltr' }}>
       <StatusBar style={gone ? (th.dark ? 'light' : 'dark') : 'dark'} />
       {ready && <LiveBackdrop />}
-      {ready && (!loggedIn ? (
-        <AuthFlow />
-      ) : locked ? (
+      {ready && (loggedIn && locked ? (
         <PinScreen mode="unlock" onDone={enter} />
-      ) : !live ? (
-        // Trial or plan ended (or access not confirmed yet): the whole app is locked. Only the payment page can be reached. It opens the app again by itself once access is valid.
-        <Paywall />
+      ) : !loggedIn && authOpen ? (
+        // A visitor chose Log in / Sign up (from the top bar or from the Analysis / Paper Trade wall). Everyone else browses the site without an account.
+        <AuthFlow start={authOpen} onBack={() => setAuthOpen('')} />
       ) : (
         <View style={{ flex: 1 }}>
           {desk ? (

@@ -10,7 +10,7 @@ export type OrbitItem = { id: string; label: string; icon: string; on: boolean; 
 const GROUPS: { name: string; hint: string; ids: string[] }[] = [
   { name: 'Trade', hint: 'Plan and review', ids: ['4', '9', '5'] },
   { name: 'Markets', hint: 'Stay informed', ids: ['8', '13', '19', '18', '17'] },
-  { name: 'Support', hint: 'Help and setup', ids: ['14', '6', 'help'] },
+  { name: 'Support', hint: 'Help and setup', ids: ['14', '15', '6', 'help'] },
 ];
 const DESC: Record<string, string> = {
   '4': 'Size positions and set take-profit levels',
