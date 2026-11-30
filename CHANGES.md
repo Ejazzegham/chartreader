@@ -1,3 +1,13 @@
+## Audit: paper balance, margin, volume every minute, forex backup prices
+
+- **Paper Account balance** now counts every closed trade since the last reset, whatever opened it (manual ticket, journal signal, scanner robot). Before, only manual tickets moved it. Money booked by a partial close is in the balance at once; equity = balance + what the open part floats at. Maths is in `src/demoAccount.ts` (`accountNumbers`).
+- **Margin check**: an order bigger than the free margin is refused (`marginFor`, `marginError`). Reset is also blocked while a signal trade is running.
+- **Stop / target on the right side**: manual positions close on BID for buys and ASK for sells (the same prices the floating profit uses). Signal trades still use the mid price.
+- **Volume every minute**: `src/volumeFeed.ts` reloads volume 1.5 s after every minute mark (server clock), so a closed candle gets its final volume. If the futures volume is late and the newest closed candle is empty, Deriv tick volume takes over, so VSA never reads an empty newest candle. Tick reloads read from the previous candle only.
+- **Forex backup price for every pair** of USD EUR GBP JPY AUD NZD CAD CHF SEK NOK SGD ZAR MXN TRY PLN (`src/fallback.ts`, was 9 pairs). Server copy rebuilt (`npm run build:server`).
+- New tests: `accountnums`, `volumeminute`, `forexbackup`. Type check: 0 errors.
+- Not changed: the Journal desk equity and the Paper Account are still two separate accounts; dollar value per lot is fixed at open for JPY / cross pairs (tiny error).
+
 ## Ad credits: watch 3 ads, get 1 credit (website and phone app)
 
 - People without a running trial or paid plan can earn credits with rewarded ads. 3 ads = 1 credit. 1 credit = one analysis (one method on one pair, open for 30 min) or one scanner run. Premium and trial users are not affected.

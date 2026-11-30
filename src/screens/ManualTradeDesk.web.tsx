@@ -12,11 +12,11 @@ import { useRealWindow } from '../win';
 import { SYMBOLS, EXTRA, db, quotes, setWatch, useFeed, symOf, TFS, chg, priceDec, loadCrypto, toggleFav, isClosed } from '../markets';
 import { futAligned } from '../fallback';
 import { perPoint, usdPerQuote, lotUnits, lotSpec, parseLots, lotsError, fmtLots } from '../lots';
-import { totalPnl, Position } from '../positions';
-import { sourceName } from '../trades';
+import { totalPnl, floating, Position } from '../positions';
+import { bookedMoney, openMoney } from '../trades';
 import { manualTarget, MANUAL_TAB } from '../manualTarget';
 import { useDemoAcct } from '../useDemoAcct';
-import { demoStats } from '../demoAccount';
+import { demoStats, accountNumbers, marginFor, marginError, OpenPart } from '../demoAccount';
 import DemoAccountPanel, { AccountStrip } from '../DemoAccountPanel';
 import Journal from './Journal';
 
@@ -42,7 +42,7 @@ const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigi
 const clean = (n: number) => Number(n.toPrecision(10));
 
 export default function ManualTradeDesk() {
-  const { th, tab, positions, openPos, closePos, setPosLevels, journal, setHistOpen, toast } = useApp();
+  const { th, tab, positions, signals, openPos, closePos, setPosLevels, journal, setHistOpen, toast } = useApp();
   const W = useRealWindow().width;
   const { acct, setAcct } = useDemoAcct(), START = acct.start, LEVERAGE = acct.leverage;
   const active = tab === MANUAL_TAB;
@@ -97,6 +97,7 @@ export default function ManualTradeDesk() {
     if (!futAligned(symId)) { toast('The live gold / silver price is still being matched to spot. Try again in a minute.', 'bad'); return; }
     if (!price) { toast('Waiting for the live price of this pair…', 'bad'); return; }
     if (lotsErr) { toast(lotsErr, 'bad'); return; }
+    const marginErr = marginError(marginFor(lots, symId, price, LEVERAGE, rate), free); if (marginErr) { toast(marginErr, 'bad'); return; } // never open more than the free margin allows
     const before = new Set(positions.map((p) => p.id));
     const e = openPos({ symId, name: sym.name, side: sd, lots, perLot: perPoint(1, symId, price, rate), price, tf: String(gran), dec });
     if (e) { toast(e, 'bad'); return; }
@@ -112,19 +113,22 @@ export default function ManualTradeDesk() {
   }, [positions]);
 
   // ---- account numbers
-  const demoTrades = journal.filter((j) => sourceName(j.source) === 'Paper' && j.date >= acct.resetAt).sort((a, b) => a.date - b.date);
-  const realized = demoTrades.reduce((a, j) => a + j.pnl, 0), balance = START + realized;
-  const floatTotal = positions.reduce((a, p) => { const m = mark(p); return a + (m !== undefined ? totalPnl(p, m) : p.realized); }, 0);
-  const equity = balance + floatTotal;
-  const used = positions.reduce((a, p) => a + (p.lots * lotUnits(p.symId) * p.open * usdPerQuote(p.symId, p.open, rate)) / LEVERAGE, 0);
-  const free = equity - used, level = used > 0 ? (equity / used) * 100 : 0;
+  // Maths lives in src/demoAccount.ts. Every CLOSED trade since the last reset counts, whoever opened it (this ticket, a journal signal, the scanner robot),
+  // and money booked by a partial close is in the balance at once. Equity = balance + what the open parts float at.
+  const demoTrades = journal.filter((j) => j.date >= acct.resetAt).sort((a, b) => a.date - b.date);
+  const closedPnl = demoTrades.reduce((a, j) => a + j.pnl, 0);
+  const openParts: OpenPart[] = [
+    ...positions.map((p) => { const m = mark(p); return { realized: p.realized, floating: m !== undefined ? floating(p, m) : 0, margin: marginFor(p.lots, p.symId, p.open, LEVERAGE, rate) }; }),
+    ...signals.filter((s) => s.status === 'open' && s.fill !== undefined).map((s) => { const m = quotes[s.symId]?.price; return { realized: bookedMoney(s), floating: m ? openMoney(s, m) : 0, margin: s.lots ? marginFor(s.lots * (1 - s.done), s.symId, s.fill as number, LEVERAGE, rate) : 0 }; }),
+  ];
+  const nums = accountNumbers(START, closedPnl, openParts);
+  const { balance, equity, floatTotal, used, free, level } = nums;
   const curve = useMemo(() => { let b = START; const c = [b]; demoTrades.forEach((j) => { b += j.pnl; c.push(b); }); c.push(equity); return c; }, [journal, equity]);
 
   const stats = useMemo(() => demoStats(demoTrades, START), [journal, START, acct.resetAt]);
-  const nums = { balance, equity, floatTotal, used, free, level, open: positions.length };
   const contentW = Math.min(W, 1280) - (W < 1120 ? 32 : 64);
   const doReset = (v: number) => {
-    if (positions.length) { toast('Close all open positions before resetting the account.', 'bad'); return; }
+    if (positions.length || signals.some((x) => x.status === 'open')) { toast('Close all open positions and running trades before resetting the account.', 'bad'); return; }
     setAcct({ start: v, resetAt: Date.now() }); toast(`Paper account reset to ${money(v)}.`, 'good');
   };
   const chgV = q ? chg(symId) : 0, up = chgV >= 0;

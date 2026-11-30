@@ -18,7 +18,16 @@ const YM = {
     frxWTI: 'CL=F', frxBRENT: 'BZ=F', // oil: NYMEX WTI and ICE Brent futures (the futures contract IS the chart, so its volume comes in the same answer)
     // crypto is NOT here on purpose: every crypto price and candle comes from Binance (see crypto.ts cryBn), never from a third price level
 };
-const yahooId = (id) => YM[id];
+// EVERY forex pair gets a backup price, not only the nine in the table: Yahoo serves any pair of these currencies as "<BASE><QUOTE>=X" (EURGBP=X, AUDJPY=X ...).
+// Before, a cross such as EUR/GBP or AUD/JPY had no backup at all, so it stayed blank whenever Deriv was not ticking it. Metals, DXY and oil stay in the table above.
+const FX_CCY = new Set(['USD', 'EUR', 'GBP', 'JPY', 'AUD', 'NZD', 'CAD', 'CHF', 'SEK', 'NOK', 'SGD', 'ZAR', 'MXN', 'TRY', 'PLN']);
+const ym = (id) => {
+    if (YM[id])
+        return YM[id];
+    const m = /^frx([A-Z]{3})([A-Z]{3})$/.exec(id);
+    return m && m[1] !== m[2] && FX_CCY.has(m[1]) && FX_CCY.has(m[2]) ? `${m[1]}${m[2]}=X` : undefined;
+};
+const yahooId = (id) => ym(id);
 exports.yahooId = yahooId;
 // Oil is not listed on Deriv under one stable name, so WTI and Brent are read from the futures contract itself.
 exports.OIL_IDS = ['frxWTI', 'frxBRENT'];
@@ -82,7 +91,7 @@ const isFutProxy = (id) => FUT_PROXY.has(id);
 exports.isFutProxy = isFutProxy;
 // Forex pairs have a small gap too (Deriv's feed vs the backup, usually a pip or so). It is measured the same way and taken off, but kept only 30 minutes
 // (a futures premium is stable for hours, a forex difference is noise) and a forex backup is never blocked while the gap is unknown.
-const isGapped = (id) => !!YM[id] && !(0, exports.yahooOnly)(id);
+const isGapped = (id) => !!ym(id) && !(0, exports.yahooOnly)(id);
 const GAP_MAX_AGE_FX = 30 * 60e3;
 const GAP_MAX_AGE = 6 * 3600e3, GAP_REFRESH = 10 * 60e3, SPOT_FRESH = 90e3;
 const spotRef = new Map(), gapOf = new Map(), learning = new Set();
@@ -108,7 +117,7 @@ async function learnGap(id) {
     try {
         // Gold / silver: the real spot price may come from a fresh Deriv tick OR from gold-api.com, so the gap can be measured even when Deriv is unreachable.
         const d = spotRef.get(id), deriv = d && Date.now() - d.at < SPOT_FRESH ? d.p : undefined;
-        const [fm, sp] = await Promise.all([get(YM[id], '1d', '5d'), FUT_PROXY.has(id) ? spotRefFor(id) : Promise.resolve(deriv)]);
+        const [fm, sp] = await Promise.all([get(ym(id), '1d', '5d'), FUT_PROXY.has(id) ? spotRefFor(id) : Promise.resolve(deriv)]);
         const fut = Number(fm?.meta?.regularMarketPrice);
         if (isFinite(fut) && fut > 0 && sp && Math.abs(sp - fut) < sp * (FUT_PROXY.has(id) ? 0.03 : 0.005))
             gapOf.set(id, { v: sp - fut, at: Date.now() }); // a gap over 3% is bad data, not a premium
@@ -238,7 +247,7 @@ async function metalQuote(id) {
     return null;
 }
 async function yahooCandles(id, gran, count = 120) {
-    const y = YM[id], rg = RANGE[gran];
+    const y = ym(id), rg = RANGE[gran];
     if (!y || !rg)
         return [];
     if (SPOT_Y[id])
@@ -272,7 +281,7 @@ async function yahooVolumeMulti(ys, gran) {
     return [...sum.entries()].filter(([, k]) => k.n === ys.length).sort((a, b) => a[0] - b[0]).map(([t, k]) => ({ t, o: 0, h: 0, l: 0, c: 0, v: k.v }));
 }
 async function yahooQuote(id) {
-    const y = YM[id];
+    const y = ym(id);
     if (!y)
         return null;
     if (SPOT_Y[id])

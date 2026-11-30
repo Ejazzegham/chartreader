@@ -1,3 +1,4 @@
+import { lotUnits, usdPerQuote } from './lots';
 // Demo account maths (no React, so it can be tested on its own).
 // The demo account is paper money. Its numbers come from the closed Demo trades in the Journal plus the open positions.
 // "Reset" does not delete anything: it only moves `resetAt` forward, so the statistics start again from the new balance while old trades stay in the Journal.
@@ -60,3 +61,29 @@ export function demoStats(list: DTrade[], start: number, now = Date.now()): Demo
 }
 export const fmtPF = (pf: number, n: number) => (pf === Infinity ? '∞' : n === 0 ? '-' : pf.toFixed(2));
 export const fmtHold = (ms: number) => { if (!ms) return '-'; const m = Math.round(ms / 60000); return m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${Math.floor(m / 1440)}d ${Math.floor((m % 1440) / 60)}h`; };
+
+// ---------------------------------------------------------------- account numbers (balance / equity / margin)
+// ONE place decides the numbers of the paper account, so a win or a loss always moves them the same way:
+//  - balance = starting balance + every CLOSED trade since the last reset (any source: manual ticket, journal signal, scanner robot)
+//              + the money that open trades already booked by partial closes,
+//  - equity  = balance + what the still-open part floats at right now,
+//  - margin  = what the open trades hold back (lots x contract x price / leverage).
+// Before, only manual tickets counted and a partial close changed nothing until the whole trade was closed.
+const cents = (n: number) => Math.round(n * 100) / 100;
+export type OpenPart = { realized: number; floating: number; margin: number };
+export type AccountNums = { balance: number; equity: number; floatTotal: number; used: number; free: number; level: number; open: number };
+export function accountNumbers(start: number, closedPnl: number, open: OpenPart[]): AccountNums {
+  const realizedOpen = open.reduce((a, o) => a + (isFinite(o.realized) ? o.realized : 0), 0);
+  const floatTotal = cents(open.reduce((a, o) => a + (isFinite(o.floating) ? o.floating : 0), 0));
+  const used = cents(open.reduce((a, o) => a + (isFinite(o.margin) ? o.margin : 0), 0));
+  const balance = cents(start + closedPnl + realizedOpen), equity = cents(balance + floatTotal);
+  return { balance, equity, floatTotal, used, free: cents(equity - used), level: used > 0 ? (equity / used) * 100 : 0, open: open.length };
+}
+/** margin a position of `lots` holds back: its value in USD divided by the leverage */
+export const marginFor = (lots: number, symId: string, price: number, leverage: number, rate?: (id: string) => number | undefined): number =>
+  leverage > 0 && lots > 0 && price > 0 ? cents((lots * lotUnits(symId) * price * usdPerQuote(symId, price, rate)) / leverage) : 0;
+/** can a new trade needing `need` margin be opened? '' = yes, otherwise the text to show */
+export function marginError(need: number, free: number): string {
+  if (!(need > 0) || need <= free + 0.005) return '';
+  return `Not enough free margin. This trade needs $${need.toFixed(2)} and you have $${Math.max(0, free).toFixed(2)} free. Use a smaller lot size.`;
+}

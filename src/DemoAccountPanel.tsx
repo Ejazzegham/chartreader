@@ -9,7 +9,9 @@ import { DemoAcct, DemoStats, LEVERAGES, START_PRESETS, MIN_START, MAX_START, pa
 // PAPER ACCOUNT section of the Paper Trade page: a KPI strip (AccountStrip) and a tabbed panel (DemoAccountPanel):
 // Overview (account information, equity curve, win / loss ring), Performance (every statistic), By Symbol, Settings (name, size, leverage, reset).
 // All numbers are passed in from ManualTradeDesk.web.tsx; the maths lives in src/demoAccount.ts.
-export type AccountNums = { balance: number; equity: number; floatTotal: number; used: number; free: number; level: number; open: number };
+// AccountNums now lives in demoAccount.ts
+export type { AccountNums } from './demoAccount';
+import type { AccountNums } from './demoAccount';
 const usd = (n: number, sign = true) => `${n < 0 ? '-' : sign && n > 0 ? '+' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const pct = (n: number, sign = false) => `${sign && n > 0 ? '+' : ''}${n.toFixed(2)}%`;

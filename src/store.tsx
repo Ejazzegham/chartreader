@@ -84,7 +84,7 @@ type Ctx = {
   partialClose: (id: string, price: number, part: number) => void; ackTp: (id: string) => void;
   pushState: { state: PushState | 'off'; msg?: string }; startPush: () => Promise<{ state: PushState; msg?: string }>;
   alarms: Alarm[]; raiseAlarm: (a: Omit<Alarm, 'at'>) => void; dismissAlarm: (id: string) => void; cancelSignal: (id: string) => void;
-  closeSignal: (id: string, price: number) => void; breakEven: (id: string, price?: number) => string | null; clearSignals: () => void; track: (prices: Record<string, number>) => void;
+  closeSignal: (id: string, price: number) => void; breakEven: (id: string, price?: number) => string | null; clearSignals: () => void; track: (prices: Record<string, number>, marks?: Record<string, { bid?: number; ask?: number }>) => void;
   toasts: Toast[]; toast: (text: string, kind?: Toast['kind'], go?: NotifData | true) => void; dismissToast: (id: string) => void;
   account: Account | null; loggedIn: boolean; locked: boolean; covered: boolean;
   emailVerified: boolean; sendVerify: () => Promise<string | null>;
@@ -584,11 +584,15 @@ export function Provider({ children }: { children: React.ReactNode }) {
     return null;
   };
   // the stop or the target of a manual position was touched
-  const trackPositions = (prices: Record<string, number>) => {
+  // Like MT5: a BUY is closed by its stop / target on the BID side, a SELL on the ASK side (the same prices the floating profit uses).
+  // The bid / ask are only taken when they sit next to the accepted price, so a bad reading cannot close a trade.
+  const trackPositions = (prices: Record<string, number>, marks?: Record<string, { bid?: number; ask?: number }>) => {
     let changed = false; const out: Position[] = [];
     for (const p of posRef.current) {
-      const px = prices[p.symId];
-      if (!px) { out.push(p); continue; }
+      const mid = prices[p.symId];
+      if (!mid) { out.push(p); continue; }
+      const mk = marks?.[p.symId], side = p.side === 'buy' ? mk?.bid : mk?.ask;
+      const px = side && side > 0 && Math.abs(side - mid) / mid < 0.0015 ? side : mid;
       const r = stepPosition(p, px);
       if (!r.closed) { out.push(p); continue; }
       changed = true; posToJournal(p, r.closed);
@@ -600,8 +604,8 @@ export function Provider({ children }: { children: React.ReactNode }) {
   };
 
   // Called by the tracker with live prices. Fills orders, moves stops, banks take profits, closes trades into the journal.
-  const track = (prices: Record<string, number>) => {
-    trackPositions(prices);
+  const track = (prices: Record<string, number>, marks?: Record<string, { bid?: number; ask?: number }>) => {
+    trackPositions(prices, marks);
     const now = Date.now(); let changed = false;
     const out: Signal[] = [], evs: Ev[] = [];
     for (const s of sgRef.current) {

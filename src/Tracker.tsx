@@ -21,14 +21,14 @@ export function Tracker() {
   const guard = useRef(makeGuard()).current;
   useEffect(() => { // runs after every price update
     if (!has) return;
-    const prices: Record<string, number> = {};
+    const prices: Record<string, number> = {}, marks: Record<string, { bid?: number; ask?: number }> = {};
     ids.forEach((id) => {
       const q = quotes[id];
       if (!q || q.fut) return; // no price yet, or a backup futures price that is not matched to spot
       const p = guard(id, q, q.price); // a far-off reading waits for a second one that agrees
-      if (p !== undefined) prices[id] = p;
+      if (p !== undefined) { prices[id] = p; marks[id] = { bid: q.bid, ask: q.ask }; }
     });
-    if (Object.keys(prices).length) track(prices);
+    if (Object.keys(prices).length) track(prices, marks);
   });
   return null;
 }
