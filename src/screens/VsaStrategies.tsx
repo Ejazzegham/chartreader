@@ -5,7 +5,8 @@ import { useApp } from '../store';
 import { Card, Dim, Body, Btn, Badge, SectionTitle, TimeframeBar } from '../ui';
 import IndicatorChart from '../IndicatorChart';
 import { BodyProps } from '../embed';
-import { symOf, watchCandles, quotes, Candle } from '../markets';
+import { symOf, watchCandles, quotes, Candle, sourceLabel, fxWeekendClosed } from '../markets';
+import { tickAgeSec, clockSkewMs, nowSrv } from '../clock';
 import { hasRealVolume, volMissingNote, volLabel } from '../volume';
 import { VSA_COUNT, VSA_MIN_BARS, volumeTail, vsaZoneSetup, vsaScalpSetup, VSA_SCALP_GRAN } from '../vsaLive';
 
@@ -25,14 +26,16 @@ export default function VsaStrategies({ on, symId = 'frxEURUSD', method = 'vsazo
   const [nonce, setNonce] = useState(0);
   const [noBias, setNoBias] = useState(false);
   const [sess, setSess] = useState(true), [htf, setHtf] = useState(true), [ema, setEma] = useState(false);
+  const [src, setSrc] = useState(''), [, clockTick] = useState(0);
+  useEffect(() => { if (!on) return; const i = setInterval(() => clockTick((n) => n + 1), 1000); return () => clearInterval(i); }, [on]);
 
   const gran = m1 ? VSA_SCALP_GRAN : Number(tf);
 
   // live candles only while this method is open; a new pair, timeframe or method restarts the stream (the volume feed merges volume into them)
   useEffect(() => {
     if (!on) return;
-    setData([]); setErr('');
-    return watchCandles(symId, gran, (c) => { setErr(''); setData(c); }, setErr, undefined, VSA_COUNT);
+    setData([]); setErr(''); setSrc('');
+    return watchCandles(symId, gran, (c) => { setErr(''); setData(c); }, setErr, (s) => setSrc(s), VSA_COUNT);
   }, [on, symId, gran, nonce]);
 
   // volume only reaches back a few hours / days: use the newest candles that have it, and say so (instead of "no volume" for the whole chart)
@@ -47,6 +50,13 @@ export default function VsaStrategies({ on, symId = 'frxEURUSD', method = 'vsazo
   const dec = quotes[symId]?.dec ?? (data.length && data[data.length - 1].c >= 100 ? 2 : 5);
   const f = (n: number) => (isFinite(n) ? (Math.abs(n) < 10 ? n.toFixed(Math.max(dec, 4)) : n.toFixed(2)) : '-');
   const levels = setup ? [{ label: 'Entry', price: setup.entry, color: th.accent }, { label: 'SL', price: setup.sl, color: th.sell }, { label: 'TP1', price: setup.tps[0], color: th.buy }, { label: 'Target', price: setup.tps[1], color: th.buy }] : [];
+
+  // the price this page works with, where it comes from and how old it is (so a difference to another site can be explained at a glance)
+  const live = data.length ? data[data.length - 1].c : NaN;
+  const age = tickAgeSec(symId), skew = clockSkewMs();
+  const closedMkt = /^frx/.test(symId) && fxWeekendClosed(new Date(nowSrv()));
+  const slow = !closedMkt && src === 'deriv' && age !== undefined && age > 20;
+  const srcName = sourceLabel(symId, src);
 
   const title = m1 ? 'VSA 1-Minute Scalp' : 'VSA Zone + lower-timeframe confirmation';
   const how = m1
@@ -69,6 +79,19 @@ export default function VsaStrategies({ on, symId = 'frxEURUSD', method = 'vsazo
 
       {!m1 && <TimeframeBar value={tf} options={ZONE_TFS} onChange={setTf} />}
 
+      {isFinite(live) && (
+        <Card style={{ gap: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
+            <Text style={{ color: th.dim, fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>{`${sym.name.toUpperCase()} · LIVE PRICE`}</Text>
+            <Text style={{ color: th.text, fontSize: 22, fontWeight: '900' }}>{f(live)}</Text>
+          </View>
+          <Dim>{`${srcName || 'Price feed'}${closedMkt ? ' · market closed' : age !== undefined ? ` · updated ${Math.round(age)} s ago` : ''}`}</Dim>
+          {slow && <Body color={th.gold}>{`No new price for ${Math.round(age as number)} seconds. The feed is slow or the connection dropped, so signals may be late. Tap Retry if it stays like this.`}</Body>}
+          {Math.abs(skew) > 3000 && <Dim>{`Your device clock is ${Math.round(Math.abs(skew) / 1000)} s ${skew > 0 ? 'behind' : 'ahead'}. The page corrects for it, but you can set the clock to automatic in your system settings.`}</Dim>}
+          <Dim>Prices differ a little between providers (each broker or chart site has its own feed). This page, its signals and its levels all use the same feed shown here.</Dim>
+        </Card>
+      )}
+
       <Card style={{ gap: 4 }}>
         <SectionTitle icon="options-outline">Filters</SectionTitle>
         {m1 ? (
@@ -90,7 +113,7 @@ export default function VsaStrategies({ on, symId = 'frxEURUSD', method = 'vsazo
 
       {/* volume status: says what is happening instead of a bare "no volume" */}
       {data.length > 20 && !volOk && <Card style={{ gap: 6 }}><Body color={th.gold}>{`${sym.name}: not enough real volume yet for this method.`}</Body><Dim>{volMissingNote(symId, gran, data)}</Dim></Card>}
-      {data.length > 20 && volOk && <Dim>{`Volume: ${volLabel(symId, gran)} · reading the newest ${used.length} of ${data.length} candles (the older ones have no volume).`}</Dim>}
+      {data.length > 20 && volOk && <Dim>{`Volume: ${volLabel(symId, gran)} · reading the newest ${used.length} of ${data.length} candles${used.length < data.length ? ' (the older ones have no volume)' : ''}.`}</Dim>}
 
       {setup ? (
         <Card glow style={{ gap: 6 }}>

@@ -4,6 +4,7 @@ import { Vibration } from 'react-native';
 import { notify as notice, askNotifyPermission } from './dialog';
 import { IS_WEB } from './net';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { noteServerEpoch, nowSrv } from './clock';
 import { yahooId, yahooOnly, yahooQuote, yahooCandles, noteSpot, isFutProxy, feedKind, OIL_IDS } from './fallback';
 import { remote } from './remote';
 import { isBn, bnRaw, bnId, QUOTES, bnPairs, loadBnPairs, bnTickers, watchBnCandles } from './crypto';
@@ -38,7 +39,7 @@ export const TFS: { k: string; label: string }[] = [
   { k: '3600', label: 'H1' }, { k: '7200', label: 'H2' }, { k: '14400', label: 'H4' }, { k: '86400', label: 'D1' },
 ];
 // Time left until the running candle closes (candles start on multiples of their length, in UTC).
-export const candleLeft = (gran: number, nowMs = Date.now()) => gran - (Math.floor(nowMs / 1000) % gran);
+export const candleLeft = (gran: number, nowMs = nowSrv()) => gran - (Math.floor(nowMs / 1000) % gran);
 export const fmtLeft = (sec: number) => {
   const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60, p = (n: number) => String(n).padStart(2, '0');
   return h > 0 ? `${h}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`;
@@ -489,7 +490,8 @@ export function watchCandles(sym: string, gran: number, cb0: (c: Candle[]) => vo
     if (d.subscription?.id) { subId = d.subscription.id; subs.set(subId, id); }
     if (d.candles) { arr = d.candles.map((x: any) => ({ t: x.epoch, o: +x.open, h: +x.high, l: +x.low, c: +x.close })); if (arr.length) noteSpot(sym, arr[arr.length - 1].c); }
     else if (d.ohlc) {
-      const o = d.ohlc, c: Candle = { t: +o.open_time, o: +o.open, h: +o.high, l: +o.low, c: +o.close };
+      const o = d.ohlc; noteServerEpoch(+o.epoch, sym); // keeps the server clock and the age of the last tick
+      const c: Candle = { t: +o.open_time, o: +o.open, h: +o.high, l: +o.low, c: +o.close };
       const last = arr[arr.length - 1];
       arr = last && last.t === c.t ? [...arr.slice(0, -1), c] : [...arr.slice(-(count - 1)), c];
     } else return;

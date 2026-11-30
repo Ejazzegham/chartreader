@@ -7,6 +7,7 @@ import { useApp } from './store';
 import { Icon } from './ui';
 import type { Candle } from './markets';
 import { candleLeft, fmtLeft } from './markets';
+import { nowSrv } from './clock';
 import { useZoom, ChartHud, CrossLayer, Readout, fmtTime } from './ChartZoom';
 import { RadialWheel, Mt5Bar, WheelTf, WheelAction } from './Mt5Wheel';
 import { niceTicks, niceEvery } from './smoothZoom';
@@ -38,8 +39,8 @@ export default function IndicatorChart({ data: all, width: fullW, dec, height = 
   const width = fullW; // no scroll bars: zoom like MT5 (pinch, drag, drag the price axis, double tap the axis to fit)
   const z = useZoom(all.length, width - 62, height, { initial: 90, shift: 0.1, onTap: () => setWheel((w) => !w) });
   useEffect(() => { z.reset(false); setWheel(false); }, [gran]); // a new timeframe starts from the default view
-  const [tick, setTick] = useState(Date.now());
-  useEffect(() => { if (!gran) return; const id = setInterval(() => setTick(Date.now()), 1000); return () => clearInterval(id); }, [gran]);
+  const [tick, setTick] = useState(nowSrv());
+  useEffect(() => { if (!gran) return; const id = setInterval(() => setTick(nowSrv()), 1000); return () => clearInterval(id); }, [gran]);
 
   const vol = useMemo(() => I.hasVolume(all), [all.length > 0 ? all[0].t : 0, all.length]);
   const volAny = all.slice(-40).some((c) => (c.v ?? 0) > 0); // the Volume pane shows as soon as the newest candles have volume (VWAP / OBV still wait for most of the history)

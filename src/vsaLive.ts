@@ -3,6 +3,7 @@ import type { MethodSetup } from './methodSetups';
 import { hasRealVolume, closedCandles } from './volume';
 import { Bar, defaultParams, resample, runBacktest } from './vsaStrategy';
 import { defaultScalpParams, runScalp } from './vsaScalpM1';
+import { nowSrv } from './clock';
 
 // =====================================================================================
 // The two VSA methods as LIVE signals (Scanner and the VSA pages). No back-test is shown: the rules run on the newest candles and only a
@@ -42,12 +43,14 @@ type Raw = { side: 'buy' | 'sell'; entry: number; sl: number; tp1: number; targe
 
 // Turns a fresh engine trade into the Scanner's setup shape. The score is a RULE-QUALITY score (not a win probability): 70 for a signal that passed
 // every rule, plus up to +15 for reward:risk, plus the method's own bonus. TP3 is an extra runner level (1.5 x the way to the target), not part of the tested rule.
-function toSetup(method: MethodSetup['method'], r: Raw, c: Candle[], min: number): MethodSetup | null {
+// `live` = the price RIGHT NOW (close of the newest candle, forming one included). The stop / target / distance checks used the close of the last CLOSED candle,
+// which is up to one full candle old (5 minutes on the M5 chart): a signal could look fresh after price had already run to its target or through its stop.
+function toSetup(method: MethodSetup['method'], r: Raw, c: Candle[], min: number, live?: number): MethodSetup | null {
   const { side, entry, sl, tp1, target } = r;
   if (![entry, sl, tp1, target].every(isFinite) || entry === sl) return null;
   const buy = side === 'buy', risk = Math.abs(entry - sl);
   if (buy ? !(sl < entry && target > entry && tp1 > entry) : !(sl > entry && target < entry && tp1 < entry)) return null;
-  const price = c[c.length - 1].c, a = atrOf(c);
+  const price = live !== undefined && isFinite(live) && live > 0 ? live : c[c.length - 1].c, a = atrOf(c);
   if (!isFinite(a) || a <= 0) return null;
   if (buy ? price <= sl || price >= tp1 : price >= sl || price <= tp1) return null; // stop already hit, or the first target already reached: too late
   const distAtr = Math.abs(price - entry) / a;
@@ -60,11 +63,13 @@ function toSetup(method: MethodSetup['method'], r: Raw, c: Candle[], min: number
     method, label: r.label, side, entry, sl, tps: [tp1, target, tp3], rr: [Math.abs(tp1 - entry) / risk, rr, Math.abs(tp3 - entry) / risk].map((x) => Math.round(x * 10) / 10) as [number, number, number],
     score, grade: gradeOf(score), zone: [Math.min(r.zone[0], r.zone[1]), Math.max(r.zone[0], r.zone[1])],
     why: r.why,
-    plan: { status: 'ready', label: 'Signal just formed', trigger: `Entry ${fmt(entry)}. Price is ${distAtr.toFixed(1)} ATR from it.`, cancelIf: `Cancel if price closes ${buy ? 'below' : 'above'} ${fmt(sl)}.`, distAtr, inZone: distAtr <= 1 }, also: [],
+    plan: { status: 'ready', label: 'Signal just formed', trigger: `Entry ${fmt(entry)}. Price now ${fmt(price)} is ${distAtr.toFixed(1)} ATR from it.`, cancelIf: `Cancel if price closes ${buy ? 'below' : 'above'} ${fmt(sl)}.`, distAtr, inZone: distAtr <= 1 }, also: [],
   };
 }
 
-const closedOnly = (c: Candle[]) => closedCandles(c, Date.now());
+// Server time, not the device clock (see clock.ts): a device clock that is off decides wrongly which candle is still forming.
+const closedOnly = (c: Candle[]) => closedCandles(c, nowSrv());
+const livePx = (c: Candle[]) => (c.length ? c[c.length - 1].c : undefined);
 
 export function vsaZoneSetup(candles: Candle[], gran = VSA_ZONE_GRAN, min = 70, opts: { useBias?: boolean } = {}): MethodSetup | null {
   const c = volumeTail(closedOnly(candles));
@@ -79,7 +84,7 @@ export function vsaZoneSetup(candles: Candle[], gran = VSA_ZONE_GRAN, min = 70, 
     side: buy ? 'buy' : 'sell', entry: x.entry, sl: x.sl, tp1: x.tp1, target: x.target, zone: [x.zoneLow ?? x.entry, x.zoneHigh ?? x.sl],
     label: `${x.mode ?? 'VSA'} confirmation in an ${x.zone ?? 'H1'} zone`, bonus: aligned ? 8 : 0,
     why: [`H1 zone: ${x.zone ?? 'VSA zone'}`, `Confirmed on M5 by ${x.mode ?? 'VSA'} with real volume`, aligned ? 'Trade is with the H1 structure bias' : 'H1 bias is neutral', 'TP1 = 1:2 (half off, stop to breakeven), TP2 = H1 structure target'],
-  }, c, min);
+  }, c, min, livePx(candles));
 }
 
 export function vsaScalpSetup(candles: Candle[], min = 70, opts: { sessionOnly?: boolean; useHtfTrend?: boolean; useEma?: boolean } = {}): MethodSetup | null {
@@ -95,5 +100,5 @@ export function vsaScalpSetup(candles: Candle[], min = 70, opts: { sessionOnly?:
     side: buy ? 'buy' : 'sell', entry: x.entry, sl: x.sl, tp1: buy ? x.entry + risk : x.entry - risk, target: x.tp, zone: [x.entry, x.sl],
     label: 'Retracement scalp: low-volume momentum candle', bonus: 0,
     why: ['Structure with a protected low / high, then a pullback', 'Biggest-volume candle of the pullback went against the trend', 'Low-volume momentum candle closed back through the pullback candle', 'TP1 = 1R (move stop to breakeven), TP2 = 1:2'],
-  }, c, min);
+  }, c, min, livePx(candles));
 }
