@@ -18,6 +18,7 @@ import VsaStrategies from './VsaStrategies';
 import AnalysisHome from '../AnalysisHome';
 import MethodPage from '../MethodPage';
 import { useDesktop } from '../Desktop';
+import { LockedAnalysis, CreditBar } from '../CreditUI';
 
 export const ANALYSIS_TAB = 1;
 
@@ -73,7 +74,7 @@ function RunningAlert(_: { active: boolean }) {
 }
 
 export default function Analysis() {
-  const { th, tab, amethod, setAmethod, asym, setAsym, setTab } = useApp();
+  const { th, tab, amethod, setAmethod, asym, setAsym, setTab, credits } = useApp();
   const { width } = useWindowDimensions();
   const active = tab === ANALYSIS_TAB;
   const { db } = useFeed(active);
@@ -106,6 +107,11 @@ export default function Analysis() {
   }, [active, !!m]);
 
   const sym = symOf(symId);
+
+  // Free mode (no trial / paid plan): 1 credit opens ONE method on ONE pair for a while (see creditsEngine.ts). Until then the method is not mounted, so nothing loads or runs.
+  // The scanner meters itself inside its own page (1 credit per scan). Premium and trial users never see any of this: credits.mode is false.
+  const akey = m ? `${m.k}|${symId}` : '';
+  const locked = credits.mode && !!m && m.host !== 'scanner' && !credits.isOpen(akey);
 
   // ---------------------------------------------------------------- pairs
   const pairsFor = (k: string) => {
@@ -357,14 +363,15 @@ export default function Analysis() {
   );
 
   const common: BodyProps = { embedded: true, symId, setSymId };
-  const show = (h: Host) => ({ display: m && m.host === h ? 'flex' : 'none' } as const);
-  const live = (h: Host) => active && !!m && m.host === h;
+  const show = (h: Host) => ({ display: m && m.host === h && !locked ? 'flex' : 'none' } as const);
+  const live = (h: Host) => active && !!m && m.host === h && !locked;
 
   const deskHome = desk && !m;
   const pickPair = (id: string) => { setSymId(id); setMarket(groupOf(symOf(id).cat)); setAmethod('all'); };
   // Each method keeps its own state while hidden; only the open one loads candles.
   const bodies = (
     <>
+      {locked && m && <LockedAnalysis what={m.label.replace(' Analysis', '')} pair={sym.name} analyzeKey={akey} />}
       <View style={show('ict')}><ICTLab {...common} on={live('ict')} method={m && m.host === 'ict' ? m.k : 'all'} /></View>
       <View style={show('cr')}><CRAnalysis {...common} on={live('cr')} /></View>
       <View style={show('topdown')}><TopDown {...common} on={live('topdown')} /></View>
@@ -424,15 +431,16 @@ export default function Analysis() {
 
   return (
     <View style={{ flex: 1 }}>
-      {deskHome && active && <AnalysisHome cfg={cfg} setC={setC} probs={PROBS} onOpenMethod={openMethod} onPair={pickPair} top={<RunningAlert active={active} />} />}
+      {deskHome && active && <AnalysisHome cfg={cfg} setC={setC} probs={PROBS} onOpenMethod={openMethod} onPair={pickPair} top={<View style={{ gap: 10 }}><CreditBar /><RunningAlert active={active} /></View>} />}
       {desk ? (
-        <MethodPage visible={!deskHome} m={m} symId={symId} sym={sym.name} onOpenMethod={openMethod} onPair={(id: string) => { setSymId(id); setMarket(groupOf(symOf(id).cat)); }} top={<RunningAlert active={active && !deskHome} />} controls={deskControls}>
+        <MethodPage visible={!deskHome} m={m} symId={symId} sym={sym.name} onOpenMethod={openMethod} onPair={(id: string) => { setSymId(id); setMarket(groupOf(symOf(id).cat)); }} top={<View style={{ gap: 10 }}><CreditBar /><RunningAlert active={active && !deskHome} /></View>} controls={deskControls}>
           {bodies}
         </MethodPage>
       ) : (
         <Screen title="Analysis" bare scrollKey={amethod}>
           <View style={{ gap: 14 }}>
             {header}
+            <CreditBar />
             <RunningAlert active={active} />
             {!m && (
               <>

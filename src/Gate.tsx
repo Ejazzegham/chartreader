@@ -16,6 +16,9 @@ import Paywall from './Paywall';
 export default function Gate({ what, children }: { what: string; children: React.ReactNode }) {
   const { th, loggedIn, live, setAuthOpen } = useApp();
   if (loggedIn && live) return <>{children}</>;
+  // Analysis is the one page that stays open without premium: it is paid with credits (3 rewarded ads = 1 credit = 1 analysis or 1 scanner run, see creditsEngine.ts).
+  // The methods lock themselves inside the page, so nothing runs until a credit is used. Paper Trade stays Premium only.
+  if (loggedIn && what === 'Analysis') return <>{children}</>;
   if (loggedIn) return <Paywall />; // signed in, but the trial / plan has ended (or access is still being checked)
   const days = Math.round(TRIAL_MS / 864e5);
   return (

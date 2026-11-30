@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { View, Text, Pressable, Switch } from 'react-native';
 import { LinearGradient } from '../FlatGradient';
 import { useApp } from '../store';
+import { NEEDS_CREDIT } from '../creditsEngine';
 import { Screen, Card, Dim, Body, Btn, Badge, Icon, TimeframeBar, Row } from '../ui';
 import { analyzeAll } from '../refine';
 import { hasVolumePath, feedHasVolume, hasRealVolume } from '../volume';
@@ -76,7 +77,10 @@ function candlesOnce(id: string, gran: number, count = 150, wantVol = true): Pro
 }
 
 export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }: BodyProps = {}) {
-  const { th, t, tab, setPrefill, setTab, logSetup, toast, raiseAlarm, signals, setupHandled, settings, desk, setDesk, journal, proposeSignal, takeSignal } = useApp();
+  const { th, t, tab, setPrefill, setTab, logSetup, toast, raiseAlarm, signals, setupHandled, settings, desk, setDesk, journal, proposeSignal, takeSignal, credits } = useApp();
+  // Free mode (no trial / paid plan): the scanner runs ONLY when the person presses "Scan now", and each run uses 1 credit (see creditsEngine.ts).
+  // No scan starts by itself: not on opening the page, not every 90 s, and the robot is off. Premium and trial users: `metered` is false and nothing here changes.
+  const metered = credits.mode;
   const active = embedded ? !!on : tab === TAB;
   const { db } = useFeed(active);
   useNews(active);
@@ -109,6 +113,13 @@ export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }:
     return g === 'crypto' ? list.slice(0, CRYPTO_MAX) : list; // forex, synthetic, indices and the watchlist: every pair
   };
 
+  // free mode: use the credit first (the server decides), scan only when it was taken
+  const scanPaid = async () => {
+    if (busyRef.current) return;
+    const r = await credits.spendScan();
+    if (r) { if (r !== NEEDS_CREDIT) toast(r, 'bad'); return; } // NEEDS_CREDIT: the earn sheet is already open
+    scan();
+  };
   const scan = async () => {
     const my = ++runId.current, list = ids(group), gran = Number(tf);
     if (!sel.length) { setHits([]); setDone(0); setTotal(0); setAt(0); setBusy(false); return; } // nothing ticked: nothing to scan
@@ -207,12 +218,14 @@ export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }:
   });
   useEffect(() => { if (picked.join() === selKey) return; const i = setTimeout(() => setSel(picked), 600); return () => clearTimeout(i); }, [picked.join()]);
   // opening the page or changing market / timeframe / ticked methods starts a fresh scan (an older one is dropped by runId)
-  useEffect(() => { if (!active || !mReady) return; setHits([]); setAt(0); scan(); }, [active, mReady, group, tf, selKey]);
+  useEffect(() => { if (!active || !mReady || metered) return; setHits([]); setAt(0); scan(); }, [active, mReady, group, tf, selKey, metered]);
+  // free mode: a paid result belongs to the market / timeframe / methods it was run with, so changing one clears it (leaving the page and coming back keeps it)
+  useEffect(() => { if (!metered) return; runId.current++; setHits([]); setAt(0); setBusy(false); }, [group, tf, selKey]);
   useEffect(() => {
-    if (!active || !(auto || desk.bot)) return; // the robot needs fresh scans, so it keeps the 90 s re-scan running while it is on
+    if (!active || metered || !(auto || desk.bot)) return; // free mode: no scan by itself. The robot needs fresh scans, so it keeps the 90 s re-scan running while it is on
     const i = setInterval(() => { if (!busyRef.current) scan(); }, AUTO_MS);
     return () => clearInterval(i);
-  }, [active, auto, desk.bot, group, tf, selKey]);
+  }, [active, metered, auto, desk.bot, group, tf, selKey]);
 
   // When a scan finishes, EVERY A and A+ setup (all that passed the entry gate) goes to the Journal for Take / Skip. No limit on how many, and it does not
   // depend on the Journal's auto-log switch. A setup you skipped or already took is not added again (the store checks).
@@ -226,7 +239,7 @@ export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }:
   // Size comes from the Journal rules (balance x risk %); your daily loss limit, max trades and pause rules still apply. Setups you skipped or already traded are left alone.
   const botSeen = useRef<Set<string>>(new Set());
   useEffect(() => {
-    if (!active || busy || !at || !desk.bot) return;
+    if (!active || busy || !at || !desk.bot || metered) return; // paper trading is Premium: the robot stays off in free mode
     const equity = desk.balance + journal.reduce((a, j) => a + j.pnl, 0), rate = (id: string) => quotes[id]?.price;
     let running = signals.filter((x) => x.status !== 'signal').length;
     const picks = hits.filter((h) => !h.closed).map((h) => ({ h, x: vis(h).find((s) => s.score >= desk.botScore) }))
@@ -326,7 +339,8 @@ export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }:
           {busy && <View style={{ height: 4, borderRadius: 3, backgroundColor: th.line, marginTop: 12, overflow: 'hidden' }}><View style={{ width: `${pct}%`, height: 4, backgroundColor: th.accent }} /></View>}
         </LinearGradient>
 
-        <Btn label={busy ? `Scanning ${done}/${total}…` : picked.length ? 'Scan now' : 'Tick at least one method'} icon="radio" onPress={scan} busy={busy} disabled={!picked.length} />
+        {metered && <Dim>Free mode: each scan uses 1 credit ({credits.available ? `you have ${credits.balance}` : 'connecting…'}). Auto re-scan, the robot and background alerts are Premium.</Dim>}
+        <Btn label={busy ? `Scanning ${done}/${total}…` : !picked.length ? 'Tick at least one method' : metered ? 'Scan now · 1 credit' : 'Scan now'} icon="radio" onPress={metered ? scanPaid : scan} busy={busy} disabled={!picked.length} />
 
         <Card style={{ paddingVertical: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4 }}>

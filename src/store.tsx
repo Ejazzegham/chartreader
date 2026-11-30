@@ -18,6 +18,7 @@ import { notifTarget, NotifData } from './notifTarget';
 import { Signal, Desk, DESK0, Ev, CloseSetup, step, closeNow, partialClose as partialClosePos, isDuplicate, isOldDemoDesk, liveOpposite, dropOpposite, reconcile, Skipped, isSkipped, pruneSkipped, liveSame, wasTaken, TAKEN_HOURS, money, stopAtBE } from './trades';
 import { Position, Closed, openPosition as newPosition, closeLots, setLevels as setPosLevels, toBreakEven as posBreakEven, stepPosition } from './positions';
 import { NAV } from './nav';
+import { useCreditEngine, CreditsApi } from './creditsEngine';
 import { Vibration, AppState, Platform } from 'react-native';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, sendPasswordResetEmail, reauthenticateWithCredential, EmailAuthProvider, updatePassword, verifyBeforeUpdateEmail, deleteUser, sendEmailVerification, GoogleAuthProvider, signInWithCredential, getAdditionalUserInfo } from 'firebase/auth';
 import { googleIdToken } from './google';
@@ -62,6 +63,7 @@ const newSalt = () => Array.from(Crypto.getRandomBytes(16)).map((b) => b.toStrin
 type Ctx = {
   th: Theme; t: (k: string) => string; rtl: boolean; ready: boolean;
   settings: Settings; setSettings: (p: Partial<Settings>) => void;
+  credits: CreditsApi; // ad credits for people without premium access (3 ads = 1 credit = 1 analysis or 1 scanner run)
   apiKey: string; live: boolean; avatar: string; setAvatar: (uri: string | null) => void; lic: Lic; licErr: string; setLic: (l: Lic) => void; refreshLic: () => Promise<boolean>;
   histOpen: boolean; setHistOpen: (v: boolean) => void; // the Trade history window (sidebar, Home and Journal open it)
   helpOpen: boolean; setHelpOpen: (v: boolean) => void; supportUnread: number; setSupportUnread: (n: number) => void; adminBadge: { chats: number; pays: number }; refreshBadges: () => void; // Help & chat screen: unread admin replies (user) and new chats / payments to review (admin)
@@ -265,7 +267,8 @@ export function Provider({ children }: { children: React.ReactNode }) {
     if (loggedIn && lic.token) registerPush(lic.token).then(setPushState); // also after the trial ended: chat replies and payment answers must reach the phone
     if (loggedIn && lic.token && live) remote.setToken(lic.token); else remote.setToken('');
   }, [loggedIn, lic.token, live]);
-  const apiKey = live ? lic.token : ''; // session token for the server proxy; empty once the trial ends
+  const credits = useCreditEngine({ token: lic.token, loggedIn, live }); // metered only when `live` is false (trial and plan ended)
+  const apiKey = live || credits.anyOpen ? lic.token : ''; // session token for the server proxy; empty once the trial ends, except while a paid credit analysis is open
 
   // ---- notifications that arrived while the app was closed ----
   // The server keeps every notification it sent (its inbox). Here they are copied into the bell, so nothing that was swiped away or missed is lost,
@@ -837,7 +840,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
   const rtl = settings.lang === 'ar' || settings.lang === 'ur';
 
   return (
-    <C.Provider value={{ googleLogin, googleOnly: isGoogleOnly(), th, t, rtl, ready, settings, setSettings, apiKey, live, avatar, setAvatar, lic, licErr, setLic, refreshLic, adminOpen, setAdminOpen, helpOpen, setHelpOpen, supportUnread, setSupportUnread, adminBadge, refreshBadges, histOpen, setHistOpen, notes, notesOpen, setNotesOpen, openNote, markNotesRead, clearNotes, removeNote, history, addItem, removeItem, clearHistory, journal, addTrade, removeTrade, updateTrade, signals, positions, openPos, closePos, setPosLevels: setPosLevelsFn, posBreakEven: posBreakEvenFn, desk, setDesk, logSignal, logSetup, proposeSignal, skipSetup, unskipSetup, skippedCount: skipped.length, setupHandled, takeSignal, partialClose, ackTp, pushState, startPush, alarms, raiseAlarm, dismissAlarm, cancelSignal, closeSignal, breakEven, clearSignals, track, toasts, toast, dismissToast, account, loggedIn, locked, covered, emailVerified, sendVerify, signup, enter, login, resetPassword, changePassword, logout, resetAccount, cloud, syncNow, saveProfile, changeEmail, deleteAccount, setPin, checkPin, pinWait, tab, setTab, authOpen, setAuthOpen, menu, setMenu, prefill, setPrefill, amethod, setAmethod, asym, setAsym, bioUnlock, lockNow }}>
+    <C.Provider value={{ googleLogin, googleOnly: isGoogleOnly(), th, t, rtl, ready, settings, setSettings, credits, apiKey, live, avatar, setAvatar, lic, licErr, setLic, refreshLic, adminOpen, setAdminOpen, helpOpen, setHelpOpen, supportUnread, setSupportUnread, adminBadge, refreshBadges, histOpen, setHistOpen, notes, notesOpen, setNotesOpen, openNote, markNotesRead, clearNotes, removeNote, history, addItem, removeItem, clearHistory, journal, addTrade, removeTrade, updateTrade, signals, positions, openPos, closePos, setPosLevels: setPosLevelsFn, posBreakEven: posBreakEvenFn, desk, setDesk, logSignal, logSetup, proposeSignal, skipSetup, unskipSetup, skippedCount: skipped.length, setupHandled, takeSignal, partialClose, ackTp, pushState, startPush, alarms, raiseAlarm, dismissAlarm, cancelSignal, closeSignal, breakEven, clearSignals, track, toasts, toast, dismissToast, account, loggedIn, locked, covered, emailVerified, sendVerify, signup, enter, login, resetPassword, changePassword, logout, resetAccount, cloud, syncNow, saveProfile, changeEmail, deleteAccount, setPin, checkPin, pinWait, tab, setTab, authOpen, setAuthOpen, menu, setMenu, prefill, setPrefill, amethod, setAmethod, asym, setAsym, bioUnlock, lockNow }}>
       {children}
     </C.Provider>
   );

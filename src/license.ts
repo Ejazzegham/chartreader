@@ -229,3 +229,16 @@ export type InboxSetup = { symId: string; name: string; side: 'buy' | 'sell'; en
 export type InboxItem = { id: number; at: number; title: string; body: string; type: string; sym?: string; setups?: InboxSetup[] };
 export const inboxPull = (token: string, since: number): Promise<{ items: InboxItem[]; seq: number; ack: number; unread: number }> => post('/inbox/pull', { since }, token);
 export const inboxAck = (token: string, upTo: number): Promise<{ ok: boolean; unread: number }> => post('/inbox/ack', { upTo }, token);
+
+// ---- ad credits (server: worker/src/server/credits.js) ----
+// 3 completed rewarded ads = 1 credit. 1 credit = one analysis (one method on one pair) or one scanner run. Only for people without a running trial / paid plan.
+export type CreditView = {
+  balance: number; progress: number; perCredit: number; maxBalance: number; adsToday: number; maxAdsPerDay: number; adsLeftToday: number;
+  cooldownMs: number; unlockMinutes: number; unlocks: Record<string, number>; now: number; granted?: boolean; charged?: boolean; premium?: boolean;
+};
+export type AdProvider = 'admob' | 'gpt' | 'sim';
+export const creditsGet = (token: string): Promise<CreditView> => post('/credits/get', {}, token);
+export const creditAdStart = (token: string, provider: AdProvider): Promise<CreditView & { nonce: string; minMs: number }> => post('/credits/ad/start', { provider }, token);
+export const creditAdComplete = (token: string, nonce: string): Promise<CreditView> => post('/credits/ad/complete', { nonce }, token);
+export const creditSpend = (token: string, kind: 'analysis' | 'scanner', key = ''): Promise<CreditView> => post('/credits/spend', { kind, key }, token);
+export const adminCreditGrant = (token: string, email: string, credits: number): Promise<{ ok: boolean; balance: number }> => post('/admin/credits/grant', { email, credits }, token);

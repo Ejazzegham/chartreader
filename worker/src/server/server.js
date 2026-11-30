@@ -156,6 +156,8 @@ async function lookupTx(network, txid) {
 const notifyAdmins = async (title, body) => { for (const em of ADMINS) { const pid = db.emails[em]; if (pid && db.people[pid]) await alerts.push(pid, title, body, { type: 'support' }).catch(() => {}); } };
 const notifyUser = (pid, title, body) => alerts.push(pid, title, body, { type: 'support' });
 const payments = require('./payments')({ db, save, lookup: lookupTx, notify: notifyUser, notifyAdmins, DAY });
+// Ad credits (credits.js): 3 rewarded ads = 1 credit = one analysis or one scanner run, for people without a running trial / paid plan.
+const credits = require('./credits')({ db, save, isLive: (s) => !!s.admin || lic(s.pid, s.admin, s.token, s.email).entitled });
 const media = require('./media')({ db, save, dir: DBF + '.media' }); // photo / video attachments of the support chat, see media.js
 const support = require('./support')({ db, save, notifyAdmins, notifyUser, media });
 // Community (server/community.js): posts, trade ideas, comments, likes, reports. Own file, so it never slows the main database down.
@@ -201,6 +203,9 @@ http.createServer(async (req, res) => {
     if (u === '/status') return send(200, lic(s.pid, s.admin, s.token, s.email));
     if (u === '/pay') return send(200, await payments.submit(s, b));   // a CLAIM: the admin approves it, nothing is added here
     if (u === '/pay/mine') return send(200, { pays: payments.mine(s.pid) });
+    if (u.startsWith('/credits/')) { // open to everybody who is logged in, also after the trial ended (that is when they are needed)
+      try { const r = credits.handle(u, b, s); if (r) return send(r.status, r.body); } catch (e) { return send(e.status || 400, { error: e.message, ...(e.code ? { code: e.code } : {}) }); }
+    }
     if (u.startsWith('/community/')) { if (!lic(s.pid, s.admin, s.token).entitled) return send(402, { error: 'Your trial or plan has ended. Renew to use the community.' }); const r = await community.handle(u, b, s); return send(r.status, r.body); } // members only: needs a live trial or plan like the rest of the app
     if (u === '/support/send') return send(200, support.userSend(s, b.text, b.media));  // open to everybody who is logged in, also after the trial ended
     if (u === '/support/pull') return send(200, support.userPull(s, b.since));
@@ -243,8 +248,13 @@ http.createServer(async (req, res) => {
       const p = db.people[pid]; p.paidUntil = Math.max(Date.now(), p.paidUntil) + days * DAY; if (days < 0) p.paidUntil = Math.max(0, p.paidUntil); save();
       return send(200, { ok: true, paidUntil: p.paidUntil });
     }
+    if (u === '/admin/credits/grant') { // add (or take away) credits for an email
+      const pid = db.emails[String(b.email || '').trim().toLowerCase()];
+      if (!pid) return send(404, { error: 'No user with that email' });
+      return send(200, credits.grant(pid, b.credits));
+    }
     if (u.startsWith('/gemini/')) {
-      if (!lic(s.pid, s.admin, s.token).entitled) return send(402, { error: 'Free trial ended. Subscribe to unlock analysis.' });
+      if (!lic(s.pid, s.admin, s.token).entitled && !credits.hasUnlock(s.pid)) return send(402, { error: 'Free trial ended. Subscribe, or use a credit to unlock an analysis.' }); // a person with an open credit analysis may use the AI too
       const model = db.model || decodeURIComponent(u.slice(8).split('?')[0]);
       if (!/^[\w.\-]+$/.test(model)) return send(400, { error: 'Bad model' });
       if (!db.geminiKey) return send(503, { error: 'Analysis is not available right now. Please try again later.' });

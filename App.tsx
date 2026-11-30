@@ -30,6 +30,7 @@ import TradingView from './src/screens/TradingView';
 import NotificationCenter from './src/NotificationCenter';
 import AdminPanel from './src/screens/AdminPanel';
 import Help from './src/Help';
+import { EarnSheet } from './src/CreditUI';
 import Dock from './src/Dock';
 import { Tracker, Toasts } from './src/Tracker';
 import { NAV } from './src/nav';
@@ -121,6 +122,7 @@ function Root() {
           {covered && <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100 }}><PinScreen mode="unlock" onDone={enter} /></View>}
         </View>
       ))}
+      {ready && loggedIn && !locked && <EarnSheet />}{/* the "Free credits" window: ad credits for people without premium access (renders nothing for everybody else) */}
       {ready && loggedIn && !locked && <Help />}{/* the Help screen is outside the locked / unlocked branches, so it opens from the lock page too */}
       {splash}
     </View>

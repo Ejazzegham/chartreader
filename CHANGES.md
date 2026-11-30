@@ -1,3 +1,11 @@
+## Ad credits: watch 3 ads, get 1 credit (website and phone app)
+
+- People without a running trial or paid plan can earn credits with rewarded ads. 3 ads = 1 credit. 1 credit = one analysis (one method on one pair, open for 30 min) or one scanner run. Premium and trial users are not affected.
+- Free mode: the Analysis page opens for everyone who is logged in; each method shows a lock card until a credit is used. The scanner runs only on "Scan now" (1 credit); auto re-scan, the robot and background alerts stay Premium. Paper Trade stays Premium.
+- New "Free credits" window (progress 0/3, balance, Watch ad button, daily limit, pause between ads) and a status bar at the top of Analysis. Opens by itself when a credit is needed and there is none.
+- Server: new `worker/src/server/credits.js` (balance saved per account, one-time ad codes, minimum watch time, daily cap, pause, max balance). `/gemini` also accepts a person with an open credit analysis. Admin can gift credits (`/admin/credits/grant`). New test: `node tests/credits.test.js`.
+- **You must set your ad ids and (phone) make a new build.** See `CREDITS.md`.
+
 ## Gold / silver price fix: the website now shows SPOT, like TradingView
 
 - **Cause.** When the Deriv live feed was not delivering gold, the backup source served the COMEX **futures** contract (GC=F / SI=F), not spot. Futures trade $15 to $35 above spot and Yahoo shows them about 10 minutes late, so the site showed e.g. 3679.8 while TradingView (OANDA spot) showed 3652.3. The quote path hid that price (the "—" in the header) but the **chart path did not**: `yahooCandles()` returned raw futures candles whenever the spot gap was not yet measured.
