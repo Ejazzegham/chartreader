@@ -1,5 +1,6 @@
 {
-  "name": "chart-reader-api",
+  "name": "poireader-api",
+  "workers_dev": true,
   "main": "src/index.js",
   "compatibility_date": "2025-09-01",
   "compatibility_flags": ["nodejs_compat", "nodejs_compat_populate_process_env"],
@@ -9,7 +10,8 @@
   },
   "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
-  "routes": [{ "pattern": "api.poireader.com", "custom_domain": true }],
+  // Add this back after poireader.com is added to your Cloudflare account, then run `npx wrangler deploy`:
+  // "routes": [{ "pattern": "api.poireader.com", "custom_domain": true }],
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {
     "FIREBASE_PROJECT_ID": "poireader",

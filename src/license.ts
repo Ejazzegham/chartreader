@@ -4,7 +4,7 @@ import * as Crypto from 'expo-crypto';
 
 // The address of your Cloudflare Worker (the folder `worker/`). After `npx wrangler deploy` it prints this address; paste it here, e.g.
 // https://chart-reader-api.YOUR-NAME.workers.dev  (see worker/README.md). Until it is replaced, the app says the server is not set up.
-export const SERVER = process.env.EXPO_PUBLIC_API_URL || 'https://api.poireader.com';
+export const SERVER = process.env.EXPO_PUBLIC_API_URL || 'https://poireader-api.chartreader.workers.dev';
 export const PAY = { TRON: 'TKvEQSzioWQGZBHdrzSLGWUnmQhJsEHUhA', BSC: '0xd7065772295fb0d563c1c6b00e4464bcd4b03f81' };
 export const PLANS = { weekly: 8, monthly: 20 };
 // The address people can write to. Emails sent here reach the admin panel (see EMAIL_TO_APP.md in the server folder).
