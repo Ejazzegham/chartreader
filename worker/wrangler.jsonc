@@ -9,9 +9,10 @@
   },
   "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
+  "routes": [{ "pattern": "api.poireader.com", "custom_domain": true }],
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {
-    "FIREBASE_PROJECT_ID": "chart-reader-45c13",
+    "FIREBASE_PROJECT_ID": "poireader",
     "TRUST_PROXY": "1",
     "CHAT_MAX_VIDEO_MB": "12",
     "CHAT_MAX_IMAGE_MB": "6"

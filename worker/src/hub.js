@@ -61,11 +61,24 @@ export class Hub extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === '/__import') return this.importData(request); // before boot(): the server must not be running yet
+    if (url.pathname === '/__export') return this.exportData(request); // one-time copy OUT of this server (see scripts/export-data.js)
     await this.boot();
     if (url.pathname === '/__wake') { await this.arm(); return new Response('ok'); }
     const res = await httpShim.__handle(request, request.headers.get('cf-connecting-ip') || '');
     this.flushAll(); await this.arm();
     return res;
+  }
+
+  // Lets you copy ALL data of this server (db.json, sync backups, alerts, community, chat photos/videos) to another Worker.
+  // Protected by the IMPORT_SECRET secret. GET /__export lists the files; GET /__export?key=<file> downloads one.
+  async exportData(request) {
+    const secret = this.env.IMPORT_SECRET || '';
+    if (!secret || request.headers.get('x-import-secret') !== secret) return new Response('Not found', { status: 404 });
+    await this.boot(); this.flushAll(); // make sure everything the running server holds in memory is saved first
+    const key = new URL(request.url).searchParams.get('key');
+    if (!key) return Response.json({ keys: fsShim.__list().filter((k) => !k.endsWith('.tmp') && !k.endsWith('.part')).sort() });
+    if (!fsShim.existsSync(key)) return new Response('Not found', { status: 404 });
+    return new Response(fsShim.readFileSync(key), { headers: { 'content-type': 'application/octet-stream' } });
   }
 
   // One-time copy of your old server's files (db.json, *.sync/*, *.alerts.json, ...) into this Durable Object. Protected by the IMPORT_SECRET secret.

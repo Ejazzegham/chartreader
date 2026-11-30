@@ -1,14 +1,14 @@
 {
   "expo": {
     "name": "PoiReader",
-    "slug": "chart-reader",
+    "slug": "poireader",
     "version": "2.15.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#080B12",
     "icon": "./assets/icon.png",
     "android": {
-      "package": "com.chartreader.app",
+      "package": "com.poireader.app",
       "permissions": [
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.READ_MEDIA_IMAGES",
@@ -21,7 +21,7 @@
       "googleServicesFile": "./google-services.json"
     },
     "ios": {
-      "bundleIdentifier": "com.chartreader.app"
+      "bundleIdentifier": "com.poireader.app"
     },
     "plugins": [
       "@react-native-google-signin/google-signin",
@@ -71,16 +71,7 @@
       "themeColor": "#080B12",
       "lang": "en"
     },
-    "extra": {
-      "eas": {
-        "projectId": "5d430318-ff8b-49ff-ab33-9e72a9d188c8"
-      }
-    },
-    "owner": "faahtech",
-    "runtimeVersion": "2.10.0",
-    "updates": {
-      "url": "https://u.expo.dev/5d430318-ff8b-49ff-ab33-9e72a9d188c8"
-    },
-    "scheme": "chartreader"
+    "runtimeVersion": "3.0.0",
+    "scheme": "poireader"
   }
 }

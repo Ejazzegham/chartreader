@@ -5,10 +5,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 // Firebase console > Project settings > General > Your apps > (add a Web app) > copy these values.
 // These are public identifiers, not secrets. Also enable Authentication > Sign-in method > Email/Password.
 export const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyDRDshttLnPV6pR3eB1hMejbJW2eg2Qwjc",
-  authDomain: "chart-reader-45c13.firebaseapp.com",
-  projectId: "chart-reader-45c13",
-  appId: "1:745148948540:web:9b8dde9a83f93277dd6339",
+  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || "AIzaSyCEro2670ChREnBWXzD1bVA0PI9gY7lBJw",
+  authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || "poireader.firebaseapp.com",
+  projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || "poireader",
+  // MUST be the Web app ID of the NEW project (Firebase console > Project settings > Your apps > Web app). The old one belonged to chart-reader-45c13.
+  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || "1:962420803013:web:59784c8034060812f377ac",
 };
 
 const app = getApps().length ? getApp() : initializeApp(FIREBASE_CONFIG);

@@ -1,33 +1,41 @@
 {
   "project_info": {
-    "project_number": "745148948540",
-    "project_id": "chart-reader-45c13",
-    "storage_bucket": "chart-reader-45c13.firebasestorage.app"
+    "project_number": "962420803013",
+    "project_id": "poireader",
+    "storage_bucket": "poireader.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:745148948540:android:9f17c186233957b6dd6339",
+        "mobilesdk_app_id": "1:962420803013:android:b807c535847e6ec8f377ac",
         "android_client_info": {
-          "package_name": "com.chartreader.app"
+          "package_name": "com.poireader.app"
         }
       },
       "oauth_client": [
         {
-          "client_id": "745148948540-k9cs0495i50v4o774c0k4k6mbbcenqkj.apps.googleusercontent.com",
+          "client_id": "962420803013-2kqrvvolf1g8fkec7a6npdv0otvo69j5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.poireader.app",
+            "certificate_hash": "a789e505c817a122ea906ea6eaa3d48b3a30ab18"
+          }
+        },
+        {
+          "client_id": "962420803013-tsfsttuqne322dk9q9s64nn2g2p32jog.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyBpL2WIjoe4HCtB50C0T4KgcC6SokR4Xwo"
+          "current_key": "AIzaSyCWh6jHuOaSPNeXLvfK1QHAXOOsOcsQ0h4"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "745148948540-k9cs0495i50v4o774c0k4k6mbbcenqkj.apps.googleusercontent.com",
+              "client_id": "962420803013-tsfsttuqne322dk9q9s64nn2g2p32jog.apps.googleusercontent.com",
               "client_type": 3
             }
           ]

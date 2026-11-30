@@ -2,7 +2,7 @@
 // Nothing here is needed for the app to work: if it is not set up, the app falls back to Firebase's own emails.
 //   FIREBASE_SERVICE_ACCOUNT  = the JSON of a service account key (Firebase console > Project settings > Service accounts > Generate new private key), or
 //   FIREBASE_SERVICE_ACCOUNT_FILE = path to that file
-//   AUTH_PAGE_URL = https://chart-reader-45c13.web.app      (the email page, no trailing slash)
+//   AUTH_PAGE_URL = https://auth.poireader.com      (the email page, no trailing slash)
 const crypto = require('crypto'), fs = require('fs');
 const mail = require('./mail');
 

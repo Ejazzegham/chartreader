@@ -4,13 +4,13 @@ import * as Crypto from 'expo-crypto';
 
 // The address of your Cloudflare Worker (the folder `worker/`). After `npx wrangler deploy` it prints this address; paste it here, e.g.
 // https://chart-reader-api.YOUR-NAME.workers.dev  (see worker/README.md). Until it is replaced, the app says the server is not set up.
-export const SERVER = 'https://chart-reader-api.chartreader.workers.dev';
+export const SERVER = process.env.EXPO_PUBLIC_API_URL || 'https://api.poireader.com';
 export const PAY = { TRON: 'TKvEQSzioWQGZBHdrzSLGWUnmQhJsEHUhA', BSC: '0xd7065772295fb0d563c1c6b00e4464bcd4b03f81' };
 export const PLANS = { weekly: 8, monthly: 20 };
 // The address people can write to. Emails sent here reach the admin panel (see EMAIL_TO_APP.md in the server folder).
 export const SUPPORT_EMAIL = 'bahutechnology@gmail.com';
 // The link friends get from "Invite friends" (Settings). Change it to your store page / website.
-export const APP_DOWNLOAD_URL = 'https://play.google.com/store/apps/details?id=com.chartreader.app';
+export const APP_DOWNLOAD_URL = 'https://play.google.com/store/apps/details?id=com.poireader.app';
 
 export type Lic = { token: string; admin: boolean; adminEmail?: boolean; status: 'trial' | 'paid' | 'expired' | 'admin'; entitled: boolean; trialEnd: number; paidUntil: number; now?: number; provisional?: boolean };
 export const TRIAL_MS = 3 * 864e5; // same length as the server's TRIAL (worker/src/server/server.js)
@@ -139,14 +139,16 @@ async function post(path: string, body: any, token = '', ms = 25000) {
 }
 // Account emails (reset password, confirm email, change email) in our own design. They are sent by a Netlify Function,
 // NOT by the license server, so they work even when your server is switched off.
-export const AUTH_MAIL_URL = 'https://genuine-pika-2ac700.netlify.app/.netlify/functions/auth-mail';
+export const AUTH_MAIL_URL = process.env.EXPO_PUBLIC_AUTH_MAIL_URL || 'https://www.poireader.com/mailer';
 // false = never use Firebase's own plain email. If Netlify cannot send, the person sees an error and can try again.
 // Website: if our own email design cannot be sent (function not reachable from the browser, server mail not set up), Firebase sends its built-in email instead,
 // so "Reset password" and "Confirm email" always work. The phone keeps showing an error (it never needed the fallback).
-export const AUTH_MAIL_FIREBASE_FALLBACK = IS_WEB_APP;
+export const AUTH_MAIL_FIREBASE_FALLBACK = true; // no extra email service: Firebase sends the reset / verify / change-email emails (text set in Firebase console > Authentication > Templates)
+// Set EXPO_PUBLIC_BRANDED_MAIL=1 only if you later add Resend/Brevo (see .env). Off = go straight to Firebase's own email, no waiting.
+const BRANDED_MAIL = process.env.EXPO_PUBLIC_BRANDED_MAIL === '1';
 // 'fallback' = Netlify is not set up / not reachable; the caller decides what to do (see AUTH_MAIL_FIREBASE_FALLBACK).
 export const authMail = async (kind: 'reset' | 'verify' | 'change-email', body: any): Promise<'sent' | 'limited' | 'fallback'> => {
-  if (AUTH_MAIL_URL.includes('YOUR-SITE')) return 'fallback';
+  if (!BRANDED_MAIL || AUTH_MAIL_URL.includes('YOUR-SITE')) return 'fallback';
   // The website calls /mailer on its own address (Vercel / Netlify pass it on to the Netlify function), because a browser may not call
   // another site's function unless that function allows it. The phone calls the function directly.
   const url = IS_WEB_APP ? '/mailer' : AUTH_MAIL_URL;

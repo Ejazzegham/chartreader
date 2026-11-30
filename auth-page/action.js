@@ -5,12 +5,12 @@ import { initializeAuth, inMemoryPersistence, verifyPasswordResetCode, confirmPa
 
 // Same public identifiers as src/firebase.ts in the app (they are not secrets).
 const FIREBASE_CONFIG = {
-  apiKey: 'AIzaSyDRDshttLnPV6pR3eB1hMejbJW2eg2Qwjc',
-  authDomain: 'chart-reader-45c13.firebaseapp.com',
-  projectId: 'chart-reader-45c13',
-  appId: '1:745148948540:web:9b8dde9a83f93277dd6339',
+  apiKey: "AIzaSyCEro2670ChREnBWXzD1bVA0PI9gY7lBJw",
+  authDomain: "poireader.firebaseapp.com",
+  projectId: "poireader",
+  appId: "1:962420803013:web:59784c8034060812f377ac",
 };
-const APP_LINK = 'chartreader://'; // app.json "scheme"
+const APP_LINK = 'poireader://'; // app.json "scheme"
 
 // No popup / redirect sign-in is used here, so no iframe or Google script is needed: only the email-link calls.
 const auth = initializeAuth(initializeApp(FIREBASE_CONFIG), { persistence: inMemoryPersistence });

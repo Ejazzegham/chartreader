@@ -5,7 +5,8 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
 import { FIREBASE_CONFIG } from './firebase';
 
-export const GOOGLE_WEB_CLIENT_ID = '745148948540-k9cs0495i50v4o774c0k4k6mbbcenqkj.apps.googleusercontent.com';
+// Web client ID of the NEW Firebase project (Authentication > Sign-in method > Google > Web SDK configuration).
+export const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '962420803013-tsfsttuqne322dk9q9s64nn2g2p32jog.apps.googleusercontent.com';
 export type GoogleToken = { token: string } | { cancelled: true } | { err: string };
 
 export async function googleIdToken(): Promise<GoogleToken> {

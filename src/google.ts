@@ -5,7 +5,8 @@
 // receives this update: the button just says the app needs the new version.
 
 // The Web client ID of this Firebase project (Firebase console > Authentication > Sign-in method > Google > Web SDK configuration; also in google-services.json as client_type 3).
-export const GOOGLE_WEB_CLIENT_ID = '745148948540-k9cs0495i50v4o774c0k4k6mbbcenqkj.apps.googleusercontent.com';
+// Web client ID of the NEW Firebase project (Authentication > Sign-in method > Google > Web SDK configuration).
+export const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '962420803013-tsfsttuqne322dk9q9s64nn2g2p32jog.apps.googleusercontent.com';
 
 type GS = typeof import('@react-native-google-signin/google-signin');
 let mod: GS | undefined;

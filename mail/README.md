@@ -15,9 +15,9 @@ The app asks THIS server to send the email. If the server is not set up (or cann
 ## Start the server with these settings
 PowerShell:
 
-    $env:FIREBASE_PROJECT_ID="chart-reader-45c13"
+    $env:FIREBASE_PROJECT_ID="poireader"
     $env:FIREBASE_SERVICE_ACCOUNT_FILE="C:\path\to\service-account.json"
-    $env:AUTH_PAGE_URL="https://chart-reader-45c13.web.app"
+    $env:AUTH_PAGE_URL="https://auth.poireader.com"
     $env:MAIL_FROM="PoiReader <no-reply@your-domain.com>"
     $env:BREVO_API_KEY="xkeysib-..."        # or  $env:RESEND_API_KEY="re_..."
     node server.js

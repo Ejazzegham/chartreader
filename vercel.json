@@ -1,14 +1,11 @@
 {
   "buildCommand": "npx expo export --platform web",
   "outputDirectory": "dist",
+  "functions": {
+    "api/auth-mail.js": { "includeFiles": "mail/**" }
+  },
   "rewrites": [
-    {
-      "source": "/mailer",
-      "destination": "https://genuine-pika-2ac700.netlify.app/.netlify/functions/auth-mail"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
+    { "source": "/mailer", "destination": "/api/auth-mail" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }
