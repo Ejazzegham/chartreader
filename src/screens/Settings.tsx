@@ -139,7 +139,7 @@ const FEATURES = [
 
 const MARKETS = [{ k: 'forex', label: 'Forex & metals' }, { k: 'crypto', label: 'Crypto' }, { k: 'deriv', label: 'Synthetic indices' }, { k: 'indices', label: 'Stock indices' }];
 const joined = () => { try { const d = new Date(auth.currentUser?.metadata?.creationTime || ''); return isNaN(+d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); } catch { return ''; } };
-const shortId = (uid?: string) => { if (!uid) return ''; let h = 0; for (const ch of uid) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 'CR-' + String(h % 1000000).padStart(6, '0'); };
+const shortId = (uid?: string) => { if (!uid) return ''; let h = 0; for (const ch of uid) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 'PR-' + String(h % 1000000).padStart(6, '0'); };
 
 export default function Settings() {
   const { th, t, rtl, settings, setSettings, lic, licErr, refreshLic, account, setPin, logout, avatar, setAvatar, changePassword, googleOnly, emailVerified, sendVerify, lockNow, pushState, startPush, setHelpOpen, supportUnread, desk, setDesk } = useApp();
@@ -364,7 +364,7 @@ export default function Settings() {
           <View>
             <SetRow icon="notifications-outline" title="Alarm when the app is closed"
               sub={pushState.state === 'on' ? 'On. Price alerts and strong scanner setups ring this device even when the app is closed.'
-                : pushState.state === 'denied' ? 'Notifications are blocked. Allow notifications for Chart Reader in the device settings, then tap Enable.'
+                : pushState.state === 'denied' ? 'Notifications are blocked. Allow notifications for PoiReader in the device settings, then tap Enable.'
                 : pushState.state === 'unsupported' ? (inExpoGo() ? 'Background alerts do not work inside Expo Go. Use the installed APK or a development build. Alerts still show while the app is open.' : 'This build does not include notifications yet. Install the latest build.')
                 : pushState.state === 'error' ? 'Could not turn on: ' + (pushState.msg || 'unknown error')
                 : 'Not enabled yet.'}
@@ -409,7 +409,7 @@ export default function Settings() {
               <Flat label={supportUnread > 0 ? `Open (${supportUnread})` : 'Open'} onPress={() => setHelpOpen(true)} />
             </Tile>
             <Tile icon="people-outline" label="Invite friends" row>
-              <Flat label="Share link" onPress={() => { shareText(`I use Chart Reader to read charts and plan trades. Get the app here: ${APP_DOWNLOAD_URL}`); }} />
+              <Flat label="Share link" onPress={() => { shareText(`I use PoiReader to read charts and plan trades. Get the app here: ${APP_DOWNLOAD_URL}`); }} />
             </Tile>
             <Tile icon="log-out-outline" label="Sign out of this device" row>
               <Flat label={t('logout')} color={th.sell} onPress={logout} />

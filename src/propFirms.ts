@@ -29,7 +29,7 @@ export const DETAILS: Record<string, FirmDetail> = {
 export const FEATURED_NAMES = ['FTMO', 'The5ers', 'FXIFY', 'FundedNext', 'FundingPips', 'Alpha Capital Group'];
 export const featuredFirms = () => FEATURED_NAMES.map((n) => PROP_FIRMS.find((f) => f.name === n)).filter(Boolean) as PropFirm[];
 export const COMPARE_ROWS: { key: keyof FirmDetail | 'rank' | 'site'; label: string }[] = [
-  { key: 'rank', label: 'Chart Reader rank' }, { key: 'site', label: 'Website' }, { key: 'challenge', label: 'Challenge types' }, { key: 'split', label: 'Profit split' },
+  { key: 'rank', label: 'PoiReader rank' }, { key: 'site', label: 'Website' }, { key: 'challenge', label: 'Challenge types' }, { key: 'split', label: 'Profit split' },
   { key: 'maxFunding', label: 'Max funding' }, { key: 'drawdown', label: 'Drawdown rules' }, { key: 'platforms', label: 'Platforms' }, { key: 'payouts', label: 'Payouts' }, { key: 'fee', label: 'Challenge fee' },
 ];
 export const MAX_COMPARE = 4;
@@ -69,7 +69,7 @@ export const GUIDES: Guide[] = [
     { h: 'Unclear company details', p: 'No clear company name, address or team, or support that will not answer plain questions.' },
     { h: 'Payout complaints', p: 'Many recent, specific complaints about delayed or denied payouts from independent sources.' },
   ] },
-  { id: 'top10', tag: 'Shortlist', title: 'Chart Reader Top 10', sub: 'The ten highest-ranked firms in our list.', icon: 'trophy-outline', top: 10, sections: [
+  { id: 'top10', tag: 'Shortlist', title: 'PoiReader Top 10', sub: 'The ten highest-ranked firms in our list.', icon: 'trophy-outline', top: 10, sections: [
     { h: 'How to use this list', p: 'These are the first ten firms in our ranked order. Open each official website, read the current rules and fees, then use the Compare tab to line up your shortlist.' },
   ] },
 ];

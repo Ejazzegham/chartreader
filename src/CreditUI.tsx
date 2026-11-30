@@ -79,7 +79,7 @@ export function EarnSheet() {
               {!c.adsReady && c.available && (
                 <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', padding: 10, borderRadius: 6, borderWidth: 1, borderColor: th.accent + '66', backgroundColor: th.accent + '14' }}>
                   <Icon name="phone-portrait" size={18} color={th.accent} />
-                  <Text style={{ color: th.text, fontSize: 12.5, lineHeight: 18, flex: 1 }}>Watching ads on the website is coming soon. For now, earn credits in the Chart Reader mobile app. Log in there with the same account, and your credits appear here too.</Text>
+                  <Text style={{ color: th.text, fontSize: 12.5, lineHeight: 18, flex: 1 }}>Watching ads on the website is coming soon. For now, earn credits in the PoiReader mobile app. Log in there with the same account, and your credits appear here too.</Text>
                 </View>
               )}
               {c.balance > 0 && !!msg?.good && <Btn ghost icon="analytics" label="Back to analysis" onPress={close} />}

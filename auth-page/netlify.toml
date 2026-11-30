@@ -1,4 +1,4 @@
-# Chart Reader - account email pages (reset password, verify email ...). Static site: no build step.
+# PoiReader - account email pages (reset password, verify email ...). Static site: no build step.
 [build]
   publish = "."
 

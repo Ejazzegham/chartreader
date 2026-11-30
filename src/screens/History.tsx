@@ -72,7 +72,7 @@ export default function History() {
     );
   };
   return (
-    <Screen fx="history" icon="time" tag="Chart Reader" title={en ? 'History' : t('tabHistory')}
+    <Screen fx="history" icon="time" tag="PoiReader" title={en ? 'History' : t('tabHistory')}
       subtitle={en ? `Everything you have done, in one place. Trades shows every closed trade with totals, filters, daily results and CSV export. Analyses shows each chart analysis you ran, with its bias, entry, stop loss and targets · ${journal.length} closed ${journal.length === 1 ? 'trade' : 'trades'} · ${history.length} saved ${history.length === 1 ? 'analysis' : 'analyses'}.` : `${journal.length} ${t('closedTradesWord')} · ${history.length}`}
       features={en ? [{ icon: 'receipt-outline', title: 'Trade history', sub: 'Closed trades, filters and CSV export' }, { icon: 'analytics-outline', title: 'Analysis history', sub: 'Every saved setup with its levels' }, { icon: 'git-compare-outline', title: 'Review and compare', sub: 'See how past setups played out' }] : undefined}>
       <View style={{ gap: 12 }}>

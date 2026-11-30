@@ -1,4 +1,4 @@
-# Chart Reader - email pages (reset password, verify email, change / restore email)
+# PoiReader - email pages (reset password, verify email, change / restore email)
 
 One static page that opens from the emails. No build step, no server.
 

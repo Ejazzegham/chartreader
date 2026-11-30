@@ -25,7 +25,7 @@ export default function PinScreen({ mode, onDone, onSkip }: { mode: 'setup' | 'u
   const scan = async () => {
     if (bioBusy) return;
     setBioBusy(true); setErr('');
-    const ok = await bioAuth('Unlock Chart Reader');
+    const ok = await bioAuth('Unlock PoiReader');
     setBioBusy(false);
     if (ok) { bioUnlock(); onDone(); } else setErr(hasPin ? 'Fingerprint not recognised. Try again or use your PIN.' : 'Fingerprint not recognised. Try again.');
   };

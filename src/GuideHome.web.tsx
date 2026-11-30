@@ -11,7 +11,7 @@ import { usePal, Footer, useGo } from './DesktopHome.web';
 import { Notices } from './Desktop.web';
 import { SUPPORT_EMAIL } from './license';
 
-// The website's "How to Use Chart Reader" page, designed like the mockup: hero, intro strip, then three groups of step cards
+// The website's "How to Use PoiReader" page, designed like the mockup: hero, intro strip, then three groups of step cards
 // (Getting Started, Market Analysis Tools, Trading & Execution) and a Support & Help panel. Every card opens the page it explains.
 type Props = { active: boolean };
 
@@ -200,7 +200,7 @@ export default function GuideHome({ active }: Props) {
   const cols3 = w >= 900 ? 3 : w >= 600 ? 2 : 1, cols4 = w >= 1180 ? 4 : w >= 600 ? 2 : 1;
   const basis = (cols: number) => `${100 / cols - 1.6}%`;
   const open = (s: Step) => go(s.tab, s.extra);
-  const mail = () => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Chart Reader support')}`).catch(() => setHelpOpen(true));
+  const mail = () => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('PoiReader support')}`).catch(() => setHelpOpen(true));
 
   const hero = [
     { icon: 'locate', t: 'Easy to Follow', s: 'Step-by-step guide' },
@@ -211,14 +211,14 @@ export default function GuideHome({ active }: Props) {
   const help: { icon: string; title: string; body: string; onPress: () => void }[] = [
     { icon: 'mail-outline', title: 'Contact Us', body: 'Send us an email and we will reply as soon as we can.', onPress: mail },
     { icon: 'chatbubbles-outline', title: 'Help Chat', body: 'Write to us in the app. Replies arrive here and as a notification.', onPress: () => setHelpOpen(true) },
-    { icon: 'information-circle-outline', title: 'About & Disclaimer', body: 'What Chart Reader is, who makes it and what it cannot promise.', onPress: () => go(15) },
+    { icon: 'information-circle-outline', title: 'About & Disclaimer', body: 'What PoiReader is, who makes it and what it cannot promise.', onPress: () => go(15) },
   ];
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: P.alt, display: active ? 'flex' : 'none' } as any} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       {/* hero: same banner as every other page */}
       <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: pad, paddingTop: 24 }}>
-        <HeroBanner fx="guide" icon="book-outline" tag="Guide & Tutorials" title="How to Use Chart Reader" subtitle="Follow this step-by-step guide to learn how to use the platform, find the right tools, and make the most of your trading experience."
+        <HeroBanner fx="guide" icon="book-outline" tag="Guide & Tutorials" title="How to Use PoiReader" subtitle="Follow this step-by-step guide to learn how to use the platform, find the right tools, and make the most of your trading experience."
           features={hero.map((h) => ({ icon: h.icon, title: h.t, sub: h.s }))} />
       </View>
 
@@ -265,7 +265,7 @@ export default function GuideHome({ active }: Props) {
           </View>
         </View>
 
-        <Fineprint>Chart Reader is an educational tool. It is not financial advice and it cannot promise profit. Trading is risky. Test on a demo account first and never risk money you cannot afford to lose.</Fineprint>
+        <Fineprint>PoiReader is an educational tool. It is not financial advice and it cannot promise profit. Trading is risky. Test on a demo account first and never risk money you cannot afford to lose.</Fineprint>
       </View>
       <Footer w={w} go={go} />
     </ScrollView>

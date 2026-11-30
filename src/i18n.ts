@@ -205,7 +205,7 @@ const MARKETS_EN: Record<string, string> = {
   noConn: "Cannot reach the live feed. Check your internet or VPN. The app keeps retrying.",
   equity: "Equity curve", maxDd: "Max drawdown",
   catIndices: "Indices", quick2: "Analysis View", fullScreen: "Full screen", openBrowser: "Open in browser", chartFail: "The chart could not be loaded.",
-  noTv: "This market is not on TradingView. Use the Deriv chart, or open CR (Chart Reader) Analysis on the Analysis page.",
+  noTv: "This market is not on TradingView. Use the Deriv chart, or open PR (PoiReader) Analysis on the Analysis page.",
   derivHint: "Deriv's own TradingView chart. Pick the market inside the chart with its search box; the name, price and star above follow it.",
   tvHint: "Tap the pair name at the top to change pair. The chart, price and star follow it.", chartShows: "Chart shows",
   derivDown: "Deriv indices need Deriv's live feed, which this network is not reaching yet. Tap Connection check, try Wi-Fi or mobile data, or open the chart in the TradingView / Deriv tabs.",

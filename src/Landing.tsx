@@ -9,7 +9,7 @@ import HeroFx from './HeroFx';
 
 const POINTS: { title: string; text: string }[] = [
   { title: 'TRADE or WAIT, clearly', text: 'One answer per chart. A trade is shown only when the methods and the higher timeframe agree; otherwise you see why to wait.' },
-  { title: 'ICT, SMC and CR Analysis', text: 'Liquidity sweeps, order blocks, fair value gaps and structure, with a double-checked entry, stop loss and three take profits.' },
+  { title: 'ICT, SMC and PR Analysis', text: 'Liquidity sweeps, order blocks, fair value gaps and structure, with a double-checked entry, stop loss and three take profits.' },
   { title: 'Scanner and alerts', text: 'Scans forex, gold, crypto and synthetic indices and notifies you of every A / A+ setup, even when the app is closed.' },
   { title: 'Risk, journal and discipline', text: 'Lot size from your stop, a daily loss limit, journal insights and an equity curve.' },
 ];
@@ -26,7 +26,7 @@ export default function Landing({ stacked = false }: { stacked?: boolean }) {
         {!stacked && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <LogoMark size={44} radius={6} />
           <View>
-            <Text style={{ color: tx, fontSize: 20, fontWeight: '700', letterSpacing: -0.2 }}>Chart Reader</Text>
+            <Text style={{ color: tx, fontSize: 20, fontWeight: '700', letterSpacing: -0.2 }}>PoiReader</Text>
             <Text style={{ color: HERO_BRASS, fontSize: 10, fontWeight: '700', letterSpacing: 2.2 }}>ANALYZE · LEARN · TRADE</Text>
           </View>
         </View>}

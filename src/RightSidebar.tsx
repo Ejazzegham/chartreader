@@ -72,7 +72,7 @@ export default function RightSidebar() {
           <View pointerEvents="none" style={{ position: 'absolute', right: -40, top: -50, width: 150, height: 150, borderRadius: 75, backgroundColor: th.onAccent + '14' }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
             <LogoMark size={22} radius={6} />
-            <Text style={{ flex: 1, color: th.onAccent, fontWeight: '900', fontSize: 14, letterSpacing: 0.2 }}>Chart Reader</Text>
+            <Text style={{ flex: 1, color: th.onAccent, fontWeight: '900', fontSize: 14, letterSpacing: 0.2 }}>PoiReader</Text>
             <Pressable onPress={() => setMenu(false)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close menu" style={{ width: 30, height: 30, borderRadius: 6, backgroundColor: th.onAccent + '26', alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="close" size={18} color={th.onAccent} />
             </Pressable>

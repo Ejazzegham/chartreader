@@ -94,7 +94,7 @@ export const AppHeader = () => {
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, direction: 'ltr' }}>
       {!desk && <MenuButton />}
       {desk ? <View style={{ flex: 1 }} /> : <View style={{ flex: 1 }}>
-        <Text accessibilityRole="header" style={{ color: th.accent, fontSize: 21, fontWeight: '900', letterSpacing: -0.4 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Chart Reader</Text>
+        <Text accessibilityRole="header" style={{ color: th.accent, fontSize: 21, fontWeight: '900', letterSpacing: -0.4 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>PoiReader</Text>
         <Text style={{ color: th.dim, fontSize: 9.5, fontWeight: '700', letterSpacing: 1.2 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>ANALYZE • LEARN • TRADE</Text>
       </View>}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 28, paddingHorizontal: 9, borderRadius: 6, borderWidth: 1, borderColor: th.gold + '88', backgroundColor: th.gold + '1F' }}>
@@ -137,7 +137,7 @@ export const HeroBanner = ({ title, subtitle, icon, features, right, tag, fx }: 
           <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ width: 26, height: 2, backgroundColor: HERO_BRASS }} />
-              <Text style={{ color: HERO_BRASS, fontSize: 11, fontWeight: '700', letterSpacing: 1.8 }} numberOfLines={1}>{(tag || 'Chart Reader').toUpperCase()}</Text>
+              <Text style={{ color: HERO_BRASS, fontSize: 11, fontWeight: '700', letterSpacing: 1.8 }} numberOfLines={1}>{(tag || 'PoiReader').toUpperCase()}</Text>
             </View>
             <Text accessibilityRole="header" style={{ color: '#FFFFFF', fontSize: wide ? 32 : 24, fontWeight: '700', letterSpacing: -0.5 }} numberOfLines={1}>{title}</Text>
             {!!subtitle && <Text style={{ color: '#B4C0D8', fontSize: 14.5, lineHeight: 22, maxWidth: 780 }} numberOfLines={2}>{subtitle}</Text>}

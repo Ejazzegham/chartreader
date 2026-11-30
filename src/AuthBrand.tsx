@@ -11,7 +11,7 @@ const COPY = {
     text: 'Smart-money analysis for forex, gold, crypto and synthetic indices. A clear TRADE with entry, stop loss and three take profits, or a clear WAIT.',
     points: [
       ['analytics-outline', 'TRADE or WAIT, clearly', 'One answer per chart, only when the methods agree.'],
-      ['layers-outline', 'ICT, SMC and CR analysis', 'Liquidity, order blocks and structure in one place.'],
+      ['layers-outline', 'ICT, SMC and PR analysis', 'Liquidity, order blocks and structure in one place.'],
       ['notifications-outline', 'Scanner and alerts', 'A / A+ setups, even when the app is closed.'],
     ],
   },
@@ -35,7 +35,7 @@ export default function AuthBrand({ mode }: { mode: 'login' | 'signup' }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <LogoMark size={48} radius={6} />
           <View>
-            <Text style={{ color: tx, fontSize: 21, fontWeight: '700', letterSpacing: -0.2 }}>Chart Reader</Text>
+            <Text style={{ color: tx, fontSize: 21, fontWeight: '700', letterSpacing: -0.2 }}>PoiReader</Text>
             <Text style={{ color: HERO_BRASS, fontSize: 10, fontWeight: '700', letterSpacing: 2.2 }}>ANALYZE · LEARN · TRADE</Text>
           </View>
         </View>

@@ -1,4 +1,4 @@
-# Chart Reader
+# PoiReader
 
 Live charts for forex, metals, crypto and Deriv indices. Open a pair and tap **Analysis of this chart**: Gemini reads the pair's live candles and gives entry, stop loss, 3 take profits, support/resistance and cautions.
 

@@ -1,13 +1,13 @@
 // Branded emails (server/emails/*.html) sent through an email service over HTTPS. Zero dependencies.
-// Set ONE of:  RESEND_API_KEY (resend.com)  or  BREVO_API_KEY (brevo.com)    and   MAIL_FROM="Chart Reader <no-reply@your-domain.com>"
+// Set ONE of:  RESEND_API_KEY (resend.com)  or  BREVO_API_KEY (brevo.com)    and   MAIL_FROM="PoiReader <no-reply@your-domain.com>"
 // Templates use the same {{ .Placeholder }} style as the FitLife Pro ones: .ConfirmationURL .Email .NewEmail .Token .SiteURL
 const fs = require('fs'), path = require('path');
 const DIR = path.join(__dirname, 'emails');
 
 const SUBJECT = {
-  'confirm-signup': 'Confirm your Chart Reader account',
-  'reset-password': 'Reset your Chart Reader password',
-  'change-email': 'Confirm your new Chart Reader email address',
+  'confirm-signup': 'Confirm your PoiReader account',
+  'reset-password': 'Reset your PoiReader password',
+  'change-email': 'Confirm your new PoiReader email address',
 };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -20,7 +20,7 @@ function render(name, vars = {}) {
 }
 
 const from = () => String(process.env.MAIL_FROM || '').trim();
-const parseFrom = (f) => { const m = f.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/); return m ? { name: m[1].trim() || 'Chart Reader', email: m[2].trim() } : { name: 'Chart Reader', email: f }; };
+const parseFrom = (f) => { const m = f.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/); return m ? { name: m[1].trim() || 'PoiReader', email: m[2].trim() } : { name: 'PoiReader', email: f }; };
 const provider = () => (!from() ? '' : process.env.RESEND_API_KEY ? 'resend' : process.env.BREVO_API_KEY ? 'brevo' : '');
 const configured = () => !!provider();
 

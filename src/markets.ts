@@ -565,7 +565,7 @@ export async function runDiagnostics(): Promise<Diag[]> {
     } catch (e: any) { return { name, ok: false, detail: e?.name === 'AbortError' ? 'No answer in 10s' : (e?.message ?? 'Network error') }; }
   };
   return Promise.all([
-    ...(IS_WEB ? [same('Chart Reader server', getServer() + '/health', 'check SERVER in src/license.ts and that the Worker is deployed'), same('Email service', '/mailer', 'check the /mailer rewrite in vercel.json')] : []),
+    ...(IS_WEB ? [same('PoiReader server', getServer() + '/health', 'check SERVER in src/license.ts and that the Worker is deployed'), same('Email service', '/mailer', 'check the /mailer rewrite in vercel.json')] : []),
     wsTest(EPS[0], 'Deriv live feed (new API)'),
     wsTest(EPS[1], 'Deriv live feed (legacy)'),
     wsTest(EPS[2], 'Deriv live feed (binary.com)'),

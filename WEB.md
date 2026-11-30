@@ -1,4 +1,4 @@
-# Chart Reader as a website
+# PoiReader as a website
 
 The same app now also runs in a browser (Chrome, Safari, Edge, Firefox). The phone app is unchanged.
 

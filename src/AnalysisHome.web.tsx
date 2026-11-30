@@ -116,13 +116,13 @@ const ROWS: { title: string; sub: string; icon: string; keys: string[] }[] = [
   { title: 'Precision & Execution', sub: 'Find liquidity, time the entry and plan the trade', icon: 'locate', keys: ['liquidity', 'entry', 'momentum', 'planner'] },
   { title: 'VSA Strategies', sub: 'Volume spread analysis signals on live candles, also in the Scanner', icon: 'bar-chart', keys: ['vsazone', 'vsam1'] },
 ];
-const TAG: Record<string, string> = { all: 'All-in-one', cr: 'Chart Reader', ict: 'Smart Money', smc: 'Structure', topdown: 'Multi-timeframe', scanner: 'Scanner', candle: 'Candles', pat: 'Patterns', scalp: 'M1 – H1', vsazone: 'Volume · H1', vsam1: 'Volume · M1', liquidity: 'Liquidity', entry: 'Entries', momentum: 'Momentum', planner: 'Risk & Plan' };
+const TAG: Record<string, string> = { all: 'All-in-one', cr: 'PoiReader', ict: 'Smart Money', smc: 'Structure', topdown: 'Multi-timeframe', scanner: 'Scanner', candle: 'Candles', pat: 'Patterns', scalp: 'M1 – H1', vsazone: 'Volume · H1', vsam1: 'Volume · M1', liquidity: 'Liquidity', entry: 'Entries', momentum: 'Momentum', planner: 'Risk & Plan' };
 
 // The methods as a honeycomb band: one hexagon per method, coloured by its group (Core, Confirm, Precision, VSA strategies).
 // It measures its own width and fits as many hexagons per row as it can; odd rows are shifted half a hexagon, like a real comb.
 const HEX_FILL: [string, string, string][] = [['#3B7BEA', '#1B3A80', '#FFFFFF'], ['#E6C77F', '#B88A2E', '#0A1530'], ['#5FE0D2', '#25A89B', '#0A1530'], ['#8B6BF0', '#5B3FD0', '#FFFFFF']]; // [from, to, text]
-const HEX_CODE: Record<string, string> = { all: 'CMB', cr: 'CR', ict: 'ICT', smc: 'SMC', topdown: 'TD', scanner: 'SCN', candle: 'CDL', pat: 'PAT', scalp: 'SCP', liquidity: 'LIQ', entry: 'ENT', momentum: 'MOM', planner: 'PLN', vsazone: 'VZ', vsam1: 'V1' };
-const HEX_NAME: Record<string, string> = { all: 'Combined Analysis', cr: 'CR (Chart Reader)', ict: 'ICT Analysis', smc: 'SMC Analysis', topdown: 'Top-Down', scanner: 'Market Scanner', candle: 'Candlestick Patterns', pat: 'Chart Patterns', scalp: 'Scalping', liquidity: 'Liquidity Map', entry: 'Entry Finder', momentum: 'Momentum & Volume', planner: 'Trade Planner', vsazone: 'VSA Zone Strategy', vsam1: 'VSA 1-Minute Scalp' };
+const HEX_CODE: Record<string, string> = { all: 'CMB', cr: 'PR', ict: 'ICT', smc: 'SMC', topdown: 'TD', scanner: 'SCN', candle: 'CDL', pat: 'PAT', scalp: 'SCP', liquidity: 'LIQ', entry: 'ENT', momentum: 'MOM', planner: 'PLN', vsazone: 'VZ', vsam1: 'V1' };
+const HEX_NAME: Record<string, string> = { all: 'Combined Analysis', cr: 'PR (PoiReader)', ict: 'ICT Analysis', smc: 'SMC Analysis', topdown: 'Top-Down', scanner: 'Market Scanner', candle: 'Candlestick Patterns', pat: 'Chart Patterns', scalp: 'Scalping', liquidity: 'Liquidity Map', entry: 'Entry Finder', momentum: 'Momentum & Volume', planner: 'Trade Planner', vsazone: 'VSA Zone Strategy', vsam1: 'VSA 1-Minute Scalp' };
 const HEX_CLIP = 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)';
 const groupOf = (k: string) => Math.max(0, ROWS.findIndex((r) => r.keys.includes(k)));
 // a long name goes on two lines, split at the space nearest the middle

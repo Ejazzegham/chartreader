@@ -23,7 +23,7 @@ const en: Content = {
   about: {
     tagline: 'Read the chart faster. Plan the trade. Manage the risk.',
     paragraphs: [
-      'Chart Reader helps you study the markets. Open a live market (forex with gold, silver and DXY, crypto, indices or Deriv) and the app marks the trend, the key zones, your entry, the stop loss and three take profit levels.',
+      'PoiReader helps you study the markets. Open a live market (forex with gold, silver and DXY, crypto, indices or Deriv) and the app marks the trend, the key zones, your entry, the stop loss and three take profit levels.',
       'It combines ICT, SMC, chart patterns and candlestick signals into one score from 0 to 100, so you can see at a glance which setups are strong and which ones to skip.',
       'Around the analysis you get a trade journal, a risk and take profit planner, a killzone clock, a market scanner, a news calendar and a pre-trade checklist, all in your own language.',
     ],
@@ -39,7 +39,7 @@ const en: Content = {
     emailBtn: 'Email us',
     madeBy: 'Made by Bahu Technology',
     discTitle: 'Please note',
-    disc: 'Chart Reader is an educational tool. It is not financial advice and it cannot promise profit. Trading is risky. Test on a demo account first and never risk money you cannot afford to lose.',
+    disc: 'PoiReader is an educational tool. It is not financial advice and it cannot promise profit. Trading is risky. Test on a demo account first and never risk money you cannot afford to lose.',
   },
   guide: {
     intro: 'This page shows how to use the app step by step, and how to decide which trade to take using the confirmation score.',
@@ -322,7 +322,7 @@ const nl: Content = {
   about: {
     tagline: 'Lees de grafiek sneller. Plan de trade. Beheer het risico.',
     paragraphs: [
-      'Chart Reader helpt je de markten te bestuderen. Open een live markt (forex, metalen, crypto, indices of Deriv) en de app markeert de trend, de belangrijke zones, je instap, de stop-loss en drie take-profitniveaus.',
+      'PoiReader helpt je de markten te bestuderen. Open een live markt (forex, metalen, crypto, indices of Deriv) en de app markeert de trend, de belangrijke zones, je instap, de stop-loss en drie take-profitniveaus.',
       'De app combineert ICT, SMC, grafiekpatronen en candlestick-signalen tot één score van 0 tot 100, zodat je in één oogopslag ziet welke setups sterk zijn en welke je beter overslaat.',
       'Naast de analyse krijg je een handelsdagboek, een risico- en take-profitplanner, een killzone-klok, een marktscanner, een nieuwskalender en een checklist voor de trade, alles in je eigen taal.',
     ],
@@ -338,7 +338,7 @@ const nl: Content = {
     emailBtn: 'Mail ons',
     madeBy: 'Gemaakt door Bahu Technology',
     discTitle: 'Let op',
-    disc: 'Chart Reader is een educatief hulpmiddel. Het is geen financieel advies en kan geen winst beloven. Handelen brengt risico met zich mee. Test eerst op een demorekening en riskeer nooit geld dat je niet kunt missen.',
+    disc: 'PoiReader is een educatief hulpmiddel. Het is geen financieel advies en kan geen winst beloven. Handelen brengt risico met zich mee. Test eerst op een demorekening en riskeer nooit geld dat je niet kunt missen.',
   },
   guide: {
     intro: 'Deze pagina laat stap voor stap zien hoe je de app gebruikt en hoe je met de bevestigingsscore bepaalt welke trade je neemt.',
@@ -421,7 +421,7 @@ const ar: Content = {
   about: {
     tagline: 'اقرأ الرسم البياني أسرع. خطّط للصفقة. أدِر المخاطرة.',
     paragraphs: [
-      'يساعدك Chart Reader على دراسة الأسواق. افتح أي سوق مباشر (فوركس أو معادن أو عملات رقمية أو مؤشرات أو Deriv) وسيحدد التطبيق الاتجاه والمناطق المهمة ونقطة الدخول ووقف الخسارة وثلاثة مستويات لجني الأرباح.',
+      'يساعدك PoiReader على دراسة الأسواق. افتح أي سوق مباشر (فوركس أو معادن أو عملات رقمية أو مؤشرات أو Deriv) وسيحدد التطبيق الاتجاه والمناطق المهمة ونقطة الدخول ووقف الخسارة وثلاثة مستويات لجني الأرباح.',
       'يجمع التطبيق بين ICT وSMC وأنماط الرسم البياني وإشارات الشموع في درجة واحدة من 0 إلى 100، لترى بنظرة سريعة أي الصفقات قوية وأيها يجب تجاهلها.',
       'إلى جانب التحليل تحصل على يوميات للصفقات ومخطط للمخاطرة وجني الأرباح وساعة لمناطق التداول (Killzones) وماسح للأسواق وتقويم للأخبار وقائمة تحقق قبل الصفقة، كل ذلك بلغتك.',
     ],
@@ -437,7 +437,7 @@ const ar: Content = {
     emailBtn: 'راسلنا',
     madeBy: 'من تطوير Bahu Technology',
     discTitle: 'يرجى الانتباه',
-    disc: 'Chart Reader أداة تعليمية. وهو ليس نصيحة مالية ولا يَعِد بالربح. التداول ينطوي على مخاطر. جرّب أولاً على حساب تجريبي ولا تخاطر أبداً بمال لا تتحمل خسارته.',
+    disc: 'PoiReader أداة تعليمية. وهو ليس نصيحة مالية ولا يَعِد بالربح. التداول ينطوي على مخاطر. جرّب أولاً على حساب تجريبي ولا تخاطر أبداً بمال لا تتحمل خسارته.',
   },
   guide: {
     intro: 'توضح هذه الصفحة خطوة بخطوة كيفية استخدام التطبيق، وكيف تحدد أي صفقة تأخذ باستخدام درجة التأكيد.',
@@ -520,7 +520,7 @@ const es: Content = {
   about: {
     tagline: 'Lee el gráfico más rápido. Planifica la operación. Controla el riesgo.',
     paragraphs: [
-      'Chart Reader te ayuda a estudiar los mercados. Abre un mercado en vivo (forex, metales, cripto, índices o Deriv) y la app marca la tendencia, las zonas clave, tu entrada, el stop loss y tres niveles de take profit.',
+      'PoiReader te ayuda a estudiar los mercados. Abre un mercado en vivo (forex, metales, cripto, índices o Deriv) y la app marca la tendencia, las zonas clave, tu entrada, el stop loss y tres niveles de take profit.',
       'Combina ICT, SMC, patrones gráficos y señales de velas en una sola puntuación de 0 a 100, para que veas de un vistazo qué configuraciones son fuertes y cuáles conviene descartar.',
       'Junto al análisis tienes un diario de operaciones, un planificador de riesgo y take profit, un reloj de killzones, un escáner de mercados, un calendario de noticias y una lista de verificación previa a la operación, todo en tu idioma.',
     ],
@@ -536,7 +536,7 @@ const es: Content = {
     emailBtn: 'Escríbenos',
     madeBy: 'Creado por Bahu Technology',
     discTitle: 'Ten en cuenta',
-    disc: 'Chart Reader es una herramienta educativa. No es asesoramiento financiero y no puede prometer ganancias. Operar conlleva riesgo. Prueba primero en una cuenta demo y nunca arriesgues dinero que no puedas permitirte perder.',
+    disc: 'PoiReader es una herramienta educativa. No es asesoramiento financiero y no puede prometer ganancias. Operar conlleva riesgo. Prueba primero en una cuenta demo y nunca arriesgues dinero que no puedas permitirte perder.',
   },
   guide: {
     intro: 'Esta página explica paso a paso cómo usar la app y cómo decidir qué operación tomar con la puntuación de confirmación.',

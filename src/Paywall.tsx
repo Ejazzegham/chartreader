@@ -34,7 +34,7 @@ export default function Paywall() {
 
   const recheck = async () => { setChk(true); say(''); const ok = await refreshLic(); setChk(false); say(ok ? t('pwChecked') : 'Could not reach the server. Check your connection and try again.', !ok); };
   const saveSrv = async () => { const e = await setServer(srv); if (e) { say(e, true); return; } setSrv(getServer()); await recheck(); };
-  const writeUs = () => { Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Chart Reader support')}`).catch(() => say(`${t('helpNoMail')} ${SUPPORT_EMAIL}`, true)); };
+  const writeUs = () => { Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('PoiReader support')}`).catch(() => say(`${t('helpNoMail')} ${SUPPORT_EMAIL}`, true)); };
   const sendMail = async () => { setChk(true); const k = await sendVerify(); setChk(false); say(k ? t(k) : 'Email sent. Open it, tap the link, then come back and press Try again. Check spam too.', !!k); };
 
   // ---------------------------------------------------------------- checking
@@ -55,7 +55,7 @@ export default function Paywall() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ ...pad, gap: 14 }}>
         <View style={{ alignItems: 'center', gap: 10 }}>
           <LogoMark size={60} />
-          <Text style={{ color: th.text, fontSize: 15, fontWeight: '900', letterSpacing: 0.4 }}>Chart Reader</Text>
+          <Text style={{ color: th.text, fontSize: 15, fontWeight: '900', letterSpacing: 0.4 }}>PoiReader</Text>
         </View>
         {children}
         {/* help: chat with the admin (needs a known account) and the support email. Always reachable on the lock page. */}

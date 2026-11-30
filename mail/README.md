@@ -1,6 +1,6 @@
 > Kept for the branded account emails: the code (`mail.js`, `authmail.js`) and the three templates (`emails/`). The Cloudflare Worker does not send these emails itself; they go out through the Netlify `/mailer` function (see `WEB.md`) or Firebase's own plain email.
 
-# Emails in the Chart Reader design (reset password, confirm email, change email)
+# Emails in the PoiReader design (reset password, confirm email, change email)
 
 The app asks THIS server to send the email. If the server is not set up (or cannot be reached within 8 seconds) the app falls back to Firebase's own plain email, so the person always gets an email. Check `GET /health`: it shows `"brandedMail": true` when everything below is in place.
 
@@ -18,7 +18,7 @@ PowerShell:
     $env:FIREBASE_PROJECT_ID="chart-reader-45c13"
     $env:FIREBASE_SERVICE_ACCOUNT_FILE="C:\path\to\service-account.json"
     $env:AUTH_PAGE_URL="https://chart-reader-45c13.web.app"
-    $env:MAIL_FROM="Chart Reader <no-reply@your-domain.com>"
+    $env:MAIL_FROM="PoiReader <no-reply@your-domain.com>"
     $env:BREVO_API_KEY="xkeysib-..."        # or  $env:RESEND_API_KEY="re_..."
     node server.js
 

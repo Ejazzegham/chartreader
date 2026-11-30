@@ -62,7 +62,7 @@ export default function Help() {
     }
     setUpl(false); setBusy(false);
   };
-  const mail = () => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Chart Reader support')}`).catch(() => setErr(`${t('helpNoMail')} ${SUPPORT_EMAIL}`));
+  const mail = () => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('PoiReader support')}`).catch(() => setErr(`${t('helpNoMail')} ${SUPPORT_EMAIL}`));
   const close = () => setHelpOpen(false);
   const quick = [t('helpQ1'), t('helpQ2'), t('helpQ3')];
 

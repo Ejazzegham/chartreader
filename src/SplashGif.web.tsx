@@ -5,12 +5,12 @@ import { LogoMark } from './Brand';
 import { useRealWindow } from './win';
 import { mapDots, MAP_COLS, MAP_ROWS } from './splashMap';
 
-// The website's start screen, built from "Chart Reader Animated Splash Screen.gif":
+// The website's start screen, built from "PoiReader Animated Splash Screen.gif":
 //  1. a dotted world map fades in over deep navy, a bright horizon glow breathes at the bottom
 //  2. a light streak sweeps across the sky
 //  3. the logo tile pops in with a glow while a ring of light swirls under it
 //  4. candlesticks rise on both sides and two glowing waves draw in
-//  5. "Chart Reader", the gold tagline and a progress bar (with a flare at its tip) fill in; the disclaimer fades in last
+//  5. "PoiReader", the gold tagline and a progress bar (with a flare at its tip) fill in; the disclaimer fades in last
 // Pure DOM + CSS (the map is one small canvas drawn from src/splashMap.ts), so nothing has to download while the app starts.
 // The artwork is laid out on a 507 x 335 stage (the GIF's own size) that is scaled to the window, so the proportions are exactly the GIF's.
 
@@ -112,7 +112,7 @@ export default function GifSplash({ done, onGone, duration }: { done: boolean; o
   return (
     <Animated.View pointerEvents={done ? 'none' : 'auto'} onLayout={() => SplashScreen.hideAsync().catch(() => {})}
       style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100, opacity: out, direction: 'ltr' }}>
-      <div className="sp" role="img" aria-label="Chart Reader is loading">
+      <div className="sp" role="img" aria-label="PoiReader is loading">
         <div className="sp-bg" />
         <MapCanvas />
         <div className="sp-stage" style={{ transform: `scale(${s})`, ['--fd' as any]: `${fd}s` }}>
@@ -136,7 +136,7 @@ export default function GifSplash({ done, onGone, duration }: { done: boolean; o
             <div key={i} className="sp-c" style={{ left: c.x, top: c.b - c.h, width: c.w, height: c.h, ['--e' as any]: `${1.65 + (i < LEFT.length ? i : i - LEFT.length) * 0.07}s`, ['--wk' as any]: c.wk }}><i /><b /></div>
           ))}
           <div className="sp-logo"><LogoMark size={98} radius={22} /></div>
-          <div className="sp-t sp-title" style={{ ['--e' as any]: '1.8s' }}>Chart Reader</div>
+          <div className="sp-t sp-title" style={{ ['--e' as any]: '1.8s' }}>PoiReader</div>
           <div className="sp-t sp-tag" style={{ ['--e' as any]: '1.97s' }}>ANALYZE · LEARN · TRADE</div>
           <div className="sp-bar"><div className="sp-fill"><div className="sp-fl" /></div></div>
         </div>

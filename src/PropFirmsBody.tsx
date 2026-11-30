@@ -11,7 +11,7 @@ const CFG: DirectoryCfg = {
   items: PROP_FIRMS, ranked: true, noun: 'prop firm', nouns: 'firms', icon: 'trophy-outline', listTitle: 'Prop Firms', noChoose: true,
   intro: `A proprietary (prop) trading firm gives you a funded account after you pass its evaluation. Below are ${PROP_FIRMS.length} prop firms in ranked order, each with a direct link to its official website. Always read a firm’s current rules and fees on its own site before you pay.`,
   chooseTitle: '', chooseSub: '', checks: [],
-  disclaimer: 'Rankings show the order chosen by Chart Reader and are not financial advice or a guarantee of any firm’s service or payouts. Prop firms charge fees, and trading carries a high risk of loss. Rules, prices and availability change, so confirm every detail on the firm’s official website. Links open external sites that we do not control.',
+  disclaimer: 'Rankings show the order chosen by PoiReader and are not financial advice or a guarantee of any firm’s service or payouts. Prop firms charge fees, and trading carries a high risk of loss. Rules, prices and availability change, so confirm every detail on the firm’s official website. Links open external sites that we do not control.',
 };
 const TABS = [
   { id: 'featured', label: 'Featured', icon: 'star-outline' },

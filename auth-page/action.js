@@ -1,4 +1,4 @@
-// Chart Reader: the page Firebase opens from the emails (reset password, verify email, change / restore email).
+// PoiReader: the page Firebase opens from the emails (reset password, verify email, change / restore email).
 // Firebase console > Authentication > Templates > (pencil) > Customize action URL  ->  https://chart-reader-45c13.web.app  (Firebase Hosting, see README.md)
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { initializeAuth, inMemoryPersistence, verifyPasswordResetCode, confirmPasswordReset, applyActionCode, checkActionCode } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
@@ -17,7 +17,7 @@ const auth = initializeAuth(initializeApp(FIREBASE_CONFIG), { persistence: inMem
 
 const TEXT = {
   en: {
-    title: 'Chart Reader', checking: 'Checking your link…',
+    title: 'PoiReader', checking: 'Checking your link…',
     resetTitle: 'Choose a new password', resetFor: 'New password for', newPw: 'New password (6+ characters)', againPw: 'Repeat new password', show: 'Show', hide: 'Hide', save: 'Save new password', saving: 'Saving…',
     resetDoneTitle: 'Password changed', resetDone: 'Open the app and log in with your new password.',
     verifyTitle: 'Email verified', verifyDone: 'Your email address is confirmed. You can go back to the app.',
@@ -27,7 +27,7 @@ const TEXT = {
     short: 'Use at least 6 characters.', mismatch: 'The two passwords are not the same.', weak: 'That password is too weak. Try a longer one.', network: 'No internet connection. Try again.', other: 'Something went wrong. Try again.',
   },
   ur: {
-    title: 'Chart Reader', checking: 'لنک چیک ہو رہا ہے…',
+    title: 'PoiReader', checking: 'لنک چیک ہو رہا ہے…',
     resetTitle: 'نیا پاسورڈ منتخب کریں', resetFor: 'نیا پاسورڈ برائے', newPw: 'نیا پاسورڈ (کم از کم 6 حروف)', againPw: 'نیا پاسورڈ دوبارہ لکھیں', show: 'دکھائیں', hide: 'چھپائیں', save: 'نیا پاسورڈ محفوظ کریں', saving: 'محفوظ ہو رہا ہے…',
     resetDoneTitle: 'پاسورڈ تبدیل ہو گیا', resetDone: 'ایپ کھولیں اور نئے پاسورڈ کے ساتھ لاگ اِن کریں۔',
     verifyTitle: 'ای میل کی تصدیق ہو گئی', verifyDone: 'آپ کی ای میل کی تصدیق ہو گئی ہے۔ اب آپ ایپ پر واپس جا سکتے ہیں۔',

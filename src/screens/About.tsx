@@ -37,8 +37,8 @@ export default function About() {
   const c = (CONTENT[settings.lang] ?? CONTENT.en).about;
   const x = ABOUT_EN;
   const [mailIn, setMailIn] = useState('');
-  const mail = (subject = 'Chart Reader', body = '') => Linking.openURL(`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}${body ? `&body=${encodeURIComponent(body)}` : ''}`).catch(() => {});
-  const subscribe = () => mail('Subscribe to Chart Reader updates', mailIn.trim() ? `Please add this email to the updates list: ${mailIn.trim()}` : '');
+  const mail = (subject = 'PoiReader', body = '') => Linking.openURL(`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}${body ? `&body=${encodeURIComponent(body)}` : ''}`).catch(() => {});
+  const subscribe = () => mail('Subscribe to PoiReader updates', mailIn.trim() ? `Please add this email to the updates list: ${mailIn.trim()}` : '');
 
   const h2 = wide ? 34 : 27;
   const circle = (icon: string, size = 46, bg?: string, col?: string) => (
@@ -159,7 +159,7 @@ export default function About() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <LogoMark size={40} radius={10} />
             <View>
-              <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900', letterSpacing: -0.3 }}>Chart Reader</Text>
+              <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900', letterSpacing: -0.3 }}>PoiReader</Text>
               <Text style={{ color: '#9FB3DB', fontSize: 9, fontWeight: '700', letterSpacing: 1.2 }}>{x.tagline.toUpperCase()}</Text>
             </View>
           </View>

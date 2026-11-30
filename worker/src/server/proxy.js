@@ -8,7 +8,7 @@ const HOSTS = [
   'api.alternative.me',                                     // fear & greed
   'min-api.cryptocompare.com', 'www.coindesk.com', 'cointelegraph.com', 'news.google.com', 'www.fxstreet.com', 'www.investing.com', // headlines
 ];
-const UA = 'Mozilla/5.0 (compatible; ChartReader/1.0)';
+const UA = 'Mozilla/5.0 (compatible; PoiReader/1.0)';
 
 module.exports = function makeProxy({ hosts = HOSTS, allowHttp = false, ttl = 20e3, maxBytes = 2e6, perMin = 240 } = {}) {
   const cache = new Map(), hits = new Map();

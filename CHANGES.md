@@ -30,7 +30,7 @@
 
 ## New start screen (splash): light and minimal
 
-- The start screen is now the clean design (option A): soft background, logo, "Chart Reader", one line, and a thin blue progress bar. The same screen on the phone and the website. New file `src/SplashClean.tsx`; `src/Splash.tsx` and `src/Splash.web.tsx` now point to it.
+- The start screen is now the clean design (option A): soft background, logo, "PoiReader", one line, and a thin blue progress bar. The same screen on the phone and the website. New file `src/SplashClean.tsx`; `src/Splash.tsx` and `src/Splash.web.tsx` now point to it.
 - The old animated map / candlestick screens (`SplashPhone.tsx`, `SplashGif.web.tsx`) are kept in the project but no longer used. Delete them later if you like (`splashMath.ts`, `splashMap.ts` and `tests/splash.test.ts` belong to them).
 - The line under the name is `TAGLINE` at the top of `src/SplashClean.tsx`: change it there.
 
@@ -135,7 +135,7 @@
 
 - **Home: both charts have a pair picker.** The pair name above the main chart (EUR/USD, 15m) and above the Multi-Timeframe chart is now a button with an arrow: it opens a searchable list of every symbol with All / Forex / Crypto / Metals / Deriv filters (favourites first). Picking a pair reloads that chart, its sentiment and key levels. The top chart's pick also updates the shared dashboard pair; the Multi-Timeframe chart follows it until you pick a different pair there. Closes on outside click or Esc. `ChartHeader` in `src/DesktopHome.web.tsx` takes an optional `onPick`, so the Analysis page header is unchanged.
 - **Home: Multi-Timeframe intro is in a box.** Headline, text, button and the four stats (Symbols, Timeframes, Market Data, Tools) now sit in a frosted card with a tidy 2x2 stat grid instead of loose text on the backdrop (the last stat used to wrap onto its own line).
-- **Premium Take / Skip / Refine buttons.** New `src/PremiumBtn.tsx`: solid gradient buttons with white bold labels and a glow (Take BUY green, Take SELL red, Refine with all methods blue-violet-pink) and an opaque glass Skip button with a clear edge. Used in `TakeSkip.tsx` (every analysis method page: ICT Lab, Scalping, Top-Down, Scanner, Insight, Chart Reader), the Take card in `screens/Journal.tsx`, `ICTLab.tsx` (Refine), and the website Journal table buttons (`Btn2` in `JournalHome.web.tsx`: Take trade, Skip, View setup, Manage, Close ...).
+- **Premium Take / Skip / Refine buttons.** New `src/PremiumBtn.tsx`: solid gradient buttons with white bold labels and a glow (Take BUY green, Take SELL red, Refine with all methods blue-violet-pink) and an opaque glass Skip button with a clear edge. Used in `TakeSkip.tsx` (every analysis method page: ICT Lab, Scalping, Top-Down, Scanner, Insight, PoiReader), the Take card in `screens/Journal.tsx`, `ICTLab.tsx` (Refine), and the website Journal table buttons (`Btn2` in `JournalHome.web.tsx`: Take trade, Skip, View setup, Manage, Close ...).
 - **Bottom fine print is readable.** The "ICT, SMC, VSA and pattern levels ..." text (and the same kind of line on Insight and Journal) now uses the frosted `Fineprint` pill from `src/Note.tsx`.
 - Checked: `tsc --noEmit` clean, `expo export --platform web` builds.
 
@@ -258,7 +258,7 @@
 
 - **Reset password said "check your internet connection" and Confirm email showed "errNetwork"**: when our own email design could not be sent (the Netlify function not reachable from the website, or server mail not set up) the website gave up. Now the website falls back to Firebase's own email (`AUTH_MAIL_FIREBASE_FALLBACK = IS_WEB_APP` in `src/license.ts`), so reset, confirmation and change-email always go out. Order: our function (`/mailer`) -> the server's mail route (`/srv/auth/...`) -> Firebase's email. The phone is unchanged. The raw key "errNetwork" is now translated.
 - The email function path is now `/mailer` (was `/api/auth-mail`; `/api` is reserved for functions on some hosts). Changed in `vercel.json`, `netlify.toml`, `src/license.ts`.
-- **Connection check** (Markets) now also tests the Chart Reader server (`/srv/health`) and the email service (`/mailer`) on the website, and says what is wrong (404 = the rewrite is missing; 5xx = the other side is down).
+- **Connection check** (Markets) now also tests the PoiReader server (`/srv/health`) and the email service (`/mailer`) on the website, and says what is wrong (404 = the rewrite is missing; 5xx = the other side is down).
 - **The words "AI" and "Gemini" are gone from everything people read** (home, landing, sidebar card, phone-width home, settings texts in 6 languages, admin panel labels: "Analysis key"). The home card is now **Chart Analysis**. Only code names and the model id in the admin setup (`gemini-...`) remain.
 - Browser tests: 53 checks (new: Firebase email fallback for confirmation and reset, branded email when the function works, the two words absent from the home page).
 
@@ -308,7 +308,7 @@ The website home (`src/DesktopHome.web.tsx`) now follows the new dashboard desig
 
 Merged on top of the website synced earlier (see the entry below), with the website layer kept.
 
-- **New in the website from the app**: CR (Chart Reader) Analysis page (live candles, every method, then Gemini entry / stop / 3 targets drawn on the chart, Trade plan under the chart), the simpler Analysis page (running "Don't anti trade on Boom and Crash" alert, Smart Alert Scanner card, method list), A and A+ setups copied from the server inbox into the Journal (`src/inboxSetups.ts`), the 60 second inbox check while the app is open, the analysis digest, daily high / low breaks, high-impact news alert, offline trial, chat outbox, and the new server (`alerts.js`, `server.js`, `verdict.js`).
+- **New in the website from the app**: PR (PoiReader) Analysis page (live candles, every method, then Gemini entry / stop / 3 targets drawn on the chart, Trade plan under the chart), the simpler Analysis page (running "Don't anti trade on Boom and Crash" alert, Smart Alert Scanner card, method list), A and A+ setups copied from the server inbox into the Journal (`src/inboxSetups.ts`), the 60 second inbox check while the app is open, the analysis digest, daily high / low breaks, high-impact news alert, offline trial, chat outbox, and the new server (`alerts.js`, `server.js`, `verdict.js`).
 - **Website parts kept**: sidebar and dashboard, shared header on the Analysis page, mouse-wheel zoom and hover crosshair, Continue with Google pop-up, browser dialogs and Modal, server CORS and `/proxy`, landing page.
 - The server `ecosystem.config.js` now reads `GEMINI_API_KEY` from the environment (as in the app); no key is stored in the file.
 - Landing: "Scanner and alerts" and "ICT, SMC and CR Analysis" text updated.
@@ -424,9 +424,9 @@ The website is now built from the latest app code, with the web layer on top, in
 - Set the Firebase email templates' **Customize action URL** and the server's `AUTH_PAGE_URL` to the web.app address. `firebase-templates/*.html` already use it for the logo.
 - NOT checked: a real deploy (needs your Firebase login). Where older notes below say `netlify-auth`, read `auth-page`.
 
-# Latest: Chart Reader emails in your FitLife-style design
+# Latest: PoiReader emails in your FitLife-style design
 
-- **Six branded email templates** in `server/emails/` (confirm-signup, reset-password, change-email, invite, magic-link, reauthentication): same layout and `{{ .ConfirmationURL }}` placeholders as the FitLife Pro files, in the Chart Reader colours.
+- **Six branded email templates** in `server/emails/` (confirm-signup, reset-password, change-email, invite, magic-link, reauthentication): same layout and `{{ .ConfirmationURL }}` placeholders as the FitLife Pro files, in the PoiReader colours.
 - **Why a server:** Firebase only lets you edit the TEXT of its emails, not the HTML. So the server (`server/mail.js`, `server/authmail.js`, routes `/auth/reset`, `/auth/verify`, `/auth/change-email`) asks Firebase for a one-time link (service account), sends the email through Brevo or Resend, and the link opens the Netlify page. Setup: `server/BRANDED_EMAILS.md`.
 - **App:** Forgot password, the confirmation email (after sign up and "Send again") and Change email use the server first and fall back to Firebase's plain email if the server is not set up or does not answer in 8 s. Nothing breaks without the setup.
 - **Invite friends** row in Settings: opens the phone's share sheet with the download link (`APP_DOWNLOAD_URL` in `src/license.ts`, change it to your store page).
@@ -863,7 +863,7 @@ The app cannot run while it is closed or the phone is locked, so the SERVER now 
 ## What changed
 - **Bottom bar**: the tinted capsule behind the open tab is gone (`src/Dock.tsx`). The open tab is shown by the light beam, a brighter icon and a bold name.
 - **One corner size for every box** (`src/theme.ts`, all screens): every card, panel and banner now uses the same radius as the big box on the Analysis page (18). Tiles, buttons, inputs and chips that sit inside a box use 12. The two numbers live in `R.box` and `R.inner`; the shared `Card`, `Btn`, `Field`, `Segment` and the Analysis page itself were moved to them too.
-- **Hero heading on every page** (`src/ui.tsx`): `Screen` now draws the same top row as the Analysis page (logo / menu, Chart Reader, PRO, LIVE, alerts bell) and a hero banner under it (accent gradient, page icon, title, one-line help, candles on the right). Each page passes its own icon. The Analysis page is unchanged.
+- **Hero heading on every page** (`src/ui.tsx`): `Screen` now draws the same top row as the Analysis page (logo / menu, PoiReader, PRO, LIVE, alerts bell) and a hero banner under it (accent gradient, page icon, title, one-line help, candles on the right). Each page passes its own icon. The Analysis page is unchanged.
 - **Settings page rebuilt** (`src/screens/Settings.tsx`): profile card with status badges, Edit photo and Log out buttons; Subscription card with a clear status header; Appearance with theme preview tiles and language chips; Security as one list with icon rows (Fingerprint lock, PIN lock, Lock app now, Change password opens in place); Server and admin kept for admin.
 - **Home page** (`src/screens/Home.tsx`): quick-action row (Analysis, Scanner, Scalping, Top-Down, Planner, Journal, Killzones, News), **Top movers** (gainers and losers from live prices of the majors plus your watch list), **Recent setups**, **Performance snapshot** (trades, profit factor, average and best trade from the Journal) and a **Trading tip of the day**. Existing cards (trade desk, market pulse, equity curve, sessions, quick start) stay.
 - **Fingerprint lock** (`src/PinScreen.tsx`, Settings > Security): turn it on with a switch (it asks for your fingerprint once to confirm). The lock screen asks for the fingerprint as soon as it opens, has a fingerprint key next to the keypad, and works with or without a PIN. The phone's own PIN / pattern is the fallback. It locks again after 2 minutes in the background, and Settings has **Lock app now**.
@@ -915,7 +915,7 @@ The app cannot run while it is closed or the phone is locked, so the SERVER now 
 # Round 5: Analysis page v2 (second mockup), new icons, three new tools
 
 ## What changed
-- **Analysis page rebuilt to the new mockup** (`src/screens/Analysis.tsx`): Chart Reader header (PRO, LIVE, bell), "Smarter Analysis / Better Trading" banner with candlesticks, **Choose Your Analysis Method** with a search box and 14 cards (Recommended badge on Combined), **Live Markets** strip and **Recent Analysis** strip. One column on phones, two on tablets.
+- **Analysis page rebuilt to the new mockup** (`src/screens/Analysis.tsx`): PoiReader header (PRO, LIVE, bell), "Smarter Analysis / Better Trading" banner with candlesticks, **Choose Your Analysis Method** with a search box and 14 cards (Recommended badge on Combined), **Live Markets** strip and **Recent Analysis** strip. One column on phones, two on tablets.
 - **Old image icons and hero pictures removed** (`assets/analysis/` and `src/analysisAssets.ts` deleted). New icons are glossy gradient tiles with white glyphs, one colour per method (`src/MethodArt.tsx`). No image files, so the app is smaller and recolours cleanly.
 - **Trade Score is real.** The rings show the live score of each method for the pair chosen in Live Markets (M15). Where a method has no setup right now it shows "--", never a made-up number. Top-Down and Scanner show the last saved score. Live Markets prices come from the live feed, Recent Analysis from your saved setups; tapping a recent card reopens that method on that pair.
 - **New tools** (`src/screens/Insight.tsx`): **Liquidity Map** (nearest pools above/below, equal highs/lows, latest sweep, pool list), **Entry Finder** (best entry with Take / Skip, fresh order-block and FVG zones with confluence, retracement levels) and **Momentum & Volume** (RSI, MACD, ADX, stochastic, volatility, volume, bias and score). Momentum is in `src/momentum.ts` with tests (`tests/momentum.test.ts`).
@@ -968,7 +968,7 @@ No device and no `node_modules` here, so I could not run the app. Syntax of ever
 
 ---
 
-# Chart Reader: audit round 2 (bug fixes + premium polish)
+# PoiReader: audit round 2 (bug fixes + premium polish)
 
 ## Deploy notes
 - **Server:** replace `server/server.js` and restart it. Keep your live `db.json`. Old users get their email filled in automatically on start.
@@ -999,7 +999,7 @@ No device and no `node_modules` here, so I could not run the app. Syntax of ever
 
 ---
 
-# Chart Reader: audit and fixes
+# PoiReader: audit and fixes
 
 Everything below was found by reading the whole project (server, store, all screens, data feeds), type-checking it,
 and running the logic tests. The server fixes were tested against the original with a mock Firebase.
@@ -1076,7 +1076,7 @@ and running the logic tests. The server fixes were tested against the original w
 - Scores are stricter than before (they now follow the 8 questions), so fewer ICT setups reach 70. That is intended: "if any answer is no, there is no trade".
 
 ## Splash screen
-- The 3D logo, orbit rings, candle blocks and the duplicate "CHART READER" text are gone. The logo image already contains the name, so the new screen is: white background, the logo exactly where the phone's own splash draws it (no jump), a thin progress line and "Powered by Bahu Technology". Stays 2.2 s (`SPLASH_MS` in App.tsx), then fades out.
+- The 3D logo, orbit rings, candle blocks and the duplicate "POIREADER" text are gone. The logo image already contains the name, so the new screen is: white background, the logo exactly where the phone's own splash draws it (no jump), a thin progress line and "Powered by Bahu Technology". Stays 2.2 s (`SPLASH_MS` in App.tsx), then fades out.
 - JavaScript only: it can go out with `eas update` (no new build, `app.json` untouched).
 
 ## Tests

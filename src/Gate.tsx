@@ -29,7 +29,7 @@ export default function Gate({ what, children }: { what: string; children: React
         </View>
         <Text accessibilityRole="header" style={{ color: th.text, fontSize: 22, fontWeight: '900', textAlign: 'center' }}>Create a free account to use {what}</Text>
         <Text style={{ color: th.dim, fontSize: 14, lineHeight: 21, textAlign: 'center' }}>
-          The rest of Chart Reader is open to everyone. {what} needs an account. Every new account starts with a {days}-day free trial, no payment needed.
+          The rest of PoiReader is open to everyone. {what} needs an account. Every new account starts with a {days}-day free trial, no payment needed.
         </Text>
         <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 6 }}>
           <Btn label="Sign up free" icon="person-add-outline" onPress={() => setAuthOpen('signup')} />

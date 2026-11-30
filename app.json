@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Chart Reader",
+    "name": "PoiReader",
     "slug": "chart-reader",
     "version": "2.15.0",
     "orientation": "portrait",
@@ -16,7 +16,7 @@
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FFFFFF"
+        "backgroundColor": "#0B0617"
       },
       "googleServicesFile": "./google-services.json"
     },
@@ -28,8 +28,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Chart Reader needs your photos to analyze chart screenshots and set your profile picture.",
-          "cameraPermission": "Chart Reader needs the camera to take your profile photo.",
+          "photosPermission": "PoiReader needs your photos to analyze chart screenshots and set your profile picture.",
+          "cameraPermission": "PoiReader needs the camera to take your profile photo.",
           "microphonePermission": false
         }
       ],
@@ -46,7 +46,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Chart Reader uses Face ID to unlock the app."
+          "faceIDPermission": "PoiReader uses Face ID to unlock the app."
         }
       ],
       [
@@ -64,9 +64,9 @@
       "bundler": "metro",
       "output": "single",
       "favicon": "./assets/favicon.png",
-      "name": "Chart Reader",
-      "shortName": "Chart Reader",
-      "description": "Chart Reader: ICT, SMC and price-action analysis for forex, metals, crypto and synthetic indices.",
+      "name": "PoiReader",
+      "shortName": "PoiReader",
+      "description": "PoiReader: ICT, SMC and price-action analysis for forex, metals, crypto and synthetic indices.",
       "backgroundColor": "#080B12",
       "themeColor": "#080B12",
       "lang": "en"

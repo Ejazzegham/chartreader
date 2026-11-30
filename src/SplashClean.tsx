@@ -7,7 +7,7 @@ const MARK = require('../assets/logo-mark.png'); // 512 x 427, transparent backg
 
 // Start screen (design option A, "Light, minimal"): soft page, the logo, the name, one line, a thin blue progress bar.
 // Same screen on the phone and the website. It stays for `duration` ms (App.tsx: SPLASH_MS), waits until the app is ready (`done`), fades out, then calls onGone.
-const INK = '#0F172A', SUB = '#475569', FOOT = '#64748B', TRACK = '#D8DEE9', BLUE = '#2563EB';
+const INK = '#0F172A', SUB = '#475569', FOOT = '#64748B', TRACK = '#D8DEE9', BLUE = '#7C3AED';
 const PAGE = Platform.OS === 'web' ? '#F4F6FA' : '#FFFFFF'; // the phone's own start image is white, so the hand-over to this screen has no flash
 const TAGLINE = 'Market analysis, made clear.';
 
@@ -39,10 +39,10 @@ export default function SplashClean({ done, onGone, duration = 3400 }: { done: b
       onLayout={() => SplashScreen.hideAsync().catch(() => {})}
       style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: PAGE, zIndex: 100, elevation: 100, opacity: out, direction: 'ltr', alignItems: 'center', justifyContent: 'center' }}
     >
-      <Animated.View accessibilityLabel="Chart Reader logo" style={[{ width: logoW, height: logoW * (427 / 512) }, { opacity: logo, transform: [{ scale: logo.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
+      <Animated.View accessibilityLabel="PoiReader logo" style={[{ width: logoW, height: logoW * (427 / 512) }, { opacity: logo, transform: [{ scale: logo.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
         <Image source={MARK} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
       </Animated.View>
-      <Animated.Text accessibilityRole="header" style={[{ marginTop: 20, color: INK, fontSize: nameSize, fontWeight: '700', letterSpacing: -0.8 }, rise(name)]}>Chart Reader</Animated.Text>
+      <Animated.Text accessibilityRole="header" style={[{ marginTop: 20, color: INK, fontSize: nameSize, fontWeight: '700', letterSpacing: -0.8 }, rise(name)]}>PoiReader</Animated.Text>
       <Animated.Text style={[{ marginTop: 10, color: SUB, fontSize: 17, paddingHorizontal: 24, textAlign: 'center' }, rise(sub, 6)]}>{TAGLINE}</Animated.Text>
       <Animated.View style={{ marginTop: 56, width: barW, height: 3, borderRadius: 3, backgroundColor: TRACK, overflow: 'hidden', opacity: bar }}>
         <Animated.View style={{ height: 3, backgroundColor: BLUE, width: prog.interpolate({ inputRange: [0, 1], outputRange: [0, barW] }) }} />

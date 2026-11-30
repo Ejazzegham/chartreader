@@ -433,7 +433,7 @@ function Why({ w }: { w: number }) {
     <View style={{ backgroundColor: P.section }}>
       <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 52, paddingBottom: 28, gap: 28 }}>
         <View style={{ alignItems: 'center', gap: 8 }}>
-          <Text style={{ color: P.onBack, fontSize: 28, fontWeight: '700', letterSpacing: -0.7, textAlign: 'center' }}>Why Choose Chart Reader?</Text>
+          <Text style={{ color: P.onBack, fontSize: 28, fontWeight: '700', letterSpacing: -0.7, textAlign: 'center' }}>Why Choose PoiReader?</Text>
           <Text style={{ color: P.onBackDim, fontSize: 15.5, textAlign: 'center' }}>Everything you need for smarter, more confident trading.</Text>
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>

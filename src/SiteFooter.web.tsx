@@ -27,7 +27,7 @@ export function Footer({ w, go }: { w: number; go: (t: number, market?: string) 
           <View style={{ width: w >= 900 ? 290 : '100%', gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <LogoMark size={34} radius={9} />
-              <View><Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800' }}>Chart Reader</Text><Text style={{ color: '#FFFFFFAA', fontSize: 8, fontWeight: '700', letterSpacing: 0.6 }}>TRADING ANALYSIS PLATFORM</Text></View>
+              <View><Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800' }}>PoiReader</Text><Text style={{ color: '#FFFFFFAA', fontSize: 8, fontWeight: '700', letterSpacing: 0.6 }}>TRADING ANALYSIS PLATFORM</Text></View>
             </View>
             <Text style={{ color: '#DCE6FFCC', fontSize: 12.5, lineHeight: 19 }}>Professional trading analysis tools, real-time market data and powerful insights to help you make better trading decisions.</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -47,7 +47,7 @@ export function Footer({ w, go }: { w: number; go: (t: number, market?: string) 
         </View>
         <View style={{ height: 1, backgroundColor: '#FFFFFF1F' }} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-          <Text style={{ color: '#DCE6FFAA', fontSize: 11.5 }}>© {new Date().getFullYear()} Chart Reader. All rights reserved. Educational tool, not financial advice.</Text>
+          <Text style={{ color: '#DCE6FFAA', fontSize: 11.5 }}>© {new Date().getFullYear()} PoiReader. All rights reserved. Educational tool, not financial advice.</Text>
           <Pressable onPress={() => Linking.openURL(BAHU_URL).catch(() => {})} style={{ cursor: 'pointer' } as any}><Text style={{ color: '#DCE6FFAA', fontSize: 11.5 }}>Powered by <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Bahu Technology</Text></Text></Pressable>
           <Text style={{ color: '#DCE6FFAA', fontSize: 11.5 }}>Trade Smarter  •  Learn Faster  •  Grow Together</Text>
         </View>

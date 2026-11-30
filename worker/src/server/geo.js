@@ -16,7 +16,7 @@ module.exports = function makeGeo({ upstream }) {
     if (Number.isFinite(+lat) && Number.isFinite(+lon) && lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) { g.lat = r1(+lat); g.lon = r1(+lon); }
     return g;
   };
-  const json = async (u) => { const r = await upstream(u, { headers: { 'user-agent': 'ChartReader/1.0' } }, 8000); return r.ok ? r.json() : null; };
+  const json = async (u) => { const r = await upstream(u, { headers: { 'user-agent': 'PoiReader/1.0' } }, 8000); return r.ok ? r.json() : null; };
   const providers = [
     async (ip) => { const j = await json('https://ipwho.is/' + encodeURIComponent(ip) + '?fields=success,country,country_code,city,latitude,longitude'); return j && j.success !== false ? pack(j.country_code, j.country, j.city, j.latitude, j.longitude) : null; },
     async (ip) => { const j = await json('https://ipapi.co/' + encodeURIComponent(ip) + '/json/'); return j && !j.error ? pack(j.country_code, j.country_name, j.city, j.latitude, j.longitude) : null; },

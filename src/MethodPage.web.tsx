@@ -109,9 +109,9 @@ export default function MethodPage({ m, visible, symId, sym, onOpenMethod, onPai
     toast(ok ? 'Chart saved as an image.' : 'This chart cannot be saved as an image from here.', ok ? 'good' : 'info');
   };
   const share = async () => {
-    const text = `${m?.label ?? 'Analysis'} · ${sym} on Chart Reader`, url = window.location.href;
+    const text = `${m?.label ?? 'Analysis'} · ${sym} on PoiReader`, url = window.location.href;
     try {
-      if ((navigator as any).share) await (navigator as any).share({ title: 'Chart Reader', text, url });
+      if ((navigator as any).share) await (navigator as any).share({ title: 'PoiReader', text, url });
       else { await navigator.clipboard.writeText(`${text} ${url}`); toast('Link copied.', 'good'); }
     } catch { /* the person closed the share sheet */ }
   };

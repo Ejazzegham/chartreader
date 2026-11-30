@@ -7,13 +7,13 @@ const FULL = require('../assets/logo-full.png');
 
 // The logo has dark navy parts, so it always sits on a white tile (readable on every theme).
 export const LogoMark = ({ size = 72, radius = 8, bare = false }: { size?: number; radius?: number; bare?: boolean }) => (
-  <View style={{ width: size, height: size, borderRadius: radius, backgroundColor: bare ? 'transparent' : '#FFFFFF', alignItems: 'center', justifyContent: 'center', padding: bare ? 0 : size * 0.12 }}>
+  <View style={{ width: size, height: size, borderRadius: radius, backgroundColor: bare ? 'transparent' : '#0B0617', alignItems: 'center', justifyContent: 'center', padding: bare ? 0 : size * 0.12 }}>
     <Image source={MARK} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
   </View>
 );
 
 export const LogoFull = ({ width = 150, radius = 8 }: { width?: number; radius?: number }) => (
-  <View style={{ width, height: width * 0.86, borderRadius: radius, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', padding: width * 0.06 }}>
+  <View style={{ width, height: width * 0.86, borderRadius: radius, backgroundColor: '#0B0617', alignItems: 'center', justifyContent: 'center', padding: width * 0.06 }}>
     <Image source={FULL} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
   </View>
 );

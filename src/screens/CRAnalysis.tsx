@@ -14,8 +14,8 @@ import TradePlan, { PlanIn, EMPTY_PLAN, planLevels } from '../TradePlan';
 import { BodyProps } from '../embed';
 import { Candle, TFS, symOf, quotes, watchCandles, addAlert } from '../markets';
 
-// CR (Chart Reader) Analysis: the chart analysis that used to live on the Market screen ("Analysis View" + "Analysis of this chart").
-// It reads the live candles of the pair chosen on the Analysis page, runs every Chart Reader method, asks Gemini for the final
+// PR (PoiReader) Analysis: the chart analysis that used to live on the Market screen ("Analysis View" + "Analysis of this chart").
+// It reads the live candles of the pair chosen on the Analysis page, runs every PoiReader method, asks Gemini for the final
 // entry, stop loss and 3 take profits, and draws them on the chart. The result goes to History and has its own Take / Skip buttons.
 const GR: Record<string, number> = { 'A+': 90, A: 80, B: 65, C: 50 };
 type Level = { label: string; price: number; color: string };
@@ -86,7 +86,7 @@ export default function CRAnalysis({ on, symId: symProp }: BodyProps = {}) {
       {!!src && <Text style={{ color: th.dim, fontSize: 11, textAlign: 'right' }}>{src === 'deriv' ? t('srcDeriv') : src === 'binance' ? 'Binance data' : t('srcBackup')}</Text>}
       {!!flash && <Card style={{ padding: 10 }}><Text style={{ color: th.text, fontSize: 12.5 }}>🔔 {flash}</Text></Card>}
 
-      <Btn label={aiBusy ? t('analyzing') : 'Run CR Analysis'} onPress={run} busy={aiBusy} disabled={data.length < 20} />
+      <Btn label={aiBusy ? t('analyzing') : 'Run PR Analysis'} onPress={run} busy={aiBusy} disabled={data.length < 20} />
       {!!aiErr && <Card style={{ padding: 12 }}><Text style={{ color: th.sell, lineHeight: 20 }}>{aiErr}</Text></Card>}
       {ai && (
         <Card glow style={{ gap: 4 }}>
@@ -116,7 +116,7 @@ export default function CRAnalysis({ on, symId: symProp }: BodyProps = {}) {
         </Card>
       )}
       {ai && ai.bias !== 'wait' && isFinite(ai.entry) && isFinite(ai.stopLoss) && !!ai.takeProfits?.length && (
-        <TakeSkip symId={sym.id} name={sym.name} tf={tf} dec={dec} setup={{ side: ai.bias, entry: ai.entry, sl: ai.stopLoss, tps: ai.takeProfits.slice(0, 3), score: GR[ai.ict?.grade ?? 'B'] ?? 65, grade: ai.ict?.grade ?? 'B', source: 'CR Analysis' }} />
+        <TakeSkip symId={sym.id} name={sym.name} tf={tf} dec={dec} setup={{ side: ai.bias, entry: ai.entry, sl: ai.stopLoss, tps: ai.takeProfits.slice(0, 3), score: GR[ai.ict?.grade ?? 'B'] ?? 65, grade: ai.ict?.grade ?? 'B', source: 'PR Analysis' }} />
       )}
       <TradePlan symbol={`${sym.name} (${sym.id})`} data={data} dec={dec} tf={tf} setTf={setTf} plan={plan} setPlan={setPlan} noTf />
     </View>

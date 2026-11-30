@@ -41,7 +41,7 @@ ok(mail.render('reset-password', vars).html.includes('href="https://s.netlify.ap
 
   // ---- configured: Resend ----
   process.env.FIREBASE_SERVICE_ACCOUNT = JSON.stringify({ client_email: 'svc@p.iam.gserviceaccount.com', private_key: pem });
-  process.env.AUTH_PAGE_URL = 'https://site.netlify.app/'; process.env.MAIL_FROM = 'Chart Reader <no-reply@site.com>'; process.env.RESEND_API_KEY = 're_x';
+  process.env.AUTH_PAGE_URL = 'https://site.netlify.app/'; process.env.MAIL_FROM = 'PoiReader <no-reply@site.com>'; process.env.RESEND_API_KEY = 're_x';
   const realFetch = global.fetch;
   global.fetch = async (url, o) => { sent.push({ url, h: o.headers, b: JSON.parse(o.body) }); return { ok: true, status: 200, json: async () => ({}) }; };
   am = fresh()({ verifyFirebase, upstream, project: 'proj' });
@@ -64,7 +64,7 @@ ok(mail.render('reset-password', vars).html.includes('href="https://s.netlify.ap
   r = await am.handle('/auth/verify', { idToken: idt({ email_verified: true }) }, '5.5.5.5');
   ok(r.body.already && sent.length === 0, 'verify: already verified, no email');
   r = await am.handle('/auth/verify', { idToken: idt() }, '5.5.5.5');
-  ok(r.status === 200 && sent[0].b.to[0] === 'u@y.com' && /Confirm your Chart Reader account/.test(sent[0].b.subject), 'verify: confirmation email to the logged-in address');
+  ok(r.status === 200 && sent[0].b.to[0] === 'u@y.com' && /Confirm your PoiReader account/.test(sent[0].b.subject), 'verify: confirmation email to the logged-in address');
   sent.length = 0;
   r = await am.handle('/auth/change-email', { idToken: idt({ auth_time: Date.now() / 1000 - 4000 }), newEmail: 'u2@y.com' }, '6.6.6.6');
   ok(r.status === 401 && sent.length === 0, 'change email: an old login is refused (password must be re-entered first)');
@@ -78,7 +78,7 @@ ok(mail.render('reset-password', vars).html.includes('href="https://s.netlify.ap
   delete process.env.RESEND_API_KEY; process.env.BREVO_API_KEY = 'xkeysib'; sent.length = 0;
   am = fresh()({ verifyFirebase, upstream, project: 'proj' });
   await am.handle('/auth/reset', { email: 'x@y.com' }, '9.9.9.9');
-  ok(sent[0]?.url === 'https://api.brevo.com/v3/smtp/email' && sent[0].h['api-key'] === 'xkeysib' && sent[0].b.sender.email === 'no-reply@site.com' && sent[0].b.sender.name === 'Chart Reader' && sent[0].b.htmlContent.includes('CODE123'), 'Brevo works too (sender parsed from MAIL_FROM)');
+  ok(sent[0]?.url === 'https://api.brevo.com/v3/smtp/email' && sent[0].h['api-key'] === 'xkeysib' && sent[0].b.sender.email === 'no-reply@site.com' && sent[0].b.sender.name === 'PoiReader' && sent[0].b.htmlContent.includes('CODE123'), 'Brevo works too (sender parsed from MAIL_FROM)');
   global.fetch = realFetch;
   console.log(fails ? `\n${fails} FAILED` : '\nall account email tests passed'); process.exit(fails ? 1 : 0);
 })();

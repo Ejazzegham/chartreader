@@ -13,7 +13,7 @@ export type MDef = { k: MKey; label: string; desc: string; colors: [string, stri
 
 export const MDEFS: MDef[] = [
   { k: 'all', label: 'Combined Analysis', desc: 'All-in-one analysis using trend, liquidity, order blocks, FVG, sessions and more.', colors: ['#8B5CF6', '#5B2EFF'], glyph: { t: 'candles' }, host: 'ict', score: true },
-  { k: 'cr', label: 'CR (Chart Reader) Analysis', desc: 'Chart Reader reads the live candles with every method and gives entry, stop loss and 3 take profits, drawn on the chart.', colors: ['#22D3EE', '#0E7490'], glyph: { t: 'mci', n: 'chart-areaspline' }, host: 'cr' },
+  { k: 'cr', label: 'PR (PoiReader) Analysis', desc: 'PoiReader reads the live candles with every method and gives entry, stop loss and 3 take profits, drawn on the chart.', colors: ['#22D3EE', '#0E7490'], glyph: { t: 'mci', n: 'chart-areaspline' }, host: 'cr' },
   { k: 'ict', label: 'ICT Analysis', desc: 'Smart money concepts, liquidity sweeps, FVG, order blocks, killzones, OTE & more.', colors: ['#4C8DFF', '#2457E6'], glyph: { t: 'ion', n: 'locate' }, host: 'ict', score: true },
   { k: 'smc', label: 'SMC Analysis', desc: 'Market structure, BOS/CHoCH, demand/supply zones, liquidity pools.', colors: ['#34D399', '#0F9D63'], glyph: { t: 'mci', n: 'sitemap' }, host: 'ict', score: true },
   { k: 'topdown', label: 'Top-Down Analysis', desc: 'Multi-timeframe approach with trend, key levels and confluence.', colors: ['#FFB62E', '#FF7A18'], glyph: { t: 'ion', n: 'layers' }, host: 'topdown', score: true },

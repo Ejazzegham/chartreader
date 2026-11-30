@@ -1,4 +1,4 @@
-// Chart Reader license server. Zero dependencies (Node 18+):  FIREBASE_PROJECT_ID=your-project ADMIN_EMAILS=you@x.com GEMINI_API_KEY=... node server.js
+// PoiReader license server. Zero dependencies (Node 18+):  FIREBASE_PROJECT_ID=your-project ADMIN_EMAILS=you@x.com GEMINI_API_KEY=... node server.js
 // Login is done by Firebase Auth in the app; this server only verifies the Firebase ID token and then handles trials, payments, admin and the Gemini proxy.
 const http = require('http'), fs = require('fs'), crypto = require('crypto');
 const PORT = process.env.PORT || 8081, DBF = process.env.DB_FILE || './db.json';

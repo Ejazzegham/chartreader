@@ -1,6 +1,6 @@
-# Chart Reader API — runs on Cloudflare, no server of your own
+# PoiReader API — runs on Cloudflare, no server of your own
 
-This folder is the Chart Reader server. It runs as a Cloudflare **Worker + Durable Object**: there is no computer to keep
+This folder is the PoiReader server. It runs as a Cloudflare **Worker + Durable Object**: there is no computer to keep
 switched on and no tunnel. Free plan, no credit card needed.
 
 ## What runs where
