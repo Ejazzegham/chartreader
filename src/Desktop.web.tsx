@@ -1,11 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, Image, TextInput, ScrollView } from 'react-native';
 import { useApp } from './store';
 import { Icon, BellButton } from './ui';
 import { LogoMark } from './Brand';
 import { NAV } from './nav';
 import { Coin } from './MarketWidgets';
-import { useLayout, useRealWindow } from './win';
+import { useLayout, useRealWindow, SITE_MAX } from './win';
 import { SYMBOLS, Sym, flags, subscribeFeed } from './markets';
 import { setDash, groupOf } from './dash';
 import { sheet } from './sheet';
@@ -31,10 +31,14 @@ const TRANS = { transitionProperty: 'background-color, border-color, box-shadow,
 function TopNav() {
   const { th, t, tab, setTab, account, avatar, lic, setAdminOpen, setHelpOpen, setHistOpen, supportUnread, adminBadge, logout, settings, loggedIn, setAuthOpen } = useApp(), lang = settings.lang;
   const L = useLayout();
-  const compact = L.full < 1280, H = useRealWindow().height, navH = compact ? 54 : NAV_H; // compact = phone / tablet / small laptop: logo, icons and a menu button
+  // The bar sizes itself to what actually fits. tier 0 = roomy (labels everywhere), 1 = normal, 2 = slim (icons only on the right), 3 = compact (logo, icons and a menu button).
+  // After every render the bar measures itself; if the links collide with the right-hand buttons it drops one tier and measures again (all before the browser paints),
+  // so it fits every resolution, browser zoom and Windows text scaling without hard-coded breakpoints. A window that grows starts again from the roomiest tier.
+  const [tier, setTier] = useState(L.full < 900 ? 3 : 0), rowRef = useRef<any>(null), gapRef = useRef<any>(null), lastW = useRef('');
+  const compact = tier >= 3, H = useRealWindow().height, navH = compact ? 54 : NAV_H;
   const [menu, setMenu] = useState<'' | 'tools' | 'user' | 'nav'>(''), [searchOpen, setSearchOpen] = useState(false), [q, setQ] = useState(''), [editOpen, setEditOpen] = useState(false);
   const ref = useRef<TextInput>(null);
-  const paid = lic.admin || lic.status === 'paid', slim = L.full < 1400, wide = L.full >= 1700; // slim: icons only on the right; wide: Admin label + Upgrade button too
+  const paid = lic.admin || lic.status === 'paid', slim = tier >= 2, wide = tier === 0; // slim: icons only on the right; wide: Admin label + Upgrade button too
   const dk = th.dark, ink = dk ? '#FFFFFF' : NAVY, mute = dk ? '#94A3B8' : '#475569', rule = dk ? '#2A3447' : '#D8DEE9', soft = dk ? 'rgba(255,255,255,0.14)' : 'rgba(17,26,58,0.1)';
   // Frosted glass. Lavender + ice-blue tint under the white sheen keeps the dark navy text readable on the site's backdrop; the dark theme uses a deep-violet glass instead.
   const glassFill = dk ? 'linear-gradient(#121826, #121826)' : 'linear-gradient(#FFFFFF, #FFFFFF)'; // solid box: dark (Dark theme) or white (Light theme)
@@ -42,6 +46,16 @@ function TopNav() {
   const chip = (s: any, extra: any = {}) => ({ backgroundColor: s.hovered ? (dk ? '#243044' : '#EEF2F8') : (dk ? '#1A2233' : '#F4F6FA'), borderWidth: 1, borderColor: dk ? '#2A3447' : '#D8DEE9', boxShadow: dk ? 'inset 0 1px 0 rgba(255,255,255,0.06)' : '0 6px 16px -10px rgba(15,23,42,0.3)', cursor: 'pointer', ...TRANS, ...extra }) as any;
   const toolTabs = TOOLS.map((x) => x[0]);
   const padX = compact ? 12 : slim ? 14 : wide ? 28 : 20, radius = 6;
+  useLayoutEffect(() => {
+    const key = [L.full, account?.name, lic.admin, loggedIn, paid, adminBadge.chats + adminBadge.pays > 0, lang].join('|'); // anything that changes how much the bar must hold
+    if (lastW.current !== key) { lastW.current = key; setTier(L.full < 900 ? 3 : 0); return; }
+    if (tier >= 3) return;
+    const row = rowRef.current as HTMLElement | null, gap = gapRef.current as HTMLElement | null;
+    if (!row || !row.getBoundingClientRect || !gap) return;
+    const kids = row.children, last = kids[kids.length - 1] as HTMLElement | undefined, rr = row.getBoundingClientRect();
+    const clipped = !!last && last.getBoundingClientRect().right > rr.right - padX + 1; // the last button sticks out past the bar's padding
+    if (clipped || gap.getBoundingClientRect().width < 20) setTier(tier + 1); // or there is no breathing room left between the links and the buttons
+  });
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setSearchOpen(true); setTimeout(() => ref.current?.focus(), 30); } if (e.key === 'Escape') { setSearchOpen(false); setMenu(''); } };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
@@ -104,15 +118,15 @@ function TopNav() {
   const plain = (s: any) => ({ width: 38, height: 38, borderRadius: 6, alignItems: 'center', justifyContent: 'center', cursor: 'pointer', backgroundColor: s.hovered ? (dk ? '#1A2233' : '#EEF2F8') : 'transparent', ...TRANS }) as any;
   const vdiv = <View style={{ width: 1, height: 26, backgroundColor: dk ? 'rgba(255,255,255,0.22)' : 'rgba(15,23,42,0.18)', marginHorizontal: slim ? 4 : 10 }} />;
   return (
-    <View style={{ zIndex: 30, paddingTop: 12, paddingBottom: 8, alignItems: 'center' }}>
+    <View style={{ zIndex: 30, paddingTop: 12, paddingBottom: 8, alignItems: 'center', width: '100%', paddingHorizontal: L.full >= 700 ? 32 : 16 }}>
       <EditProfile visible={editOpen} onClose={() => setEditOpen(false)} />
       {(menu !== '' || searchOpen) && <Pressable onPress={() => { setMenu(''); setSearchOpen(false); }} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 29 } as any} />}
-      <View style={{ height: navH, width: compact ? '96%' : '94%', borderRadius: radius, zIndex: 31 }}>
+      <View style={{ height: navH, width: '100%', maxWidth: SITE_MAX - 64, borderRadius: radius, zIndex: 31 }}>
         {/* glass layer: frosted fill, white rim, soft ambient shadow and a glossy top highlight */}
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius, borderWidth: 1, borderColor: rule, backgroundImage: glassFill, ...glassFx, boxShadow: dk ? '0 20px 50px -20px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.18)' : '0 22px 48px -20px rgba(15,23,42,0.45), 0 4px 14px -6px rgba(15,23,42,0.18), inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(255,255,255,0.4)', overflow: 'hidden' } as any}>
           <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '55%', backgroundImage: dk ? 'linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0))' : 'linear-gradient(180deg, rgba(255,255,255,0.5), rgba(255,255,255,0))' } as any} />
         </View>
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: padX, gap: slim ? 2 : 6 }}>
+        <View ref={rowRef} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: padX, gap: slim ? 2 : 6 }}>
           <Pressable onPress={() => setTab(0)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, cursor: 'pointer' } as any}>
             <LogoMark size={40} radius={0} bare />
             {L.full >= 350 && <View>
@@ -127,7 +141,7 @@ function TopNav() {
             {link('Tools', menu === 'tools' || toolTabs.includes(tab), () => setMenu(menu === 'tools' ? '' : 'tools'), true)}
           </View>
           </>)}
-          <View style={{ flex: 1, minWidth: 8 }} />
+          <View ref={gapRef} style={{ flex: 1, minWidth: 8 }} />
           <Pressable accessibilityRole="button" accessibilityLabel="Search" onPress={() => { setSearchOpen((v) => !v); setMenu(''); setTimeout(() => ref.current?.focus(), 30); }} style={plain}>
             <Icon name="search-outline" size={20} color={ink} />
           </Pressable>

@@ -8,7 +8,7 @@ import { Coin } from '../MarketWidgets';
 import TerminalChart, { Hit } from '../TerminalChart';
 import PositionSheet from '../PositionSheet';
 import { PageFooter } from '../SiteFooter';
-import { useRealWindow } from '../win';
+import { useRealWindow, SITE_MAX } from '../win';
 import { SYMBOLS, EXTRA, db, quotes, setWatch, useFeed, symOf, TFS, chg, priceDec, loadCrypto, toggleFav, isClosed } from '../markets';
 import { futAligned } from '../fallback';
 import { perPoint, usdPerQuote, lotUnits, lotSpec, parseLots, lotsError, fmtLots } from '../lots';
@@ -126,7 +126,7 @@ export default function ManualTradeDesk() {
   const curve = useMemo(() => { let b = START; const c = [b]; demoTrades.forEach((j) => { b += j.pnl; c.push(b); }); c.push(equity); return c; }, [journal, equity]);
 
   const stats = useMemo(() => demoStats(demoTrades, START), [journal, START, acct.resetAt]);
-  const contentW = Math.min(W, 1280) - (W < 1120 ? 32 : 64);
+  const contentW = Math.min(W, SITE_MAX) - (W < 1120 ? 32 : 64);
   const doReset = (v: number) => {
     if (positions.length || signals.some((x) => x.status === 'open')) { toast('Close all open positions and running trades before resetting the account.', 'bad'); return; }
     setAcct({ start: v, resetAt: Date.now() }); toast(`Paper account reset to ${money(v)}.`, 'good');
@@ -151,7 +151,7 @@ export default function ManualTradeDesk() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: dark ? th.bg : '#F6F7F9' }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-      <View style={{ flex: 1, width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: W < 1120 ? 16 : 32, paddingVertical: 24, gap: 20 }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: W < 1120 ? 16 : 32, paddingVertical: 24, gap: 20 }}>
 
         {/* ---- hero: the same banner as every other page */}
         <HeroBanner fx="paper" icon="swap-vertical" tag="Paper Trading" title="Trade Live with Confidence" subtitle="Practise on live prices with an MT5-style Buy / Sell ticket, stop loss, take profit and partial close. Signals, live trades, every closed trade and your insights are in the journal below. No real money."

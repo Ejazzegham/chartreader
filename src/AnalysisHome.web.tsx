@@ -6,7 +6,7 @@ import { Icon, HeroBanner } from './ui';
 import { Coin } from './MarketWidgets';
 import { MDEFS, MDef, mdef } from './MethodArt';
 import { SYMBOLS, symOf, chg, setWatch, useFeed, SESSIONS, sessionOpen, fxWeekendClosed, isBad } from './markets';
-import { useRealWindow } from './win';
+import { useRealWindow, SITE_MAX } from './win';
 import { usePal, useSetup, Panel, Spark, SentimentCard, LevelsCard, TfTabs, ChartHeader, ChartBody, FillChart, Footer, useGo } from './DesktopHome.web';
 
 // The website's Analysis page (when no method is open), designed like the "Analysis" mockup: alert scanner with notification preferences,
@@ -335,7 +335,7 @@ function Latest({ w, openAll }: { w: number; openAll: () => void }) {
 
 function Hero({ w }: { w: number }) {
   return (
-    <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 24 }}>
+    <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 24 }}>
       <HeroBanner fx="analysis" icon="analytics" title="Trading Analysis" subtitle="Get in-depth market analysis, real-time insights and professional trading tools to make better decisions."
         features={[{ icon: 'stats-chart', title: 'Live Market Data', sub: 'Real-time price & charts' }, { icon: 'git-network', title: 'Technical Analysis', sub: 'Indicators & patterns' }, { icon: 'pulse', title: 'Market Sentiment', sub: 'Bullish / Bearish' }, { icon: 'shield-checkmark', title: 'Risk Management', sub: 'Plan & protect' }]} />
     </View>
@@ -398,7 +398,7 @@ export default function AnalysisHome({ cfg, setC, probs, onOpenMethod, onPair, t
   return (
     <ScrollView style={{ flex: 1, backgroundColor: P.alt }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <Hero w={w} />
-      <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 24, paddingBottom: 30, gap: 22 }}>
+      <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 24, paddingBottom: 30, gap: 22 }}>
         {top}
         {!hideNote && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 6, borderWidth: 1, borderColor: P.blue + '33', backgroundColor: P.soft }}>

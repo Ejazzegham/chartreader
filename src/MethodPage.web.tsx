@@ -6,7 +6,7 @@ import { useApp } from './store';
 import { Icon } from './ui';
 import { MDef } from './MethodArt';
 import MarketsPanel from './MarketsPanel';
-import { useRealWindow, WidthCtx } from './win';
+import { useRealWindow, WidthCtx, SITE_MAX } from './win';
 import { usePal, useSetup, Panel, Footer, useGo, Btn } from './DesktopHome.web';
 import { Sessions, SectionHead, Honeycomb, HexBadge, hexOrder, hexColor } from './AnalysisHome.web';
 
@@ -158,7 +158,7 @@ export default function MethodPage({ m, visible, symId, sym, onOpenMethod, onPai
   return (
     <ScrollView ref={scroller} style={{ flex: 1, backgroundColor: P.alt, display: visible ? 'flex' : 'none' } as any} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <LinearGradient pointerEvents="none" colors={['transparent', 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 330 }} />
-      <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 24, paddingBottom: 30, gap: 22 }}>
+      <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 24, paddingBottom: 30, gap: 22 }}>
         {top}
         <MethodBand cur={m?.k} onOpen={onOpenMethod} />
         <View style={{ flexDirection: two ? 'row' : 'column', gap: 22, alignItems: 'flex-start' }}>

@@ -8,7 +8,7 @@ import { Coin, CandleChart } from './MarketWidgets';
 import { useFeed, chg, symOf, SYMBOLS, watchCandles, toggleFav, setWatch, isBad, Candle, sourceLabel } from './markets';
 import { analyzeAll } from './refine';
 import { qualify } from './verdict';
-import { useRealWindow } from './win';
+import { useRealWindow, SITE_MAX } from './win';
 import { Footer, useGo } from './SiteFooter';
 export { Footer, useGo };
 import { useDash, setDash, groupOf } from './dash';
@@ -254,7 +254,7 @@ function Hero({ w, go }: { w: number; go: (t: number) => void }) {
   const c = chg(s.sym.id);
   return (
     <View style={{ backgroundColor: P.bg }}>
-      <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: w >= 700 ? 32 : 16, paddingTop: 24, paddingBottom: 40, gap: 24 }}>
+      <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: w >= 700 ? 32 : 16, paddingTop: 24, paddingBottom: 40, gap: 24 }}>
         <HomeHero go={go} />
         <View style={{ flexDirection: two ? 'row' : 'column', gap: 20, alignItems: 'stretch' }}>
           <Panel style={{ flex: 1, minWidth: 0, width: two ? undefined : '100%', padding: 16, gap: 10 }}>
@@ -316,7 +316,7 @@ function Overview({ w, go }: { w: number; go: (t: number, market?: string) => vo
   const meta: Record<string, [string, string]> = { forex: ['cash', 'Forex'], crypto: ['logo-bitcoin', 'Crypto'], metals: ['layers', 'Metals'], deriv: ['flash', 'Deriv'] };
   return (
     <View style={{ backgroundColor: P.section, zIndex: openG ? 50 : 1 }}>{/* above the next section while a pair list is open */}
-      <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: 32, paddingVertical: 44, gap: 24 }}>
+      <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: 32, paddingVertical: 44, gap: 24 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 16 }}>
           <View style={{ flex: 1, gap: 8 }}>
             <Pill text="Live Market Data" tone={P.onBackAccent} />
@@ -395,7 +395,7 @@ function MultiTf({ w, go }: { w: number; go: (t: number) => void }) {
   );
   return (
     <View style={{ backgroundColor: P.alt, zIndex: 0 }}>
-      <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: 32, paddingVertical: 48, flexDirection: three ? 'row' : 'column', alignItems: 'stretch', gap: 24 }}>
+      <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: 32, paddingVertical: 48, flexDirection: three ? 'row' : 'column', alignItems: 'stretch', gap: 24 }}>
         {/* the intro sits in its own frosted box so every line stays readable on the animated backdrop */}
         <Panel style={{ width: three ? 330 : '100%', padding: 24, gap: 14, justifyContent: 'center' }}>
           <Pill text="Powerful Analysis Tools" tone={P.blue} />
@@ -431,7 +431,7 @@ function Why({ w }: { w: number }) {
   const P = usePal();
   return (
     <View style={{ backgroundColor: P.section }}>
-      <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 52, paddingBottom: 28, gap: 28 }}>
+      <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 52, paddingBottom: 28, gap: 28 }}>
         <View style={{ alignItems: 'center', gap: 8 }}>
           <Text style={{ color: P.onBack, fontSize: 28, fontWeight: '700', letterSpacing: -0.7, textAlign: 'center' }}>Why Choose PoiReader?</Text>
           <Text style={{ color: P.onBackDim, fontSize: 15.5, textAlign: 'center' }}>Everything you need for smarter, more confident trading.</Text>
@@ -453,7 +453,7 @@ function Why({ w }: { w: number }) {
 // "Our community around the world": the signup map + visitor counter (SignupMap.tsx), so the logged-in Home shows it too.
 function Members({ w }: { w: number }) {
   return (
-    <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: w >= 700 ? 32 : 16, paddingVertical: 24 }}>
+    <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: w >= 700 ? 32 : 16, paddingVertical: 24 }}>
       <SignupMap />
     </View>
   );
@@ -463,7 +463,7 @@ function Cta({ w, go }: { w: number; go: (t: number) => void }) {
   const P = usePal(), wide = w >= 800;
   return (
     <View style={{ backgroundColor: P.section }}>
-      <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: w >= 700 ? 32 : 16, paddingBottom: 48 }}>
+      <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: w >= 700 ? 32 : 16, paddingBottom: 48 }}>
         <View style={{ borderRadius: 6, overflow: 'hidden', backgroundColor: HERO_BG, borderWidth: 1, borderColor: '#1C2E56', flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'flex-start', gap: 22, paddingVertical: 32, paddingHorizontal: 32 }}>
           <HeroFx />
           <View style={{ flex: 1, gap: 8 }}>

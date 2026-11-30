@@ -6,7 +6,7 @@ import { useApp } from './store';
 import { Icon, HeroBanner } from './ui';
 import { noteSurface, Fineprint } from './Note';
 import { glassWeb } from './sheet';
-import { useRealWindow } from './win';
+import { useRealWindow, SITE_MAX } from './win';
 import { usePal, Footer, useGo } from './DesktopHome.web';
 import { Notices } from './Desktop.web';
 import { SUPPORT_EMAIL } from './license';
@@ -217,12 +217,12 @@ export default function GuideHome({ active }: Props) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: P.alt, display: active ? 'flex' : 'none' } as any} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       {/* hero: same banner as every other page */}
-      <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: pad, paddingTop: 24 }}>
+      <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: pad, paddingTop: 24 }}>
         <HeroBanner fx="guide" icon="book-outline" tag="Guide & Tutorials" title="How to Use PoiReader" subtitle="Follow this step-by-step guide to learn how to use the platform, find the right tools, and make the most of your trading experience."
           features={hero.map((h) => ({ icon: h.icon, title: h.t, sub: h.s }))} />
       </View>
 
-      <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: pad, paddingTop: 24, paddingBottom: 34, gap: 34 }}>
+      <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: pad, paddingTop: 24, paddingBottom: 34, gap: 34 }}>
         <Notices flush />
 
         {/* intro strip */}

@@ -5,7 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Icon, HeroBanner } from './ui';
 import { Coin } from './MarketWidgets';
 import { SYMBOLS, Sym, chg, isBad, useFeed, setWatch, toggleFav, symOf } from './markets';
-import { useRealWindow } from './win';
+import { useRealWindow, SITE_MAX } from './win';
 import { useHeadlines, ago, tone, safeHttpUrl } from './headlines';
 import { usePal, useSetup, Panel, Spark, TfTabs, ChartBody, Footer, Btn, useGo } from './DesktopHome.web';
 import { Sessions } from './AnalysisHome.web';
@@ -57,7 +57,7 @@ function Head({ icon, title, sub, right, onRight }: { icon: string; title: strin
 // ---------- hero
 function Hero({ w, setCat, live }: { w: number; setCat: (k: CatKey) => void; live: boolean }) {
   return (
-    <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 24 }}>
+    <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 24 }}>
       <HeroBanner fx="markets" icon="pulse" title="Global Markets" subtitle="Explore forex, crypto, indices, commodities and more. Live prices, real-time data and powerful tools."
         features={[{ icon: 'flash', title: 'Live Prices', sub: live ? 'Real-time data' : 'Connecting…' }, { icon: 'stats-chart', title: 'Market Analysis', sub: 'Trends & insights' }, { icon: 'star', title: 'Watchlists', sub: 'Track your favorites' }, { icon: 'construct', title: 'Advanced Tools', sub: 'Make better decisions' }]} />
     </View>
@@ -350,7 +350,7 @@ export default function MarketsHome({ active, onSelect }: Props) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: P.alt, display: active ? 'flex' : 'none' } as any} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <Hero w={w} setCat={(k) => setCat(k)} live={live} />
-      <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 24, paddingBottom: 30, gap: 22 }}>
+      <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 24, paddingBottom: 30, gap: 22 }}>
         <CatCards w={w} cat={cat} setCat={(k) => { setCat(k); setQ(''); }} counts={counts} live={live} />
         <View style={{ flexDirection: two ? 'row' : 'column', gap: 22, alignItems: 'flex-start' }}>{left}{right}</View>
         <View style={{ flexDirection: bottom ? 'row' : 'column', gap: 22, alignItems: 'stretch' }}>

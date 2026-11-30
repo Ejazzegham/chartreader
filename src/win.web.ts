@@ -3,7 +3,10 @@ import { useWindowDimensions as real } from 'react-native';
 
 // Website layout: the same design on every screen size (top bar, page area). The phone app (native) keeps its own layout in win.ts.
 // Every screen sizes itself from useWindowDimensions().width, which here is the width of the PAGE area, not of the browser window.
-export const SIDEBAR_W = 0, RAIL_W = 340, PHONE_MAX = 640, DESKTOP_MIN = 900, RAIL_MIN = 1240, PAGE_MAX = 1248; // = 1280 (the width of the navbar, heroes and sections) minus the 16 px page padding each side, so every page lines up
+export const SIDEBAR_W = 0, RAIL_W = 340, PHONE_MAX = 640, DESKTOP_MIN = 900, RAIL_MIN = 1240;
+// SITE_MAX = the widest the website grows (navbar, heroes, sections, footer all use it). Below it the site fills the whole window; above it (ultra-wide monitors) it stays centred.
+// PAGE_MAX = SITE_MAX minus the 16 px page padding each side, so every page lines up.
+export const SITE_MAX = 1920, PAGE_MAX = SITE_MAX - 32;
 export type LayoutInfo = { mode: 'phone' | 'desktop'; sidebar: number; rail: number; content: number; full: number };
 
 export function layoutFor(w: number): LayoutInfo {

@@ -4,7 +4,7 @@ import { useApp } from './store';
 import { Icon } from './ui';
 import { BAHU_URL, LogoMark } from './Brand';
 import { setDash } from './dash';
-import { useRealWindow } from './win';
+import { useRealWindow, SITE_MAX } from './win';
 
 // THE website footer. One component, used by every page (the *Home.web.tsx pages, the method pages, and every page built with <Screen>).
 // Change it here and it changes everywhere. The phone app has no footer (SiteFooter.tsx returns nothing).
@@ -22,7 +22,7 @@ export function Footer({ w, go }: { w: number; go: (t: number, market?: string) 
   const social = ['logo-twitter', 'logo-youtube', 'paper-plane', 'logo-linkedin', 'logo-instagram'];
   return (
     <View style={{ backgroundColor: '#0A1A4A' }}>
-      <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 38, paddingBottom: 18, gap: 26 }}>
+      <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 38, paddingBottom: 18, gap: 26 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 36, justifyContent: 'space-between' }}>
           <View style={{ width: w >= 900 ? 290 : '100%', gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

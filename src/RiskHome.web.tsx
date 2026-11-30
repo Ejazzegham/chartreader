@@ -6,7 +6,7 @@ import { useApp } from './store';
 import { Icon, HeroBanner } from './ui';
 import { Note } from './Note';
 import { SYMBOLS, useFeed } from './markets';
-import { useRealWindow } from './win';
+import { useRealWindow, SITE_MAX } from './win';
 import { usePal, Panel, Footer, useGo } from './DesktopHome.web';
 import { Notices } from './Desktop.web';
 import { perPoint, suggestLots, lotSpec, lotUnits, parseLots, lotsError, fmtLots } from './lots';
@@ -184,7 +184,7 @@ export default function RiskHome() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: P.bg }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       {/* hero: same banner as every other page */}
-      <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: pad, paddingTop: 24 }}>
+      <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: pad, paddingTop: 24 }}>
         <HeroBanner fx="risk" icon="calculator" tag="Risk & TP Planner" title="Plan Your Trades with Confidence" subtitle="Calculate your position size, set stop loss and take profit levels, and manage your risk with precision."
           features={[
             { icon: 'calculator', title: 'Position Size', sub: 'Trade with the right size' },
@@ -194,7 +194,7 @@ export default function RiskHome() {
           ]} />
       </View>
 
-      <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: pad, paddingTop: 24, paddingBottom: 40, gap: 22 }}>
+      <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: pad, paddingTop: 24, paddingBottom: 40, gap: 22 }}>
         <Notices flush />
         {!!from && <View style={{ padding: 12, borderRadius: 6, borderWidth: 1, borderColor: P.blue, backgroundColor: P.soft }}><Text style={{ color: P.head, fontSize: 13 }}>{t('prefilled')} {from}</Text></View>}
 

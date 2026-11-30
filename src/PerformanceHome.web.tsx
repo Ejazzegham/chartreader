@@ -5,7 +5,7 @@ import Svg, { Line, Circle, Polyline, Text as SText } from 'react-native-svg';
 import { useApp } from './store';
 import { Icon, HeroBanner } from './ui';
 import { quotes, setWatch } from './markets';
-import { useRealWindow } from './win';
+import { useRealWindow, SITE_MAX } from './win';
 import { usePal, Panel, Footer, useGo } from './DesktopHome.web';
 import { Notices } from './Desktop.web';
 import { totalR } from './trades';
@@ -199,7 +199,7 @@ export default function PerformanceHome() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: P.bg }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-      <View style={{ width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: pad, paddingTop: 24, gap: 20 }}>
+      <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: pad, paddingTop: 24, gap: 20 }}>
         <Notices flush />
 
         {/* hero: same banner as every other page */}

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, ScrollView, TextInput, Linking } from 'react-native';
 import { Icon, HeroBanner } from './ui';
 import { Note, Fineprint } from './Note';
-import { useRealWindow } from './win';
+import { useRealWindow, SITE_MAX } from './win';
 import { useHeadlines, ago, tone, safeHttpUrl, Topic, Headline } from './headlines';
 import { useNews, newsRisk, fmtIn, localTime, Impact, NewsEvent } from './news';
 import { usePal, Footer, useGo } from './DesktopHome.web';
@@ -244,7 +244,7 @@ export default function NewsHome({ active }: Props) {
   const pad = w >= 700 ? 32 : 16, wide = w >= 1120;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: P.bg, display: active ? 'flex' : 'none' } as any} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-      <View style={{ flex: 1, width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: pad, paddingTop: 24, paddingBottom: 28, gap: 14 }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: pad, paddingTop: 24, paddingBottom: 28, gap: 14 }}>
         <HeroBanner fx="news" icon="newspaper" tag="Market News" title="News" subtitle={`Live market headlines and the economic calendar in one place. See what is moving the markets, which releases carry high impact and exactly when they land in your own time zone${stamp ? ` · updated ${localTime(stamp)}` : ''}.`}
           features={[
             { icon: 'calendar-outline', title: 'Economic calendar', sub: 'Impact, forecast and previous' },
