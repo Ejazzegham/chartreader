@@ -4,7 +4,7 @@ import { Vibration } from 'react-native';
 import { notify as notice, askNotifyPermission } from './dialog';
 import { IS_WEB } from './net';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { yahooId, yahooOnly, yahooQuote, yahooCandles, noteSpot, futAligned } from './fallback';
+import { yahooId, yahooOnly, yahooQuote, yahooCandles, noteSpot, isFutProxy, feedKind, OIL_IDS } from './fallback';
 import { remote } from './remote';
 import { isBn, bnRaw, bnId, QUOTES, bnPairs, loadBnPairs, bnTickers, watchBnCandles } from './crypto';
 import { withVolume } from './volumeFeed';
@@ -69,6 +69,7 @@ export const quotes: Record<string, Q> = {};
 const opens: Record<string, number> = {};
 const bad = new Set<string>();
 const closedSet = new Set<string>();
+const lastTickBy: Record<string, number> = {}; // symbol -> when Deriv last ticked it (the backup fills a pair that Deriv is NOT ticking, even while other pairs are alive)
 export const flags = { status: 'connecting' as 'connecting' | 'live' | 'offline', got: false, lastTick: 0, backup: false };
 export const db = { favs: ['frxEURUSD', 'cryBTCUSD', 'frxXAUUSD', 'R_100'] as string[], alerts: [] as PriceAlert[] };
 export const isBad = (id: string) => bad.has(id);
@@ -266,6 +267,7 @@ const onTick = (d: any) => {
     ...(bid > 0 && ask > bid ? { bid, ask } : {}), // Deriv sends the bid and the ask with every tick: that is its spread
   };
   closedSet.delete(tk.symbol);
+  lastTickBy[tk.symbol] = Date.now();
   noteSpot(tk.symbol, price); // gold / silver: keeps the spot-vs-futures gap of the backup source up to date
   flags.lastTick = Date.now(); flags.backup = false;
   checkAlerts(tk.symbol, price);
@@ -285,20 +287,23 @@ let fbT: any = null;
 const fbLoop = async () => {
   fbT = null;
   if (users === 0 && !db.alerts.length) return;
-  if (Date.now() - flags.lastTick > 15000) { // Deriv is not delivering ticks: fill forex/metals/crypto from the backup source
-    for (const s of SYMBOLS.filter((x) => tickReq.has(x.id))) {
-      if (!yahooId(s.id) || bnId(s.id)) continue; // crypto never takes a Yahoo price: Binance only
-      try {
-        const r = await yahooQuote(s.id), o = quotes[s.id];
-        if (!r) continue;
-        opens[s.id] = r.prev;
-        const ok = futAligned(s.id); // gold / silver: the backup is a futures price, only used once its gap to spot is known
-        quotes[s.id] = { price: r.price, open: r.prev, dec: o?.dec ?? decOf(r.price), pts: [...(o?.pts ?? []), r.price].slice(-40), dir: o ? Math.sign(r.price - o.price) || o.dir : 0, ...(ok ? {} : { fut: true }) };
-        flags.backup = true; if (ok) checkAlerts(s.id, r.price);
-      } catch {}
-    }
-    notify();
+  // Per pair, not for the whole feed: a pair that Deriv is not ticking (its market is closed there, the symbol is missing, or the feed is down) is filled from the
+  // backup source, even while other Deriv pairs are alive. Before, one live Volatility index kept this switched off and gold stayed blank.
+  // Gold / silver backup prices are SPOT (see fallback.ts): yahooQuote gives nothing rather than a futures price.
+  let any = false;
+  for (const s of SYMBOLS.filter((x) => tickReq.has(x.id))) {
+    if (!yahooId(s.id) || bnId(s.id)) continue; // crypto never takes a Yahoo price: Binance only
+    if (Date.now() - (lastTickBy[s.id] ?? 0) < 15000) continue;
+    try {
+      const r = await yahooQuote(s.id), o = quotes[s.id];
+      if (!r) continue;
+      opens[s.id] = r.prev;
+      quotes[s.id] = { price: r.price, open: r.prev, dec: o?.dec ?? decOf(r.price), pts: [...(o?.pts ?? []), r.price].slice(-40), dir: o ? Math.sign(r.price - o.price) || o.dir : 0 };
+      flags.backup = true; any = true;
+      checkAlerts(s.id, r.price);
+    } catch {}
   }
+  if (any) notify();
   fbT = setTimeout(fbLoop, 20000);
 };
 
@@ -444,6 +449,18 @@ export function derivTickBars(sym: string, gran: number, fromT: number, alive: (
 }
 
 const NODATA = 'No chart data received. Check your internet connection (or VPN) and tap Retry.';
+const NODATA_SPOT = 'No verified SPOT price right now. The backup source only has futures for gold and silver, and the app never shows futures as spot. Tap Retry in a moment.';
+
+// Which feed the price and candles on screen really come from (a small label under the chart), so a difference to another site can be explained at a glance.
+export const sourceLabel = (id: string, src: string): string => {
+  if (src === 'binance') return 'Binance spot · live';
+  if (src === 'deriv') return 'Deriv · live';
+  if (src !== 'backup') return '';
+  if (OIL_IDS.includes(id)) return 'Front-month futures (Yahoo, can run ~10 min late)';
+  if (id === 'frxDXY') return 'US Dollar Index (Yahoo)';
+  if (isFutProxy(id)) return feedKind[id] === 'adjusted' ? 'Futures matched to spot (backup)' : 'Spot · Yahoo, checked against gold-api.com';
+  return 'Backup feed (Yahoo)';
+};
 
 // Live candles from Deriv (history, then streaming). If Deriv stays silent for 6s, forex/metals/crypto fall back
 // to the backup source (refreshed every 10s). Returns an unsubscribe function.

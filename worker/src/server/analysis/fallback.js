@@ -1,8 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.resetFutGap = exports.futAligned = exports.futGap = exports.isFutProxy = exports.yahooCarriesVolume = exports.yahooOnly = exports.OIL_IDS = exports.yahooId = void 0;
+exports.feedKind = exports.spotSymbol = exports.resetFutGap = exports.futAligned = exports.futGap = exports.isFutProxy = exports.yahooCarriesVolume = exports.yahooOnly = exports.OIL_IDS = exports.yahooId = void 0;
 exports.parseCandles = parseCandles;
 exports.noteSpot = noteSpot;
+exports.goldApiSpot = goldApiSpot;
 exports.yahooCandles = yahooCandles;
 exports.yahooVolume = yahooVolume;
 exports.yahooVolumeMulti = yahooVolumeMulti;
@@ -27,7 +28,7 @@ exports.yahooOnly = yahooOnly;
 // Markets whose Yahoo candles carry their OWN exchange volume (the futures contract is the chart). DXY is not one of them: its candles are the spot index.
 const yahooCarriesVolume = (id) => exports.OIL_IDS.includes(id);
 exports.yahooCarriesVolume = yahooCarriesVolume;
-const RANGE = { 60: ['1m', '1d'], 180: ['1m', '1d'], 300: ['5m', '5d'], 900: ['15m', '5d'], 1800: ['30m', '1mo'], 3600: ['60m', '1mo'], 7200: ['60m', '3mo'], 14400: ['60m', '3mo'], 86400: ['1d', '1y'] };
+const RANGE = { 60: ['1m', '5d'], 180: ['1m', '5d'], 300: ['5m', '5d'], 900: ['15m', '5d'], 1800: ['30m', '1mo'], 3600: ['60m', '1mo'], 7200: ['60m', '3mo'], 14400: ['60m', '3mo'], 86400: ['1d', '1y'] };
 // Two Yahoo hosts serve the same data: if one is blocked or slow on this network the other is tried (each with its own time limit).
 const HOSTS = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
 async function get(y, interval, range) {
@@ -71,11 +72,11 @@ function parseCandles(res, gran, count = 120) {
     }
     return out.slice(-count);
 }
-// ---- Gold and silver: the backup source has no SPOT symbol, it serves the COMEX FUTURES contract (GC=F, SI=F).
-// Futures trade above spot (gold: usually $5 to $15, and the gap moves). Mixing the two inside one trade makes a setup that was built on futures
-// candles "touch" its entry and targets on a spot quote that never got there (or the other way round). So whenever the main feed (Deriv, spot) is seen
-// we measure the gap once in a while and take it off every backup price and candle; the backup then lines up with spot / TradingView / your broker.
-// When no gap has been measured yet, the backup price is NOT trusted for logged setups or alarms (futAligned = false).
+// ---- Futures-to-spot gap (the LAST-RESORT path for gold / silver, and the small forex gap) ----
+// Yahoo's futures contracts (GC=F, SI=F) trade ABOVE spot (gold: usually $15 to $35, and the gap moves). Mixing the two inside one trade makes a setup
+// built on futures candles "touch" its entry and targets on a spot quote that never got there. Gold / silver now read real SPOT first (see
+// "GOLD AND SILVER" below); only when that cannot be verified are futures used, and then only after the gap to a REAL spot price (a Deriv tick or
+// gold-api.com) was measured and taken off. With no measured gap there is no gold price at all (futAligned = false), never a raw futures price.
 const FUT_PROXY = new Set(['frxXAUUSD', 'frxXAGUSD']);
 const isFutProxy = (id) => FUT_PROXY.has(id);
 exports.isFutProxy = isFutProxy;
@@ -89,7 +90,7 @@ const futGap = (id, now = Date.now()) => { const g = gapOf.get(id); return g && 
 exports.futGap = futGap;
 const futAligned = (id, now = Date.now()) => !FUT_PROXY.has(id) || (0, exports.futGap)(id, now) !== undefined;
 exports.futAligned = futAligned;
-const resetFutGap = () => { spotRef.clear(); gapOf.clear(); learning.clear(); };
+const resetFutGap = () => { spotRef.clear(); gapOf.clear(); learning.clear(); gaCache.clear(); delete exports.feedKind.frxXAUUSD; delete exports.feedKind.frxXAGUSD; };
 exports.resetFutGap = resetFutGap;
 // Call this with every fresh price the MAIN (spot) feed gives for the symbol. It keeps the gap up to date in the background.
 function noteSpot(id, price, now = Date.now()) {
@@ -105,19 +106,143 @@ async function learnGap(id) {
         return;
     learning.add(id);
     try {
-        const m = (await get(YM[id], '1d', '5d'))?.meta, fut = Number(m?.regularMarketPrice), s = spotRef.get(id);
-        if (isFinite(fut) && fut > 0 && s && Date.now() - s.at < SPOT_FRESH && Math.abs(s.p - fut) < s.p * (FUT_PROXY.has(id) ? 0.03 : 0.005))
-            gapOf.set(id, { v: s.p - fut, at: Date.now() }); // a gap over 3% is bad data, not a premium
+        // Gold / silver: the real spot price may come from a fresh Deriv tick OR from gold-api.com, so the gap can be measured even when Deriv is unreachable.
+        const d = spotRef.get(id), deriv = d && Date.now() - d.at < SPOT_FRESH ? d.p : undefined;
+        const [fm, sp] = await Promise.all([get(YM[id], '1d', '5d'), FUT_PROXY.has(id) ? spotRefFor(id) : Promise.resolve(deriv)]);
+        const fut = Number(fm?.meta?.regularMarketPrice);
+        if (isFinite(fut) && fut > 0 && sp && Math.abs(sp - fut) < sp * (FUT_PROXY.has(id) ? 0.03 : 0.005))
+            gapOf.set(id, { v: sp - fut, at: Date.now() }); // a gap over 3% is bad data, not a premium
     }
     catch { }
     finally {
         learning.delete(id);
     }
 }
+// =====================================================================================
+// GOLD AND SILVER: THE PRICE MUST BE SPOT.
+// TradingView (OANDA:XAUUSD), brokers and Deriv all quote SPOT gold. The only gold this backup used to serve was the COMEX FUTURES contract
+// (GC=F / SI=F): it trades $15 to $35 above spot (cost of carry, and it changes when the contract month rolls) and Yahoo shows CME futures about
+// 10 minutes late. That is why the website showed 3679.8 while TradingView showed 3652.3. Order of trust now:
+//   1. Yahoo's SPOT symbols (XAUUSD=X, XAGUSD=X), accepted only when a second independent spot source agrees (a fresh Deriv tick or gold-api.com);
+//      with no second source reachable, only when the price sits within 3% of the futures contract (catches a dead or garbage feed).
+//   2. Otherwise the futures chart minus a gap that was measured against a REAL spot price (Deriv tick or gold-api.com).
+//   3. Otherwise nothing. A raw futures price is never shown as gold or silver.
+// =====================================================================================
+const SPOT_Y = { frxXAUUSD: 'XAUUSD=X', frxXAGUSD: 'XAGUSD=X' }; // Yahoo SPOT symbols
+const SPOT_G = { frxXAUUSD: 'XAU', frxXAGUSD: 'XAG' }; // gold-api.com spot symbols (free, no key, real time)
+const SPOT_TOL = { frxXAUUSD: 0.0025, frxXAGUSD: 0.006 }; // two spot sources may differ by this much (gold: about $9)
+const spotSymbol = (id) => SPOT_Y[id];
+exports.spotSymbol = spotSymbol;
+// What the last backup price / candles of a metal really were (the chart shows it as a small label): true spot, or futures matched to spot.
+exports.feedKind = {};
+// Spot metals trade from Sunday ~23:00 UTC to Friday ~22:00 UTC with a one-hour break. In those windows a quiet feed is normal, so freshness is not checked.
+const metalsMaybeClosed = (now = Date.now()) => { const d = new Date(now), day = d.getUTCDay(), h = d.getUTCHours(); return day === 6 || (day === 5 && h >= 21) || (day === 0 && h < 23) || h === 21 || h === 22; };
+const gaCache = new Map();
+async function goldApiSpot(id) {
+    const s = SPOT_G[id];
+    if (!s)
+        return undefined;
+    const hit = gaCache.get(id);
+    if (hit && Date.now() - hit.at < 4000)
+        return hit.p;
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 6000);
+    try {
+        const r = await (0, net_1.xfetch)(`https://api.gold-api.com/price/${s}`, { signal: ctl.signal });
+        if (!r.ok)
+            return undefined;
+        const j = await r.json(), p = Number(j?.price), t = Date.parse(j?.updatedAt);
+        if (!(isFinite(p) && p > 0))
+            return undefined;
+        if (isFinite(t) && Date.now() - t > 20 * 60e3 && !metalsMaybeClosed())
+            return undefined; // the market is open but this reading is old: do not trust it
+        gaCache.set(id, { p, at: Date.now() });
+        return p;
+    }
+    catch {
+        return undefined;
+    }
+    finally {
+        clearTimeout(to);
+    }
+}
+// The real spot price to check against: a fresh Deriv tick first, then gold-api.com.
+async function spotRefFor(id) {
+    const s = spotRef.get(id);
+    if (s && Date.now() - s.at < SPOT_FRESH)
+        return s.p;
+    return goldApiSpot(id);
+}
+async function futMeta(id) {
+    try {
+        const m = (await get(YM[id], '1d', '5d'))?.meta, price = Number(m?.regularMarketPrice), prev = Number(m?.chartPreviousClose ?? m?.previousClose);
+        return isFinite(price) && price > 0 ? { price, prev: isFinite(prev) && prev > 0 ? prev : price } : undefined;
+    }
+    catch {
+        return undefined;
+    }
+}
+// Can this Yahoo spot reading be trusted as the real spot price?
+async function spotAgrees(id, p) {
+    if (!(p > 0))
+        return false;
+    const ref = await spotRefFor(id);
+    if (ref)
+        return Math.abs(p - ref) / ref <= SPOT_TOL[id];
+    const f = await futMeta(id); // no second spot source reachable: it must at least sit in the futures' neighbourhood
+    return !!f && Math.abs(p - f.price) / f.price <= 0.03;
+}
+async function ensureGap(id) {
+    let g = (0, exports.futGap)(id);
+    if (g === undefined) {
+        await learnGap(id);
+        g = (0, exports.futGap)(id);
+    }
+    return g;
+}
+async function metalCandles(id, gran, count, rg) {
+    try {
+        const c = parseCandles(await get(SPOT_Y[id], rg[0], rg[1]), gran, count), last = c[c.length - 1];
+        const fresh = !!last && (metalsMaybeClosed() || Date.now() / 1000 - last.t <= 3 * gran + 300);
+        if (c.length > 1 && fresh && (await spotAgrees(id, last.c))) {
+            exports.feedKind[id] = 'spot';
+            return c;
+        }
+    }
+    catch { }
+    const g = await ensureGap(id);
+    if (g === undefined)
+        return []; // nothing verified: no candles rather than futures candles that look like spot
+    const f = parseCandles(await get(YM[id], rg[0], rg[1]), gran, count);
+    exports.feedKind[id] = 'adjusted';
+    return f.map((x) => ({ ...x, o: x.o + g, h: x.h + g, l: x.l + g, c: x.c + g }));
+}
+async function metalQuote(id) {
+    const ym = await get(SPOT_Y[id], '1d', '5d').then((r) => r?.meta, () => undefined);
+    const yp = Number(ym?.regularMarketPrice), yprev = Number(ym?.chartPreviousClose ?? ym?.previousClose), yt = Number(ym?.regularMarketTime);
+    const fresh = !(yt > 0) || metalsMaybeClosed() || Date.now() / 1000 - yt <= 600;
+    const yprevOk = isFinite(yprev) && yprev > 0;
+    if (isFinite(yp) && yp > 0 && fresh && (await spotAgrees(id, yp))) {
+        exports.feedKind[id] = 'spot';
+        return { price: yp, prev: yprevOk ? yprev : yp };
+    }
+    // Yahoo's spot is missing, late or disagrees: real-time spot from gold-api.com, previous close from the futures chart moved by the same gap.
+    const ref = await spotRefFor(id), f = await futMeta(id);
+    if (ref && f && Math.abs(ref - f.price) < ref * 0.03) {
+        exports.feedKind[id] = 'adjusted';
+        return { price: ref, prev: f.prev + (ref - f.price) };
+    }
+    if (ref) {
+        exports.feedKind[id] = 'adjusted';
+        return { price: ref, prev: yprevOk && Math.abs(yprev - ref) < ref * 0.1 ? yprev : ref };
+    }
+    return null;
+}
 async function yahooCandles(id, gran, count = 120) {
     const y = YM[id], rg = RANGE[gran];
     if (!y || !rg)
         return [];
+    if (SPOT_Y[id])
+        return metalCandles(id, gran, count, rg); // gold / silver: spot only, see above
     const c = parseCandles(await get(y, rg[0], rg[1]), gran, count), g = isGapped(id) ? (0, exports.futGap)(id) : undefined;
     return g === undefined ? c : c.map((x) => ({ ...x, o: x.o + g, h: x.h + g, l: x.l + g, c: x.c + g }));
 }
@@ -150,6 +275,8 @@ async function yahooQuote(id) {
     const y = YM[id];
     if (!y)
         return null;
+    if (SPOT_Y[id])
+        return metalQuote(id); // gold / silver: spot only, see above
     const m = (await get(y, '1d', '5d'))?.meta;
     const g = isGapped(id) ? (0, exports.futGap)(id) ?? 0 : 0; // futures -> spot (gold / silver), backup -> Deriv level (forex)
     const price = Number(m?.regularMarketPrice) + g, prev = Number(m?.chartPreviousClose ?? m?.previousClose) + g;

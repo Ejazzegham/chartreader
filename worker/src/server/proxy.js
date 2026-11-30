@@ -2,7 +2,8 @@
 // (GET /proxy?u=<https url>) and the server reads the page for it. Only the sites listed below are allowed, over https,
 // so it cannot be used to reach anything else. Answers are cached for 20 s and each visitor gets 240 requests per minute.
 const HOSTS = [
-  'query1.finance.yahoo.com', 'query2.finance.yahoo.com',   // backup prices (forex, metals, DXY, crypto)
+  'query1.finance.yahoo.com', 'query2.finance.yahoo.com',   // backup prices (forex, metals, DXY, oil)
+  'api.gold-api.com',                                       // real-time SPOT gold / silver: the independent check for the Yahoo spot price
   'nfs.faireconomy.media',                                  // economic calendar
   'api.alternative.me',                                     // fear & greed
   'min-api.cryptocompare.com', 'www.coindesk.com', 'cointelegraph.com', 'news.google.com', 'www.fxstreet.com', 'www.investing.com', // headlines

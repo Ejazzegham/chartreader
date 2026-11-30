@@ -35,7 +35,7 @@ const hasRealVolume = (c) => {
     if (w.length < 30)
         return false;
     const has = (x) => (x.v ?? 0) > 0;
-    return w.filter(has).length >= Math.ceil(w.length * volume_1.VSA_MIN_COVER) && w.slice(-3).filter(has).length >= 2;
+    return w.filter(has).length >= Math.ceil(w.length * volume_1.VOLUME_MIN_COVER) && w.slice(-3).filter(has).length >= 2;
 };
 exports.hasRealVolume = hasRealVolume;
 function vsaAnalyze(c) {

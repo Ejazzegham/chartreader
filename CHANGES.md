@@ -1,3 +1,15 @@
+## Gold / silver price fix: the website now shows SPOT, like TradingView
+
+- **Cause.** When the Deriv live feed was not delivering gold, the backup source served the COMEX **futures** contract (GC=F / SI=F), not spot. Futures trade $15 to $35 above spot and Yahoo shows them about 10 minutes late, so the site showed e.g. 3679.8 while TradingView (OANDA spot) showed 3652.3. The quote path hid that price (the "—" in the header) but the **chart path did not**: `yahooCandles()` returned raw futures candles whenever the spot gap was not yet measured.
+- **Fix (`src/fallback.ts`, also rebuilt into `worker/src/server/analysis/fallback.js`).** Gold and silver now read Yahoo's SPOT symbols (`XAUUSD=X`, `XAGUSD=X`), accepted only if a second independent spot source agrees (a fresh Deriv tick or **gold-api.com**, free, no key). If Yahoo spot is stale or disagrees, the futures chart is moved by a gap measured against a real spot price. If nothing can be verified there is **no price and no candles**, never raw futures. Forex, DXY, oil and crypto are unchanged.
+- **Backup now works per pair (`src/markets.ts`).** Before, one live Deriv pair (e.g. a Volatility index) switched the backup off for every pair, so a pair Deriv was not ticking (market closed there, symbol missing) stayed blank. Each pair is now checked on its own.
+- **Price source label.** A small "Price source: ..." line under the website chart says which feed the numbers come from (Deriv, Binance, Spot, Futures matched to spot, ...).
+- **Server.** `worker/src/server/proxy.js` allows `api.gold-api.com`. `worker/src/server/alerts.js` no longer skips gold / silver alerts when Deriv is down (the new logic only ever returns a verified spot price).
+- **Audit tool.** `node scripts/price-audit.js` (Node 22+) reads every kind of market the way the site does and compares it with independent sources (gold-api, Deriv, Coinbase), printing OK / FAIL and how old each Yahoo price is. Compare gold with TradingView OANDA:XAUUSD, DXY with TVC:DXY, oil with TVC:USOIL / UKOIL.
+- **Unrelated bug fixed on the way.** `src/vsa.ts` imported `VSA_MIN_COVER`, which `volume.ts` had renamed to `VOLUME_MIN_COVER`. The value was `undefined`, so `hasRealVolume()` was always false and the VSA tools always said "no real volume". `tests/vsa.test.ts` failed because of it and passes now.
+- **Tests.** `tests/authgold.test.ts` rewritten for the spot-first design (it reproduces the 3679.8 vs 3652.3 case); new `tests/spotsource.test.ts`. `tests/layout.test.ts` was already failing before this change and is untouched.
+- **Known limit.** DXY and oil have only one free source (Yahoo). Oil is the front-month futures contract, the same underlying TradingView's USOIL / UKOIL follow, but Yahoo can show it about 10 minutes late.
+
 ## New start screen (splash): light and minimal
 
 - The start screen is now the clean design (option A): soft background, logo, "Chart Reader", one line, and a thin blue progress bar. The same screen on the phone and the website. New file `src/SplashClean.tsx`; `src/Splash.tsx` and `src/Splash.web.tsx` now point to it.

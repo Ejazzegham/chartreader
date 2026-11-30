@@ -66,7 +66,7 @@ function realFeed() {
       if (bid) { const raw = bn.bnRaw(bid), r = await bn.bnTickers([raw]); return r[raw]?.price; }
       if (yahoo && yahoo.yahooOnly(id)) return (await yahoo.yahooQuote(id))?.price;
       try { const p = await dv.price(id); if (isFinite(p) && p > 0) { if (yahoo?.noteSpot) yahoo.noteSpot(id, p); return p; } } catch {}
-      if (yahoo && yahoo.yahooId(id)) { if (yahoo.futAligned && !yahoo.futAligned(id)) return undefined; return (await yahoo.yahooQuote(id).catch(() => null))?.price; } // gold / silver backup = futures: only once its gap to spot is known
+      if (yahoo && yahoo.yahooId(id)) return (await yahoo.yahooQuote(id).catch(() => null))?.price; // gold / silver: only a verified SPOT price comes back (fallback.ts), never a raw futures price
     },
     async candles(id, gran, count = 150) {
       const c = await rawCandles(id, gran, count);
@@ -79,7 +79,6 @@ function realFeed() {
     if (bid) return bn.bnCandles(bn.bnRaw(bid), gran, count);
     if (yahoo && yahoo.yahooOnly(id)) return yahoo.yahooCandles(id, gran, count);
     try { const c = await dv.candles(id, gran, count); if (c.length) { if (yahoo?.noteSpot) yahoo.noteSpot(id, c[c.length - 1].c); return c; } } catch {}
-    if (yahoo && yahoo.futAligned && !yahoo.futAligned(id)) return []; // futures candles that are not matched to spot would put the entry about $10 off
     return yahoo && yahoo.yahooId(id) ? yahoo.yahooCandles(id, gran, count).catch(() => []) : [];
   }
   // Deriv / Yahoo spot candles carry no volume: real exchange volume (Binance spot, CME / COMEX / ICE futures) is merged in, same as in the app (volume.ts)

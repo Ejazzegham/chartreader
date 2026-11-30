@@ -5,7 +5,7 @@ import Svg, { Path, Defs, LinearGradient as SvgGrad, Stop } from 'react-native-s
 import { useApp } from './store';
 import { Icon, HERO_BG } from './ui';
 import { Coin, CandleChart } from './MarketWidgets';
-import { useFeed, chg, symOf, SYMBOLS, watchCandles, toggleFav, setWatch, isBad, Candle } from './markets';
+import { useFeed, chg, symOf, SYMBOLS, watchCandles, toggleFav, setWatch, isBad, Candle, sourceLabel } from './markets';
 import { analyzeAll } from './refine';
 import { qualify } from './verdict';
 import { useRealWindow } from './win';
@@ -45,16 +45,16 @@ export function usePal() {
 export function useSetup(symId: string, tf: string, key: string) {
   const { quotes } = useFeed(true);
   const [data, setData] = useState<Candle[]>([]);
-  const [err, setErr] = useState('');
+  const [err, setErr] = useState(''), [src, setSrc] = useState('');
   useEffect(() => { setWatch(key, [symId]); return () => setWatch(key, []); }, [symId]);
-  useEffect(() => { setData([]); setErr(''); return watchCandles(symId, Number(tf), (c) => { setErr(''); setData(c); }, setErr); }, [symId, tf]);
+  useEffect(() => { setData([]); setErr(''); setSrc(''); return watchCandles(symId, Number(tf), (c) => { setErr(''); setData(c); }, setErr, setSrc); }, [symId, tf]);
   const sym = symOf(symId), quote = quotes[symId], dec = quote?.dec ?? 4;
   const land = useMemo(() => (data.length > 40 ? analyzeAll(data, new Date()) : null), [data]);
   const qual = useMemo(() => (land ? qualify(land, { id: sym.id, cat: sym.cat, now: new Date(), c: data }) : null), [land, data, symId]);
   const cb = land?.combo;
   const bull = cb ? (cb.side === 'buy' ? cb.score : 100 - cb.score) : (() => { const v = land?.votes ?? [], b = v.filter((x) => x.side === 'buy').length, s = v.filter((x) => x.side === 'sell').length; return b + s ? Math.round((b / (b + s)) * 100) : 50; })();
   const structure = !land ? 'Reading the market…' : land.ict.trend === 'bullish' ? 'Higher highs / higher lows' : land.ict.trend === 'bearish' ? 'Lower highs / lower lows' : 'Range-bound';
-  return { sym, quote, dec, data, err, land, qual, cb, bull, structure, ready: !!land };
+  return { sym, quote, dec, data, err, src, land, qual, cb, bull, structure, ready: !!land };
 }
 type Setup = ReturnType<typeof useSetup>;
 
@@ -225,8 +225,14 @@ export function ChartHeader({ s, sub, price, onPick }: { s: Setup; sub?: string;
 export function ChartBody({ s, tf, width, height }: { s: Setup; tf: string; width: number; height: number }) {
   const P = usePal(), levels = chartLevels(s);
   if (width < 80) return <View style={{ height }} />;
+  const label = sourceLabel(s.sym.id, s.src);
   return s.data.length > 2
-    ? <CandleChart data={s.data} width={width} dec={s.dec} height={height} gran={Number(tf)} levels={levels} />
+    ? (
+      <View style={{ width, height }}>
+        <CandleChart data={s.data} width={width} dec={s.dec} height={height} gran={Number(tf)} levels={levels} />
+        {!!label && <Text pointerEvents="none" style={{ position: 'absolute', left: 8, bottom: 4, color: P.body, fontSize: 10, opacity: 0.85 } as any}>{`Price source: ${label}`}</Text>}
+      </View>
+    )
     : <View style={{ height, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: P.body, fontSize: 13 }}>{s.err || 'Loading candles...'}</Text></View>;
 }
 

@@ -1,6 +1,6 @@
 import type { Candle } from './markets';
 import { atr, ladder } from './ta';
-import { VSA_MIN_COVER } from './volume';
+import { VOLUME_MIN_COVER as VSA_MIN_COVER } from './volume'; // renamed in volume.ts: the old import name no longer existed, so hasRealVolume() was always false
 
 // =====================================================================================
 // VSA - Volume Spread Analysis. Reads effort (REAL traded volume) against result (spread and close position).
