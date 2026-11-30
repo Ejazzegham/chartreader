@@ -112,7 +112,7 @@ export default function VsaStrategies({ on, symId = 'frxEURUSD', method = 'vsazo
       </Card>
 
       {/* volume status: says what is happening instead of a bare "no volume" */}
-      {data.length > 20 && !volOk && <Card style={{ gap: 6 }}><Body color={th.gold}>{`${sym.name}: not enough real volume yet for this method.`}</Body><Dim>{volMissingNote(symId, gran, data)}</Dim></Card>}
+      {data.length > 20 && !volOk && <Card style={{ gap: 6 }}><Body color={th.gold}>{`${sym.name}: not enough real volume yet for this method.`}</Body><Dim>{volMissingNote(symId, gran, data)}</Dim><Dim>{`Candles with volume right now: ${used.length}. This method needs at least ${VSA_MIN_BARS} of them in a row, and 70% of the newest 40 with volume. Until then it gives no signal (it never guesses).`}</Dim></Card>}
       {data.length > 20 && volOk && <Dim>{`Volume: ${volLabel(symId, gran)} · reading the newest ${used.length} of ${data.length} candles${used.length < data.length ? ' (the older ones have no volume)' : ''}.`}</Dim>}
 
       {setup ? (
