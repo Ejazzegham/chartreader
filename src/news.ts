@@ -47,9 +47,11 @@ export async function loadNews(force = false) {
   inflight = true; state = events.length ? state : 'loading'; errMsg = ''; notify();
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
   try {
-    let r = await xfetch(FEED, { signal: ctl.signal });
-    // Website only: if the server's shared address is refused by the feed, ask from the visitor's own browser instead (works when the feed allows browser requests).
-    if (!r.ok && IS_WEB) { try { const d = await fetch(FEED, { signal: ctl.signal }); if (d.ok) r = d; } catch {} }
+    // Website: ask the site's own /api/calendar first (a Vercel function, see api/calendar.js), because the free feed refuses Cloudflare Worker addresses.
+    // If that is not there (local test, another host) the Worker's /proxy is used. Phone: straight to the feed.
+    let r: Response | null = null;
+    if (IS_WEB) { try { const own = await fetch('/api/calendar', { signal: ctl.signal }); if (own.ok && /json/i.test(own.headers.get('content-type') || '')) r = own; } catch {} }
+    if (!r) r = await xfetch(FEED, { signal: ctl.signal });
     if (!r.ok) throw new Error(r.status === 429 ? 'The news feed is rate-limited, try again in a few minutes.' : `News feed returned ${r.status}.`);
     const list = parse(await r.json());
     if (!list.length) throw new Error('The news feed returned no events.');
@@ -58,7 +60,7 @@ export async function loadNews(force = false) {
   } catch (e: any) {
     errMsg = e?.name === 'AbortError' ? 'The news feed did not answer in time.' : (e?.message ?? 'Could not load news.');
     state = events.length ? 'ok' : 'error'; // keep showing the older list if we have one
-    if (!events.length && retries < 4) { retries++; setTimeout(() => loadNews(true), 15000 * retries); } // try again by itself: 15 s, 30 s, 45 s, 60 s
+    if (!events.length && retries < 3) { retries++; setTimeout(() => loadNews(true), [60, 120, 300][retries - 1] * 1000); } // try again by itself after 1, 2 and 5 minutes: the feed counts every request, so no hammering
   } finally { clearTimeout(to); inflight = false; notify(); }
 }
 
