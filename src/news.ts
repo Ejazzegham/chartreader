@@ -6,11 +6,11 @@ import { xfetch } from './net';
 // Economic calendar (this week) from the free Forex Factory weekly JSON mirror.
 // Cached on the phone so the app does not hammer the feed, and stale data is still used when the phone is offline.
 const FEED = 'https://nfs.faireconomy.media/ff_calendar_thisweek.json';
-const KEY = 'newscal.v1';
+const KEY = 'newscal.v2';
 const TTL = 45 * 60 * 1000;
 
 export type Impact = 'High' | 'Medium' | 'Low' | 'Holiday';
-export type NewsEvent = { id: string; title: string; cur: string; t: number; impact: Impact; forecast: string; previous: string };
+export type NewsEvent = { id: string; title: string; cur: string; t: number; impact: Impact; forecast: string; previous: string; actual: string };
 export type Risk = 'danger' | 'caution' | 'clear';
 export type NewsRisk = { level: Risk; event?: NewsEvent; mins: number };
 
@@ -30,6 +30,7 @@ const parse = (raw: any[]): NewsEvent[] =>
     impact: (['High', 'Medium', 'Low', 'Holiday'].includes(x.impact) ? x.impact : 'Low') as Impact,
     forecast: String(x.forecast ?? ''),
     previous: String(x.previous ?? ''),
+    actual: String(x.actual ?? ''), // the free weekly feed has no actual values today; shown only when a feed provides them
   })).filter((e) => isFinite(e.t)).sort((a, b) => a.t - b.t);
 
 let inflight = false;
@@ -103,3 +104,5 @@ export const fmtIn = (mins: number) => {
   return mins >= 0 ? `in ${txt}` : `${txt} ago`;
 };
 export const localTime = (t: number) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
+export const localTime12 = (t: number) => { const d = new Date(t), h = d.getHours(), m = String(d.getMinutes()).padStart(2, '0'); return `${h % 12 || 12}:${m}${h < 12 ? 'am' : 'pm'}`; };

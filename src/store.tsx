@@ -15,7 +15,6 @@ import { futAligned } from './fallback';
 import { remote } from './remote';
 import { initPush, registerPush, unregisterPush, setBadge, onPushEvent, PushState } from './push';
 import { notifTarget, NotifData } from './notifTarget';
-import { DemoAcct, cleanAcct, newAcct, MIN_START, MAX_START } from './demoAccount';
 import { Signal, Desk, DESK0, Ev, CloseSetup, step, closeNow, partialClose as partialClosePos, isDuplicate, isOldDemoDesk, liveOpposite, dropOpposite, reconcile, Skipped, isSkipped, pruneSkipped, liveSame, wasTaken, TAKEN_HOURS, money, stopAtBE } from './trades';
 import { Position, Closed, openPosition as newPosition, closeLots, setLevels as setPosLevels, toBreakEven as posBreakEven, stepPosition } from './positions';
 import { NAV } from './nav';
@@ -73,9 +72,6 @@ type Ctx = {
   journal: Trade[]; addTrade: (t: Omit<Trade, 'id' | 'date'>) => void; removeTrade: (id: string) => void; updateTrade: (id: string, p: Partial<Trade>) => void;
   // Trade desk: analysis screens log setups, the Journal lets the user take or cancel them, the tracker follows live prices.
   signals: Signal[]; desk: Desk; setDesk: (p: Partial<Desk>) => void;
-  // ONE paper account for the Journal, Paper Trade, Scanner robot and the Paper Account page: acct.start is the starting balance (desk.balance always equals it),
-  // paperPnl = closed profit / loss since the last reset.
-  acct: DemoAcct; setAcct: (p: Partial<DemoAcct>) => void; paperPnl: number;
   logSignal: (n: NewSignal) => void; logSetup: (n: NewSignal) => void; proposeSignal: (n: NewSignal) => { id: string | null; err?: string }; skipSetup: (n: NewSignal) => void; unskipSetup: (n: NewSignal) => void; skippedCount: number; setupHandled: (n: Pick<NewSignal, 'symId' | 'source' | 'side' | 'entry' | 'sl'>) => 'taken' | 'skipped' | null;
   takeSignal: (id: string, mode: 'market' | 'limit', price: number | undefined, lots: number, perPt: number, setup?: CloseSetup) => string | null;
   // Manual positions (MT5 style one-click trading): open at the live price, add stop / target later, close in parts, break-even.
@@ -125,8 +121,6 @@ export function Provider({ children }: { children: React.ReactNode }) {
   const [positions, _pos] = useState<Position[]>([]);
   const posRef = useRef<Position[]>([]);
   const [desk, _desk] = useState<Desk>(DESK0);
-  const acct0 = useRef(newAcct()).current;
-  const [acct, _acct] = useState<DemoAcct>(acct0), acctRef = useRef<DemoAcct>(acct0);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const sgRef = useRef<Signal[]>([]), jrRef = useRef<Trade[]>([]), deskRef = useRef<Desk>(DESK0), seen = useRef<Set<string>>(new Set());
   const histRef = useRef<Item[]>([]), setRef = useRef<Settings>(DEFAULTS);
@@ -181,13 +175,6 @@ export function Provider({ children }: { children: React.ReactNode }) {
         const nt = await load<Note[]>('notes', []); if (Array.isArray(nt)) { const ok = nt.filter((x) => x && typeof x.text === 'string').slice(0, 60); notesRef.current = ok; _notes(ok); }
         const sk = await load<Skipped[]>('skipped', []); if (Array.isArray(sk)) { const k = pruneSkipped(sk); skipRef.current = k; _skip(k); }
         const dk = await load<Partial<Desk> | null>('desk', null); if (dk && typeof dk === 'object') { const x = isOldDemoDesk(dk) ? { ...DESK0, ...dk, balance: 0, riskPct: 0, dailyLossPct: 0, maxOpen: 0 } : { ...DESK0, ...dk }; _desk(x); deskRef.current = x; } // old pre-filled demo numbers are cleared
-        try { // the one paper account: its starting balance is also the Journal's balance (an older balance typed in the Journal is kept when the account was never changed)
-          const raw = await AsyncStorage.getItem('demo_account_v1'), db0 = deskRef.current.balance, okBal = db0 >= MIN_START && db0 <= MAX_START;
-          let a = raw ? cleanAcct(JSON.parse(raw)) : cleanAcct({ start: okBal ? db0 : undefined });
-          if (raw && a.resetAt === 0 && a.start === 1000 && okBal) a = { ...a, start: db0 };
-          acctRef.current = a; _acct(a); AsyncStorage.setItem('demo_account_v1', JSON.stringify(a)).catch(() => {});
-          if (deskRef.current.balance !== a.start) { const d = { ...deskRef.current, balance: a.start }; deskRef.current = d; _desk(d); AsyncStorage.setItem('desk', JSON.stringify(d)).catch(() => {}); }
-        } catch {}
         try { const av = await AsyncStorage.getItem('avatar'); if (av) { _avatar(av); avatarRef.current = av; } } catch {}
         SecureStore.deleteItemAsync('gemini_key').catch(() => {}); // old local key is no longer used
         SecureStore.deleteItemAsync('admin_code').catch(() => {}); // the admin passcode no longer exists
@@ -371,7 +358,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
   }, [unreadCount, loggedIn]);
 
   // ---- cloud backup (see the note near the refs) ----
-  const snapshot = () => ({ v: 1, journal: jrRef.current, signals: sgRef.current, positions: posRef.current, desk: deskRef.current, acct: acctRef.current, history: histRef.current.slice(0, 30), skipped: skipRef.current, settings: { theme: setRef.current.theme, lang: setRef.current.lang, nav: setRef.current.nav }, avatar: avatarRef.current });
+  const snapshot = () => ({ v: 1, journal: jrRef.current, signals: sgRef.current, positions: posRef.current, desk: deskRef.current, history: histRef.current.slice(0, 30), skipped: skipRef.current, settings: { theme: setRef.current.theme, lang: setRef.current.lang, nav: setRef.current.nav }, avatar: avatarRef.current });
   const pushNow = async () => {
     clearTimeout(pushTimer.current); pushTimer.current = null;
     if (!tokRef.current) return;
@@ -389,7 +376,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
     restoring.current = true; setCloud((c) => ({ ...c, status: 'restoring' }));
     try {
       const r = await cloudGet(tok), d = r.data;
-      const fresh = !jrRef.current.length && !sgRef.current.length && !histRef.current.length && !(deskRef.current.riskPct > 0) && acctRef.current.resetAt === 0 && acctRef.current.start === 1000;
+      const fresh = !jrRef.current.length && !sgRef.current.length && !histRef.current.length && !(deskRef.current.balance > 0);
       if (d && typeof d === 'object') {
         const union = <T extends { id: string }>(local: T[], remote: any): T[] => { const m = new Map<string, T>(local.map((x) => [x.id, x])); (Array.isArray(remote) ? remote : []).forEach((x: any) => { if (x && typeof x.id === 'string' && !m.has(x.id)) m.set(x.id, x); }); return [...m.values()]; };
         const jr = union<Trade>(jrRef.current, d.journal).sort((a, b) => b.date - a.date);
@@ -400,8 +387,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
         if (ps.length !== posRef.current.length) savePos(ps);
         const hs = union<Item>(histRef.current, d.history).filter((i) => i?.result && typeof (i.result as any).bias === 'string' && Array.isArray(i.result.takeProfits)).sort((a, b) => b.date - a.date).slice(0, 100);
         if (hs.length !== histRef.current.length) saveHist(hs);
-        if (d.acct && typeof d.acct === 'object' && acctRef.current.resetAt === 0 && acctRef.current.start === 1000) putAcct(cleanAcct(d.acct));
-        if (d.desk && typeof d.desk === 'object' && !(deskRef.current.riskPct > 0) && Number(d.desk.riskPct) > 0) setDesk({ ...DESK0, ...d.desk, balance: acctRef.current.start });
+        if (d.desk && typeof d.desk === 'object' && !(deskRef.current.balance > 0) && Number(d.desk.balance) > 0) setDesk({ ...DESK0, ...d.desk });
         if (fresh && d.settings && typeof d.settings === 'object') setSettings({ theme: d.settings.theme ?? setRef.current.theme, lang: d.settings.lang ?? setRef.current.lang, nav: d.settings.nav ?? setRef.current.nav });
         if (d.avatar && typeof d.avatar === 'string' && !avatarRef.current) setAvatar(d.avatar);
       }
@@ -429,23 +415,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
   // ---- trade desk ----
   const saveSg = (l: Signal[]) => { sgRef.current = l; _sg(l); AsyncStorage.setItem('signals', JSON.stringify(l)).catch(() => {}); schedulePush(); };
   const savePos = (l: Position[]) => { posRef.current = l; _pos(l); AsyncStorage.setItem('positions', JSON.stringify(l)).catch(() => {}); schedulePush(); };
-  // The paper account (balance, leverage, reset point) is saved on this phone and in the cloud backup. desk.balance is always the account's starting balance.
-  const putAcct = (n: DemoAcct) => {
-    acctRef.current = n; _acct(n); AsyncStorage.setItem('demo_account_v1', JSON.stringify(n)).catch(() => {});
-    if (deskRef.current.balance !== n.start) { const d = { ...deskRef.current, balance: n.start }; deskRef.current = d; _desk(d); AsyncStorage.setItem('desk', JSON.stringify(d)).catch(() => {}); }
-    schedulePush();
-  };
-  const setAcct = (p: Partial<DemoAcct>) => putAcct(cleanAcct({ ...acctRef.current, ...p }));
-  const setDesk = (p: Partial<Desk>) => {
-    let q = p;
-    if ('balance' in p) { // a balance typed in the Journal or Settings changes the paper account; a number the account does not allow is ignored
-      const v = Number(p.balance);
-      if (v >= MIN_START && v <= MAX_START && Math.round(v * 100) / 100 !== acctRef.current.start) putAcct(cleanAcct({ ...acctRef.current, start: v }));
-      q = { ...p, balance: acctRef.current.start };
-    }
-    const n = { ...deskRef.current, ...q }; deskRef.current = n; _desk(n); AsyncStorage.setItem('desk', JSON.stringify(n)).catch(() => {}); schedulePush();
-  };
-  const paperPnl = journal.filter((j) => j.date >= acct.resetAt).reduce((a, j) => a + j.pnl, 0);
+  const setDesk = (p: Partial<Desk>) => { const n = { ...deskRef.current, ...p }; deskRef.current = n; _desk(n); AsyncStorage.setItem('desk', JSON.stringify(n)).catch(() => {}); schedulePush(); };
   const toast = (text: string, kind: Toast['kind'] = 'info', go?: NotifData | true) => {
     const id = String(Date.now()) + Math.floor(Math.random() * 1000);
     setToasts((l) => [...l.slice(-2), { id, text, kind, ...(go ? { go } : {}) }]);
@@ -874,7 +844,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
   const rtl = settings.lang === 'ar' || settings.lang === 'ur';
 
   return (
-    <C.Provider value={{ googleLogin, googleOnly: isGoogleOnly(), th, t, rtl, ready, settings, setSettings, credits, apiKey, live, avatar, setAvatar, lic, licErr, setLic, refreshLic, adminOpen, setAdminOpen, helpOpen, setHelpOpen, supportUnread, setSupportUnread, adminBadge, refreshBadges, histOpen, setHistOpen, notes, notesOpen, setNotesOpen, openNote, markNotesRead, clearNotes, removeNote, history, addItem, removeItem, clearHistory, journal, addTrade, removeTrade, updateTrade, signals, positions, openPos, closePos, setPosLevels: setPosLevelsFn, posBreakEven: posBreakEvenFn, desk, setDesk, acct, setAcct, paperPnl, logSignal, logSetup, proposeSignal, skipSetup, unskipSetup, skippedCount: skipped.length, setupHandled, takeSignal, partialClose, ackTp, pushState, startPush, alarms, raiseAlarm, dismissAlarm, cancelSignal, closeSignal, breakEven, clearSignals, track, toasts, toast, dismissToast, account, loggedIn, locked, covered, emailVerified, sendVerify, signup, enter, login, resetPassword, changePassword, logout, resetAccount, cloud, syncNow, saveProfile, changeEmail, deleteAccount, setPin, checkPin, pinWait, tab, setTab, authOpen, setAuthOpen, menu, setMenu, prefill, setPrefill, amethod, setAmethod, asym, setAsym, bioUnlock, lockNow }}>
+    <C.Provider value={{ googleLogin, googleOnly: isGoogleOnly(), th, t, rtl, ready, settings, setSettings, credits, apiKey, live, avatar, setAvatar, lic, licErr, setLic, refreshLic, adminOpen, setAdminOpen, helpOpen, setHelpOpen, supportUnread, setSupportUnread, adminBadge, refreshBadges, histOpen, setHistOpen, notes, notesOpen, setNotesOpen, openNote, markNotesRead, clearNotes, removeNote, history, addItem, removeItem, clearHistory, journal, addTrade, removeTrade, updateTrade, signals, positions, openPos, closePos, setPosLevels: setPosLevelsFn, posBreakEven: posBreakEvenFn, desk, setDesk, logSignal, logSetup, proposeSignal, skipSetup, unskipSetup, skippedCount: skipped.length, setupHandled, takeSignal, partialClose, ackTp, pushState, startPush, alarms, raiseAlarm, dismissAlarm, cancelSignal, closeSignal, breakEven, clearSignals, track, toasts, toast, dismissToast, account, loggedIn, locked, covered, emailVerified, sendVerify, signup, enter, login, resetPassword, changePassword, logout, resetAccount, cloud, syncNow, saveProfile, changeEmail, deleteAccount, setPin, checkPin, pinWait, tab, setTab, authOpen, setAuthOpen, menu, setMenu, prefill, setPrefill, amethod, setAmethod, asym, setAsym, bioUnlock, lockNow }}>
       {children}
     </C.Provider>
   );

@@ -4,7 +4,7 @@ import { Icon, HeroBanner } from './ui';
 import { Note, Fineprint } from './Note';
 import { useRealWindow, SITE_MAX } from './win';
 import { useHeadlines, ago, tone, safeHttpUrl, Topic, Headline } from './headlines';
-import { useNews, newsRisk, fmtIn, localTime, Impact, NewsEvent } from './news';
+import { useNews, newsRisk, fmtIn, localTime, localTime12, Impact, NewsEvent } from './news';
 import { usePal, Footer, useGo } from './DesktopHome.web';
 import { Notices } from './Desktop.web';
 
@@ -19,7 +19,7 @@ const TABS: { k: Sub; label: string }[] = [{ k: 'all', label: 'Latest' }, { k: '
 const TOPIC: Record<Topic, { label: string; color: string }> = { forex: { label: 'Forex', color: '#3B5B93' }, crypto: { label: 'Crypto', color: '#F59E0B' }, deriv: { label: 'Deriv', color: '#3B5B93' } };
 const CURS = ['ALL', 'USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CAD', 'CHF', 'NZD', 'CNY'];
 const IMP: { k: Impact; label: string; color: string }[] = [
-  { k: 'High', label: 'High', color: '#E5484D' }, { k: 'Medium', label: 'Medium', color: '#3B5B93' }, { k: 'Low', label: 'Low', color: '#E6CF3A' }, { k: 'Holiday', label: 'Holiday', color: '#98A2B3' },
+  { k: 'High', label: 'High', color: '#E5484D' }, { k: 'Medium', label: 'Medium', color: '#F28C28' }, { k: 'Low', label: 'Low', color: '#E6CF3A' }, { k: 'Holiday', label: 'Holiday', color: '#98A2B3' },
 ];
 const impColor = (i: Impact) => IMP.find((x) => x.k === i)!.color;
 // words that usually move markets: used to rank the Hot Stories block (a keyword hint, not a signal)
@@ -138,75 +138,112 @@ function NewsList({ items, now, loading, err, retry }: { items: Item[]; now: num
   );
 }
 
-// ---------- the economic calendar (sidebar)
-function Calendar({ active, now, term }: { active: boolean; now: number; term: string }) {
+// ---------- the economic calendar (Forex Factory style: blue bar, one dense table, date column, impact squares)
+const dayKey = (t: number) => { const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+const keyOf = (offset: number, now: number) => { const d = new Date(now); d.setDate(d.getDate() + offset); return dayKey(d.getTime()); };
+const labelOf = (offset: number, now: number) => { const d = new Date(now); d.setDate(d.getDate() + offset); return d; };
+
+function Calendar({ active, now, term, w }: { active: boolean; now: number; term: string; w: number }) {
   const P = usePal(), th = P.th;
   const cal = useNews(active);
-  const [imps, setImps] = useState<Impact[]>(['High', 'Medium']), [cur, setCur] = useState('ALL');
+  const [imps, setImps] = useState<Impact[]>(['High', 'Medium', 'Low']), [cur, setCur] = useState('ALL');
+  const [offset, setOffset] = useState(0), [weekView, setWeekView] = useState(false), [filters, setFilters] = useState(false);
+  const narrow = w < 760;
   const flip = (k: Impact) => setImps(imps.includes(k) ? imps.filter((x) => x !== k) : [...imps, k]);
-  const list = useMemo(() => cal.events.filter((e) => imps.includes(e.impact) && (cur === 'ALL' || e.cur === cur) && (!term || (e.title + ' ' + e.cur).toLowerCase().includes(term))), [cal.events, imps, cur, term]);
-  const groups = useMemo(() => group(list, now), [list, now]);
+  const filtered = useMemo(() => cal.events.filter((e) => imps.includes(e.impact) && (cur === 'ALL' || e.cur === cur) && (!term || (e.title + ' ' + e.cur).toLowerCase().includes(term))), [cal.events, imps, cur, term]);
+  const list = useMemo(() => (weekView ? filtered : filtered.filter((e) => dayKey(e.t) === keyOf(offset, now))), [filtered, weekView, offset, now]);
+  const groups = useMemo(() => { const m = new Map<number, NewsEvent[]>(); for (const e of list) m.set(dayKey(e.t), [...(m.get(dayKey(e.t)) ?? []), e]); return [...m.entries()]; }, [list]);
+  const hasActual = cal.events.some((e) => !!e.actual);
+  const next = cal.events.find((e) => e.t >= now && imps.includes(e.impact) && (cur === 'ALL' || e.cur === cur));
   const risk = newsRisk(cur === 'ALL' ? null : [cur], cal.events, now);
-  const next = cal.events.find((e) => e.impact === 'High' && e.t >= now - 15 * 60000 && (cur === 'ALL' || e.cur === cur));
   const rc = risk.level === 'danger' ? th.sell : risk.level === 'caution' ? th.gold : th.buy;
   const err = cal.err || (cal.state === 'error' ? 'Could not load the calendar.' : '');
-  const th_ = (t: string, w?: number, flex?: number, right?: boolean) => <Text style={{ width: w, flex, color: P.body, fontSize: 10.5, fontWeight: '800', textAlign: right ? 'right' : 'left' }}>{t}</Text>;
+  const barBg = P.dark ? '#1B2A4A' : '#DCE5F5', barLine = P.dark ? '#2C3F68' : '#B9C8E4', headBg = P.dark ? '#22345C' : '#C9D6EE';
+  const day = labelOf(offset, now);
+  const title = weekView ? 'This week' : offset === 0 ? `Today: ${day.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : day.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const barBtn = (label: string, onPress: () => void, opts?: { icon?: string; on?: boolean; dot?: string; hint?: string }) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={opts?.hint ?? label} onPress={onPress} style={((s: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 32, backgroundColor: opts?.on ? barLine : s.hovered ? barLine + 'AA' : 'transparent', borderLeftWidth: 1, borderLeftColor: barLine, cursor: 'pointer' })) as any}>
+      {!!opts?.dot && <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: opts.dot }} />}
+      {!!opts?.icon && <Icon name={opts.icon} size={14} color={P.head} />}
+      {!!label && <Text style={{ color: P.head, fontSize: 12.5, fontWeight: '600' }}>{label}</Text>}
+    </Pressable>
+  );
+  const colW = { date: narrow ? 0 : 64, time: narrow ? 62 : 82, cur: narrow ? 42 : 76, imp: narrow ? 30 : 64, num: narrow ? 56 : 92 };
+  const hd = (t: string, width?: number, right?: boolean, flex?: number) => <Text style={{ width, flex, color: P.head, fontSize: 12, fontWeight: '700', textAlign: right ? 'right' : 'left', paddingHorizontal: 4 }} numberOfLines={1}>{t}</Text>;
   return (
     <Box>
-      <BoxHead icon="calendar" title="Calendar" right={<Pressable onPress={cal.reload} hitSlop={8} accessibilityLabel="Refresh calendar" style={{ cursor: 'pointer' } as any}><Icon name="refresh" size={15} color={P.blue} /></Pressable>} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, backgroundColor: rc + '12', borderBottomWidth: 1, borderBottomColor: P.border }}>
-        <Icon name={risk.level === 'clear' ? 'shield-checkmark' : 'warning'} size={17} color={rc} />
+      {/* the blue bar: day arrows, Up Next, Filter */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: barBg, borderBottomWidth: 1, borderBottomColor: barLine, flexWrap: 'wrap' }}>
+        <Pressable accessibilityLabel="Previous day" onPress={() => { setWeekView(false); setOffset(offset - 1); }} style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center', cursor: 'pointer' } as any}><Icon name="chevron-back" size={16} color={P.head} /></Pressable>
+        <Pressable onPress={() => { setWeekView(false); setOffset(0); }} accessibilityLabel="Go to today" style={{ paddingHorizontal: 14, height: 32, justifyContent: 'center', backgroundColor: barLine, cursor: 'pointer' } as any}><Text style={{ color: P.head, fontSize: 13, fontWeight: '800' }}>{title}</Text></Pressable>
+        <Pressable accessibilityLabel="Next day" onPress={() => { setWeekView(false); setOffset(offset + 1); }} style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center', cursor: 'pointer' } as any}><Icon name="chevron-forward" size={16} color={P.head} /></Pressable>
+        <View style={{ flex: 1 }} />
+        {barBtn('This week', () => setWeekView(!weekView), { on: weekView, icon: 'calendar-outline' })}
+        {barBtn('Up Next', () => { setWeekView(false); setOffset(next ? Math.round((new Date(new Date(next.t).setHours(0, 0, 0, 0)).getTime() - new Date(new Date(now).setHours(0, 0, 0, 0)).getTime()) / 86400000) : 0); }, { dot: th.buy })}
+        {barBtn('Filter', () => setFilters(!filters), { on: filters, icon: 'funnel-outline' })}
+        {barBtn('', cal.reload, { icon: 'refresh', hint: 'Refresh calendar' })}
+      </View>
+      {filters && (
+        <View style={{ padding: 10, gap: 8, borderBottomWidth: 1, borderBottomColor: P.border, backgroundColor: P.dark ? th.panel2 : '#F3F5F9' }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{IMP.map((i) => <Toggle key={i.k} label={i.label} color={i.color} on={imps.includes(i.k)} onPress={() => flip(i.k)} />)}</View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{CURS.map((c) => <Toggle key={c} label={c} on={cur === c} onPress={() => setCur(c)} />)}</View>
+        </View>
+      )}
+      {/* news window warning, same logic as before */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: rc + '12', borderBottomWidth: 1, borderBottomColor: P.border }}>
+        <Icon name={risk.level === 'clear' ? 'shield-checkmark' : 'warning'} size={16} color={rc} />
         <Text style={{ flex: 1, color: P.head, fontSize: 12, lineHeight: 17 }}>
           <Text style={{ fontWeight: '800', color: rc }}>{risk.level === 'danger' ? 'News window: stay out. ' : risk.level === 'caution' ? 'News is close: be careful. ' : 'No high-impact news right now. '}</Text>
-          {next ? `Next: ${next.cur} ${next.title}, ${fmtIn((next.t - now) / 60000)} (${localTime(next.t)}).` : cal.state === 'loading' ? 'Loading…' : 'No more high-impact events this week.'}
+          {next ? `Next: ${next.cur} ${next.title}, ${fmtIn((next.t - now) / 60000)} (${localTime12(next.t)}).` : cal.state === 'loading' ? 'Loading…' : 'No more events this week.'}
         </Text>
       </View>
-      <View style={{ padding: 12, gap: 8, borderBottomWidth: 1, borderBottomColor: P.border }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{IMP.map((i) => <Toggle key={i.k} label={i.label} color={i.color} on={imps.includes(i.k)} onPress={() => flip(i.k)} />)}</View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{CURS.map((c) => <Toggle key={c} label={c} on={cur === c} onPress={() => setCur(c)} />)}</View>
+      {/* column heads */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', height: 30, backgroundColor: headBg, borderBottomWidth: 1, borderBottomColor: barLine, paddingHorizontal: 6 }}>
+        {!narrow && hd('Date', colW.date)}{hd(localTime12(now), colW.time)}{hd('Currency', colW.cur)}{hd('Impact', colW.imp)}{hd('', undefined, false, 1)}
+        {hasActual && hd('Actual', colW.num, true)}{hd('Forecast', colW.num, true)}{hd('Previous', colW.num, true)}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 28, borderBottomWidth: 1, borderBottomColor: P.border }}>
-        {th_('Time', 40)}{th_('Cur', 34)}{th_('Imp', 22)}{th_('Event', undefined, 1)}{th_('Fcst', 46, undefined, true)}{th_('Prev', 46, undefined, true)}
-      </View>
-      <ScrollView style={{ maxHeight: 640 }} nestedScrollEnabled>
-        {cal.state === 'loading' && !cal.events.length && <Text style={{ color: P.body, fontSize: 12.5, padding: 14 }}>Loading this week’s calendar…</Text>}
-        {!!err && (
-          <View style={{ padding: 12, gap: 6 }}>
-            <Text style={{ color: cal.events.length ? th.gold : th.sell, fontSize: 12, lineHeight: 17 }}>{cal.events.length ? `Showing saved data. ${err}` : err}</Text>
-            <Pressable onPress={cal.reload} style={{ alignSelf: 'flex-start', paddingHorizontal: 12, height: 28, borderRadius: 4, backgroundColor: P.blue, justifyContent: 'center', cursor: 'pointer' } as any}><Text style={{ color: th.onAccent, fontSize: 12, fontWeight: '700' }}>Try again</Text></Pressable>
-          </View>
-        )}
-        {cal.state === 'ok' && !groups.length && <Text style={{ color: P.body, fontSize: 12.5, padding: 14 }}>No events match these filters.</Text>}
-        {groups.map(([day, items]) => {
-          const today = day.startsWith('Today');
-          return (
-            <View key={day}>
-              <View style={{ paddingHorizontal: 12, height: 26, justifyContent: 'center', backgroundColor: today ? P.blue + '1F' : P.dark ? th.panel2 : '#EEF1F6' }}>
-                <Text style={{ color: today ? P.blue : P.body, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.5 }}>{day.toUpperCase()}</Text>
-              </View>
-              {items.map((e: NewsEvent) => {
-                const mins = (e.t - now) / 60000, past = mins < -15, hot = !past && e.impact === 'High' && mins <= 30;
-                return (
-                  <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: P.border, opacity: past ? 0.5 : 1, backgroundColor: hot ? th.sell + '10' : 'transparent' }}>
-                    <Text style={{ width: 40, color: P.head, fontSize: 11.5, fontWeight: '700' }}>{localTime(e.t)}</Text>
-                    <Text style={{ width: 34, color: P.head, fontSize: 11.5, fontWeight: '800' }}>{e.cur}</Text>
-                    <View style={{ width: 22 }}><Square c={impColor(e.impact)} /></View>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={{ color: P.head, fontSize: 12, fontWeight: '600', lineHeight: 16 }} numberOfLines={2}>{e.title}</Text>
-                      {!past && Math.abs(mins) < 600 && <Text style={{ color: hot ? th.sell : P.body, fontSize: 10.5, fontWeight: '700' }}>{fmtIn(mins)}</Text>}
-                    </View>
-                    <Text style={{ width: 46, color: P.head, fontSize: 11.5, textAlign: 'right' }} numberOfLines={1}>{e.forecast || '-'}</Text>
-                    <Text style={{ width: 46, color: P.body, fontSize: 11.5, textAlign: 'right' }} numberOfLines={1}>{e.previous || '-'}</Text>
+      {cal.state === 'loading' && !cal.events.length && <Text style={{ color: P.body, fontSize: 12.5, padding: 14 }}>Loading this week’s calendar…</Text>}
+      {!!err && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, backgroundColor: th.sell + '12' }}>
+          <Icon name="alert-circle" size={16} color={cal.events.length ? th.gold : th.sell} />
+          <Text style={{ flex: 1, color: P.head, fontSize: 12.5, lineHeight: 18 }}>{cal.events.length ? `Showing saved data. ${err}` : err}</Text>
+          <Pressable onPress={cal.reload} style={{ paddingHorizontal: 12, height: 28, borderRadius: 4, backgroundColor: P.blue, justifyContent: 'center', cursor: 'pointer' } as any}><Text style={{ color: th.onAccent, fontSize: 12, fontWeight: '700' }}>Try again</Text></Pressable>
+        </View>
+      )}
+      {cal.state === 'ok' && !groups.length && <Text style={{ color: P.body, fontSize: 12.5, padding: 16 }}>{weekView ? 'No events match these filters.' : 'No events on this day. Use the arrows or This week.'}</Text>}
+      {groups.map(([k, items]) => {
+        const d = new Date(items[0].t), wd = d.toLocaleDateString(undefined, { weekday: 'short' }), md = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+        return (
+          <View key={k}>
+            {narrow && <View style={{ paddingHorizontal: 12, height: 26, justifyContent: 'center', backgroundColor: P.dark ? th.panel2 : '#EEF1F6' }}><Text style={{ color: P.body, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 }}>{`${wd} ${md}`.toUpperCase()}</Text></View>}
+            {items.map((e, i) => {
+              const mins = (e.t - now) / 60000, past = mins < -15, isNext = !!next && next.id === e.id, hot = !past && e.impact === 'High' && mins <= 30;
+              const prev = items[i - 1], sameTime = !!prev && prev.t === e.t;
+              return (
+                <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 36, paddingHorizontal: 6, borderTopWidth: i || narrow ? 1 : 0, borderTopColor: P.border, opacity: past ? 0.55 : 1, backgroundColor: hot ? th.sell + '10' : i % 2 ? (P.dark ? '#ffffff08' : '#00000005') : 'transparent' }}>
+                  {!narrow && <View style={{ width: colW.date, paddingHorizontal: 4 }}>{i === 0 && <><Text style={{ color: P.head, fontSize: 12.5, fontWeight: '700' }}>{wd}</Text><Text style={{ color: P.head, fontSize: 12.5, fontWeight: '700' }}>{md}</Text></>}</View>}
+                  <View style={{ width: colW.time, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 4 }}>
+                    {isNext && <View style={{ width: 0, height: 0, borderTopWidth: 4, borderBottomWidth: 4, borderLeftWidth: 6, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderLeftColor: th.buy }} />}
+                    {!sameTime && <Text style={{ color: P.body, fontSize: 12.5 }}>{localTime12(e.t)}</Text>}
                   </View>
-                );
-              })}
-            </View>
-          );
-        })}
-      </ScrollView>
-      <Text style={{ color: P.body, fontSize: 10.5, lineHeight: 15, padding: 10, borderTopWidth: 1, borderTopColor: P.border }}>
-        {cal.fetchedAt ? `Forex Factory data · updated ${localTime(cal.fetchedAt)} · ` : ''}Times are in your time zone and can change.
-      </Text>
+                  <Text style={{ width: colW.cur, color: P.head, fontSize: 12.5, fontWeight: '700', paddingHorizontal: 4 }}>{e.cur}</Text>
+                  <View style={{ width: colW.imp, paddingHorizontal: 4 }}><Square c={impColor(e.impact)} size={14} /></View>
+                  <View style={{ flex: 1, minWidth: 0, paddingHorizontal: 4 }}>
+                    <Text style={{ color: P.head, fontSize: 13, fontWeight: '500', lineHeight: 18 }} numberOfLines={2}>{e.title}</Text>
+                    {!past && Math.abs(mins) < 600 && <Text style={{ color: hot ? th.sell : P.body, fontSize: 10.5, fontWeight: '700' }}>{fmtIn(mins)}</Text>}
+                  </View>
+                  {hasActual && <Text style={{ width: colW.num, color: P.head, fontSize: 12.5, fontWeight: '700', textAlign: 'right', paddingHorizontal: 4 }} numberOfLines={1}>{e.actual}</Text>}
+                  <Text style={{ width: colW.num, color: P.head, fontSize: 12.5, textAlign: 'right', paddingHorizontal: 4 }} numberOfLines={1}>{e.forecast}</Text>
+                  <Text style={{ width: colW.num, color: P.body, fontSize: 12.5, textAlign: 'right', paddingHorizontal: 4 }} numberOfLines={1}>{e.previous}</Text>
+                </View>
+              );
+            })}
+          </View>
+        );
+      })}
+      <View style={{ height: 30, justifyContent: 'center', paddingHorizontal: 12, borderTopWidth: 1, borderTopColor: P.border, backgroundColor: P.dark ? th.panel2 : '#F3F5F9' }}>
+        <Text style={{ color: P.body, fontSize: 10.5 }}>{cal.fetchedAt ? `Forex Factory data · updated ${localTime12(cal.fetchedAt)} · ` : ''}Times are in your time zone and can change.</Text>
+      </View>
     </Box>
   );
 }
@@ -274,14 +311,12 @@ export default function NewsHome({ active }: Props) {
           </View>
         </View>
 
-        {/* body: news on the left, calendar on the right */}
+        {/* body: the calendar table first (full width, like Forex Factory), then Hot Stories and the news list */}
+        <Calendar active={active} now={now} term={term} w={w} />
         <View style={{ flexDirection: wide ? 'row' : 'column', gap: 14, alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, width: wide ? undefined : '100%', minWidth: 0, gap: 14 }}>
-            {sub !== 'hot' && !term && <HotStories items={hot} now={now} />}
+          {sub !== 'hot' && !term && <View style={{ width: wide ? 520 : '100%' }}><HotStories items={hot} now={now} /></View>}
+          <View style={{ flex: 1, width: wide ? undefined : '100%', minWidth: 0 }}>
             <NewsList items={shown} now={now} loading={loading} err={err} retry={reloadAll} />
-          </View>
-          <View style={{ width: wide ? 470 : '100%' }}>
-            <Calendar active={active} now={now} term={term} />
           </View>
         </View>
 

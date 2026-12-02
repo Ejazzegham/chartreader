@@ -77,15 +77,13 @@ function candlesOnce(id: string, gran: number, count = 150, wantVol = true): Pro
 }
 
 export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }: BodyProps = {}) {
-  const { th, t, tab, setPrefill, setTab, logSetup, toast, raiseAlarm, signals, setupHandled, settings, desk, setDesk, journal, paperPnl, proposeSignal, takeSignal, credits } = useApp();
+  const { th, t, tab, setPrefill, setTab, logSetup, toast, raiseAlarm, signals, setupHandled, settings, desk, setDesk, journal, proposeSignal, takeSignal, credits } = useApp();
   // Free mode (no trial / paid plan): the scanner runs ONLY when the person presses "Scan now", and each run uses 1 credit (see creditsEngine.ts).
   // No scan starts by itself: not on opening the page, not every 90 s, and the robot is off. Premium and trial users: `metered` is false and nothing here changes.
   const metered = credits.mode;
   const active = embedded ? !!on : tab === TAB;
-  // The robot keeps scanning and opening paper trades while the app is open, on ANY page (so you can watch the Journal or Paper Account while it works).
-  const runs = active || (desk.bot && !metered);
-  const { db } = useFeed(runs);
-  useNews(runs);
+  const { db } = useFeed(active);
+  useNews(active);
   const [groupLocal, setGroup] = useState('forex');
   const group = groupProp ?? groupLocal;
   const [tf, setTf] = useState(settings.defTf || '900');
@@ -220,29 +218,29 @@ export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }:
   });
   useEffect(() => { if (picked.join() === selKey) return; const i = setTimeout(() => setSel(picked), 600); return () => clearTimeout(i); }, [picked.join()]);
   // opening the page or changing market / timeframe / ticked methods starts a fresh scan (an older one is dropped by runId)
-  useEffect(() => { if (!runs || !mReady || metered) return; setHits([]); setAt(0); scan(); }, [runs, mReady, group, tf, selKey, metered]);
+  useEffect(() => { if (!active || !mReady || metered) return; setHits([]); setAt(0); scan(); }, [active, mReady, group, tf, selKey, metered]);
   // free mode: a paid result belongs to the market / timeframe / methods it was run with, so changing one clears it (leaving the page and coming back keeps it)
   useEffect(() => { if (!metered) return; runId.current++; setHits([]); setAt(0); setBusy(false); }, [group, tf, selKey]);
   useEffect(() => {
-    if (!runs || metered || !(auto || desk.bot)) return; // free mode: no scan by itself. The robot needs fresh scans, so it keeps the 90 s re-scan running while it is on
+    if (!active || metered || !(auto || desk.bot)) return; // free mode: no scan by itself. The robot needs fresh scans, so it keeps the 90 s re-scan running while it is on
     const i = setInterval(() => { if (!busyRef.current) scan(); }, AUTO_MS);
     return () => clearInterval(i);
-  }, [runs, metered, auto, desk.bot, group, tf, selKey]);
+  }, [active, metered, auto, desk.bot, group, tf, selKey]);
 
   // When a scan finishes, EVERY A and A+ setup (all that passed the entry gate) goes to the Journal for Take / Skip. No limit on how many, and it does not
   // depend on the Journal's auto-log switch. A setup you skipped or already took is not added again (the store checks).
   useEffect(() => {
-    if (!runs || busy || !at) return;
+    if (!active || busy || !at) return;
     hits.filter((h) => h.alert && h.qgrade && h.side && h.entry !== undefined && h.sl !== undefined && h.tps?.length && !gone(h))
       .forEach((h) => logSetup({ symId: h.id, name: h.name, tf, dec: h.dec, side: h.side!, entry: h.entry!, sl: h.sl!, tps: [...h.tps!], score: h.score, grade: h.qgrade!, source: srcOf(h), why: whyOf(h), zone: h.zone }));
-  }, [at, busy, runs]);
+  }, [at, busy, active]);
   // ROBOT: when a scan finishes, every setup that scores at least the robot's level opens as a PAPER trade by itself: its own entry, stop loss and take profits.
   // Price at the entry = market order now, otherwise a limit order that fills by itself. TP1/TP2/TP3 close 50/30/20 % automatically and the stop follows (auto stop).
   // Size comes from the Journal rules (balance x risk %); your daily loss limit, max trades and pause rules still apply. Setups you skipped or already traded are left alone.
   const botSeen = useRef<Set<string>>(new Set());
   useEffect(() => {
-    if (!runs || busy || !at || !desk.bot || metered) return; // paper trading is Premium: the robot stays off in free mode
-    const equity = desk.balance + paperPnl, rate = (id: string) => quotes[id]?.price;
+    if (!active || busy || !at || !desk.bot || metered) return; // paper trading is Premium: the robot stays off in free mode
+    const equity = desk.balance + journal.reduce((a, j) => a + j.pnl, 0), rate = (id: string) => quotes[id]?.price;
     let running = signals.filter((x) => x.status !== 'signal').length;
     const picks = hits.filter((h) => !h.closed).map((h) => ({ h, x: vis(h).find((s) => s.score >= desk.botScore) }))
       .filter((p): p is { h: Hit; x: MethodSetup } => !!p.x).sort((a, b) => b.x.score - a.x.score);
@@ -267,7 +265,7 @@ export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }:
       running++;
       toast(`Robot: ${h.name} ${x.side.toUpperCase()} ${x.score}% ${mkt ? `opened at ${px.toFixed(h.dec)}` : `limit order at ${x.entry.toFixed(h.dec)}`} · ${lots} lots · SL ${x.sl.toFixed(h.dec)} · TP ${x.tps[0].toFixed(h.dec)}`, 'good', { type: 'setup', sym: h.id });
     }
-  }, [at, busy, runs, desk.bot, desk.botScore]);
+  }, [at, busy, active, desk.bot, desk.botScore]);
   // Probability filter (Analysis page): setups scoring under the chosen level are hidden. Rows with no setup stay unless "Only show setups" is on.
   const liveHits = hits.filter((h) => !h.closed), closedHits = hits.filter((h) => h.closed);
   const weak = liveHits.filter((h) => !h.setups?.length && h.side && h.score < floorP && !gone(h)).length;
@@ -357,7 +355,7 @@ export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }:
 
         <Card style={{ gap: 10, borderColor: desk.bot ? th.buy + '88' : th.line }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <View style={{ flex: 1 }}><Body bold>Robot: auto paper trades</Body><Dim>{desk.bot ? `ON: every setup of ${desk.botScore}% or more opens a paper trade by itself (entry, stop loss and take profits set). It keeps working while the app is open, on any page.` : `OFF: turn on to open a paper trade by itself for every setup of ${desk.botScore}% or more.`}</Dim></View>
+            <View style={{ flex: 1 }}><Body bold>Robot: auto paper trades</Body><Dim>{desk.bot ? `ON: every setup of ${desk.botScore}% or more opens a paper trade by itself (entry, stop loss and take profits set). Keep this page open.` : `OFF: turn on to open a paper trade by itself for every setup of ${desk.botScore}% or more.`}</Dim></View>
             <Switch value={desk.bot} onValueChange={(v) => setDesk({ bot: v })} trackColor={{ true: th.buy, false: th.line }} thumbColor="#FFFFFF" />
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
