@@ -34,6 +34,7 @@ const parse = (raw: any[]): NewsEvent[] =>
   })).filter((e) => isFinite(e.t)).sort((a, b) => a.t - b.t);
 
 let inflight = false;
+let retries = 0; // automatic retries while there is nothing to show yet
 export async function loadNews(force = false) {
   if (state === 'loading' || inflight) return;
   if (!events.length) {
@@ -50,11 +51,12 @@ export async function loadNews(force = false) {
     if (!r.ok) throw new Error(r.status === 429 ? 'The news feed is rate-limited, try again in a few minutes.' : `News feed returned ${r.status}.`);
     const list = parse(await r.json());
     if (!list.length) throw new Error('The news feed returned no events.');
-    events = list; fetchedAt = Date.now(); state = 'ok';
+    events = list; fetchedAt = Date.now(); state = 'ok'; retries = 0;
     AsyncStorage.setItem(KEY, JSON.stringify({ events, at: fetchedAt })).catch(() => {});
   } catch (e: any) {
     errMsg = e?.name === 'AbortError' ? 'The news feed did not answer in time.' : (e?.message ?? 'Could not load news.');
     state = events.length ? 'ok' : 'error'; // keep showing the older list if we have one
+    if (!events.length && retries < 4) { retries++; setTimeout(() => loadNews(true), 15000 * retries); } // try again by itself: 15 s, 30 s, 45 s, 60 s
   } finally { clearTimeout(to); inflight = false; notify(); }
 }
 
