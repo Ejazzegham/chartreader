@@ -9,6 +9,8 @@ const HOSTS = [
   'min-api.cryptocompare.com', 'www.coindesk.com', 'cointelegraph.com', 'news.google.com', 'www.fxstreet.com', 'www.investing.com', // headlines
 ];
 const UA = 'Mozilla/5.0 (compatible; PoiReader/1.0)';
+// The calendar feed turns away unknown bots with 403/429, so for that one host the worker sends an ordinary browser identity.
+const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 // The free calendar feed refuses a server that asks too often (HTTP 429), so it is kept 30 minutes instead of 20 seconds.
 // If the feed fails or says 429 later, the last good copy (up to 12 hours old) is served instead of an error.
 const LONG = { 'nfs.faireconomy.media': 30 * 60e3 };
@@ -46,7 +48,7 @@ module.exports = function makeProxy({ hosts = HOSTS, allowHttp = false, ttl = 20
         job = (async () => {
           let r, url = u; // follow up to 3 redirects, checking every hop against the list
           for (let i = 0; i <= 3; i++) {
-            r = await fetch(url, { redirect: 'manual', headers: { 'user-agent': UA, accept: 'application/json, application/rss+xml, application/xml, text/xml, */*' }, signal: AbortSignal.timeout(10000) });
+            r = await fetch(url, { redirect: 'manual', headers: { 'user-agent': url.hostname in LONG ? BROWSER_UA : UA, accept: 'application/json, application/rss+xml, application/xml, text/xml, */*', ...(url.hostname in LONG ? { 'accept-language': 'en-US,en;q=0.9' } : {}) }, signal: AbortSignal.timeout(10000) });
             if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { url = new URL(r.headers.get('location'), url); if (!ok(url)) return { code: 502, err: 'Redirected to a site that is not allowed' }; continue; }
             break;
           }

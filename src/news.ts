@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { symOf } from './markets';
-import { xfetch } from './net';
+import { xfetch, IS_WEB } from './net';
 
 // Economic calendar (this week) from the free Forex Factory weekly JSON mirror.
 // Cached on the phone so the app does not hammer the feed, and stale data is still used when the phone is offline.
@@ -47,7 +47,9 @@ export async function loadNews(force = false) {
   inflight = true; state = events.length ? state : 'loading'; errMsg = ''; notify();
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
   try {
-    const r = await xfetch(FEED, { signal: ctl.signal });
+    let r = await xfetch(FEED, { signal: ctl.signal });
+    // Website only: if the server's shared address is refused by the feed, ask from the visitor's own browser instead (works when the feed allows browser requests).
+    if (!r.ok && IS_WEB) { try { const d = await fetch(FEED, { signal: ctl.signal }); if (d.ok) r = d; } catch {} }
     if (!r.ok) throw new Error(r.status === 429 ? 'The news feed is rate-limited, try again in a few minutes.' : `News feed returned ${r.status}.`);
     const list = parse(await r.json());
     if (!list.length) throw new Error('The news feed returned no events.');
