@@ -396,7 +396,7 @@ function Empty({ icon, title, text, children }: { icon: string; title: string; t
 // ---------------------------------------------------------------- screen
 // `embedded`: the website's Paper Trade page hosts the journal section (the Journal has no page of its own on a wide screen). `active` then follows the Paper Trade page.
 export default function Journal({ embedded = false, active: activeProp }: { embedded?: boolean; active?: boolean } = {}) {
-  const { th, t, tab, journal, signals, desk, setDesk, takeSignal, skipSetup, closeSignal, breakEven, clearSignals, updateTrade, removeTrade, toast, setPrefill, setTab, setHistOpen } = useApp();
+  const { th, t, tab, journal, paperPnl, signals, desk, setDesk, takeSignal, skipSetup, closeSignal, breakEven, clearSignals, updateTrade, removeTrade, toast, setPrefill, setTab, setHistOpen } = useApp();
   const active = activeProp ?? tab === 3;
   const wide = useLayout().mode === 'desktop'; // website: the journal section of the Paper Trade page (src/JournalHome.web.tsx)
   useFeed(active);
@@ -413,7 +413,7 @@ export default function Journal({ embedded = false, active: activeProp }: { embe
   const running = live.filter((x) => x.status === 'open');
   const px = (id: string) => quotes[id]?.price;
   const floating = running.reduce((a, x) => (px(x.symId) ? a + totalR(x, px(x.symId)!) * x.risk : a + x.banked * x.risk), 0);
-  const closedPnl = journal.reduce((a, j) => a + j.pnl, 0), equity = desk.balance + closedPnl + floating;
+  const closedPnl = paperPnl, equity = desk.balance + closedPnl + floating; // closed result since the paper account was last reset
   const ready = deskReady(desk), today = todayPnl(journal), limit = (desk.balance * desk.dailyLossPct) / 100, used = limit > 0 ? Math.max(0, Math.min(1, -today / limit)) : 0;
   const n = journal.length, wins = journal.filter((j) => j.pnl > 0).length, rate = n ? Math.round((wins / n) * 100) : 0;
   const shownSigs = sigs.filter((x) => filter === 'all' || x.side === filter);

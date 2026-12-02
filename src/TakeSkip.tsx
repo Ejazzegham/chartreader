@@ -11,7 +11,7 @@ import { TakeSheet } from './screens/Journal';
 // Shown under every setup: Take it (paper trade, opens the Take sheet) or Skip it (hidden for a few hours).
 // A pair never gets BUY and SELL together: if the other side is already running or waiting, the bar says so instead of offering the trade.
 export default function TakeSkip({ symId, name, tf, dec, setup }: { symId: string; name: string; tf: string; dec: number; setup?: Logged | null }) {
-  const { th, signals, desk, journal, proposeSignal, skipSetup, unskipSetup, takeSignal, toast, setTab, setupHandled } = useApp();
+  const { th, signals, desk, journal, paperPnl, proposeSignal, skipSetup, unskipSetup, takeSignal, toast, setTab, setupHandled } = useApp();
   const [taking, setTaking] = useState<string | null>(null);
   const [skipped, setSkipped] = useState(false);
   const key = setup ? `${symId}|${tf}|${setup.source}|${setup.side}|${setup.entry.toFixed(dec)}|${setup.sl.toFixed(dec)}` : '';
@@ -24,7 +24,7 @@ export default function TakeSkip({ symId, name, tf, dec, setup }: { symId: strin
   const takingSig = signals.find((x) => x.id === taking);
   const price = quotes[symId]?.price;
   const sideCol = setup.side === 'buy' ? th.buy : th.sell;
-  const closedPnl = journal.reduce((a, j) => a + j.pnl, 0);
+  const closedPnl = paperPnl;
   const live = signals.filter((x) => x.status !== 'signal').length;
 
   const box = (c: string, icon: string, text: string, action?: { label: string; onPress: () => void }) => (
