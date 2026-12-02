@@ -4,6 +4,7 @@ import { useApp } from './store';
 import { Icon } from './ui';
 import { noteSurface } from './Note';
 import { fxClosedAt } from './session';
+import LiquidityChart from './LiquidityChart';
 import {
   FX_SESSIONS, TZ_CHOICES, sessionState, timelineDay, overlapsAround, volumeAt, fmtClock, fmtDay, fmtLeft, fmtWeekdayClock,
   tzAbbr, utcLabel, weekOpenAfter, weekCloseAfter, axisLabel, zonedToUtc, wallParts, Level,
@@ -256,6 +257,17 @@ export default function ForexHoursBody({ active, w, onAnalysis, onGuide }: { act
             <Text style={[{ color: P.blue, fontSize: 13, fontWeight: '700' }, tab]}>{x.win ? range(x.nextOpen && !x.open ? x.nextOpen : x.win.start, x.win.end) : '—'}</Text>,
             x.s.pairs,
           ])} min={640} />
+      </Box>
+
+      {/* liquidity graph: the day's activity curve, coloured by session, with a lane per session */}
+      <Box P={P}>
+        <Head P={P} icon="pulse-outline" title="Forex Liquidity Through the Day" sub={`Typical activity by hour in ${where}. Each color is the session driving it; colors blend where two sessions overlap.`}
+          right={<Status color={vol === 'high' ? th.buy : vol === 'medium' ? th.gold : vol === 'low' ? P.blue : P.body} text={closed ? 'MARKET CLOSED' : `${LEVEL_NAME[vol].toUpperCase()} LIQUIDITY`} />} />
+        <LiquidityChart w={w} tz={tz} tl={tl} h24={h24} nowMs={t} active={active} openKeys={states.filter((x) => x.open).map((x) => x.s.key)} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, alignItems: 'center' }}>
+          {FX_SESSIONS.map((s) => <View key={s.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: s.color }} /><Text style={{ color: P.body, fontSize: 11.5 }}>{s.city}</Text></View>)}
+        </View>
+        <Text style={{ color: P.body, fontSize: 12.5, lineHeight: 19 }}>Hover or tap the curve to read any hour. The dark line is now. The curve is a typical daily pattern built from the session hours above, not a live feed, and it moves with daylight saving like everything else on this page.</Text>
       </Box>
 
       {/* volume + best times */}
