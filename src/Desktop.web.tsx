@@ -16,10 +16,10 @@ import ToolsOrbit, { OrbitItem } from './ToolsOrbit.web';
 // Home is a dashboard (DesktopHome.web.tsx).
 export const useDesktop = () => useLayout().mode === 'desktop';
 
-const LINKS: [string, number, string][] = [['Home', 0, 'home-outline'], ['Analysis', 1, 'analytics-outline'], ['TradingView', 22, 'stats-chart-outline'], ['News', 13, 'newspaper-outline'], ['Community', 20, 'people-outline'], ['Paper Trade', 16, 'swap-vertical']]; // 16 = Paper Trade (tabManual), which also holds the Journal; Risk & TP Planner (4) is the first entry of the Tools menu
-const TOOLS: [number, string][] = [[4, 'calculator'], [8, 'globe'], [17, 'briefcase'], [18, 'business'], [19, 'logo-bitcoin'], [9, 'stats-chart'], [5, 'time'], [14, 'help-circle'], [15, 'information-circle'], [6, 'settings']];
+const LINKS: [string, number, string][] = [['Market Hours', 8, 'globe-outline'], ['How to Use', 14, 'help-circle-outline'], ['Home', 0, 'home-outline'], ['Analysis', 1, 'analytics-outline'], ['TradingView', 22, 'stats-chart-outline'], ['News', 13, 'newspaper-outline'], ['Community', 20, 'people-outline'], ['Paper Trade', 16, 'swap-vertical']]; // 16 = Paper Trade (tabManual), which also holds the Journal; Risk & TP Planner (4) is the first entry of the Tools menu
+const TOOLS: [number, string][] = [[4, 'calculator'], [17, 'briefcase'], [18, 'business'], [19, 'logo-bitcoin'], [9, 'stats-chart'], [5, 'time'], [15, 'information-circle'], [6, 'settings']]; // Market Hours (8) and How to Use (14) now sit in the bar itself (LINKS)
 
-const TOOL_GROUPS: [string, (number | string)[]][] = [['TRADE', [4, 9, 5]], ['MARKETS', [8, 19, 18, 17]], ['SUPPORT', [14, 15, 6, 'help']]]; // tab numbers from NAV; 'help' opens Help chat
+const TOOL_GROUPS: [string, (number | string)[]][] = [['TRADE', [4, 9, 5]], ['MARKETS', [19, 18, 17]], ['SUPPORT', [15, 6, 'help']]]; // tab numbers from NAV; 'help' opens Help chat
 const toolIcon: Record<number, string> = Object.fromEntries(TOOLS);
 
 // Premium Liquid Glass top bar: a floating frosted-glass bar (94% wide, 82 px tall, 26 px corners) with the brand on the left, the page links
@@ -34,7 +34,7 @@ function TopNav() {
   // The bar sizes itself to what actually fits. tier 0 = roomy (labels everywhere), 1 = normal, 2 = slim (icons only on the right), 3 = compact (logo, icons and a menu button).
   // After every render the bar measures itself; if the links collide with the right-hand buttons it drops one tier and measures again (all before the browser paints),
   // so it fits every resolution, browser zoom and Windows text scaling without hard-coded breakpoints. A window that grows starts again from the roomiest tier.
-  const [tier, setTier] = useState(L.full < 900 ? 3 : 0), rowRef = useRef<any>(null), gapRef = useRef<any>(null), lastW = useRef('');
+  const [tier, setTier] = useState(L.full < 900 ? 3 : 0), rowRef = useRef<any>(null), logoRef = useRef<any>(null), midRef = useRef<any>(null), rightRef = useRef<any>(null), lastW = useRef('');
   const compact = tier >= 3, H = useRealWindow().height, navH = compact ? 54 : NAV_H;
   const [menu, setMenu] = useState<'' | 'tools' | 'user' | 'nav'>(''), [searchOpen, setSearchOpen] = useState(false), [q, setQ] = useState(''), [editOpen, setEditOpen] = useState(false);
   const ref = useRef<TextInput>(null);
@@ -50,11 +50,10 @@ function TopNav() {
     const key = [L.full, account?.name, lic.admin, loggedIn, paid, adminBadge.chats + adminBadge.pays > 0, lang].join('|'); // anything that changes how much the bar must hold
     if (lastW.current !== key) { lastW.current = key; setTier(L.full < 900 ? 3 : 0); return; }
     if (tier >= 3) return;
-    const row = rowRef.current as HTMLElement | null, gap = gapRef.current as HTMLElement | null;
-    if (!row || !row.getBoundingClientRect || !gap) return;
-    const kids = row.children, last = kids[kids.length - 1] as HTMLElement | undefined, rr = row.getBoundingClientRect();
-    const clipped = !!last && last.getBoundingClientRect().right > rr.right - padX + 1; // the last button sticks out past the bar's padding
-    if (clipped || gap.getBoundingClientRect().width < 20) setTier(tier + 1); // or there is no breathing room left between the links and the buttons
+    const row = rowRef.current as HTMLElement | null, logo = logoRef.current as HTMLElement | null, mid = midRef.current as HTMLElement | null, right = rightRef.current as HTMLElement | null;
+    if (!row || !row.getBoundingClientRect || !logo || !mid || !right) return;
+    const wd = (el: HTMLElement) => el.getBoundingClientRect().width;
+    if (wd(logo) + wd(mid) + wd(right) + 28 > row.clientWidth - 2 * padX) setTier(tier + 1); // brand + centred links + right-hand buttons (plus breathing room) must fit in the bar
   });
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setSearchOpen(true); setTimeout(() => ref.current?.focus(), 30); } if (e.key === 'Escape') { setSearchOpen(false); setMenu(''); } };
@@ -75,7 +74,7 @@ function TopNav() {
       {(s: any) => {
         const hot = s.hovered || s.focused;
         return (<>
-          <Text style={{ color: on ? ACTIVE : ink, opacity: on || hot ? 1 : 0.78, fontSize: slim ? 14 : 15, fontWeight: '600', letterSpacing: 0.2, transitionProperty: 'color, opacity', transitionDuration: '220ms', transitionTimingFunction: 'ease' } as any} numberOfLines={1}>{label}</Text>
+          <Text style={{ color: on ? ACTIVE : ink, opacity: on || hot ? 1 : 0.78, fontSize: slim ? 13 : 14, fontWeight: '600', letterSpacing: 0.2, transitionProperty: 'color, opacity', transitionDuration: '220ms', transitionTimingFunction: 'ease' } as any} numberOfLines={1}>{label}</Text>
           {chevron && <Icon name="chevron-down" size={13} color={on ? ACTIVE : mute} />}
           <View pointerEvents="none" style={{
             position: 'absolute', left: slim ? 11 : wide ? 20 : 14, right: slim ? 11 : wide ? 20 : 14, bottom: 3, height: 2.5, borderRadius: 3,
@@ -126,22 +125,25 @@ function TopNav() {
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius, borderWidth: 1, borderColor: rule, backgroundImage: glassFill, ...glassFx, boxShadow: dk ? '0 20px 50px -20px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.18)' : '0 22px 48px -20px rgba(15,23,42,0.45), 0 4px 14px -6px rgba(15,23,42,0.18), inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(255,255,255,0.4)', overflow: 'hidden' } as any}>
           <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '55%', backgroundImage: dk ? 'linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0))' : 'linear-gradient(180deg, rgba(255,255,255,0.5), rgba(255,255,255,0))' } as any} />
         </View>
-        <View ref={rowRef} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: padX, gap: slim ? 2 : 6 }}>
-          <Pressable onPress={() => setTab(0)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, cursor: 'pointer' } as any}>
+        <View ref={rowRef} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: padX }}>
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', minWidth: 'auto' } as any}>
+          <Pressable ref={logoRef} onPress={() => setTab(0)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, cursor: 'pointer' } as any}>
             <LogoMark size={40} radius={0} bare />
             {L.full >= 350 && <View>
               <Text style={{ color: ink, fontSize: 17, fontWeight: '800', letterSpacing: -0.3 }} numberOfLines={1}>PoiReader</Text>
               {!slim && <Text style={{ color: dk ? '#94A3B8' : '#64748B', fontSize: 9, fontWeight: '600', letterSpacing: 2.4, marginTop: 0 }} numberOfLines={1}>TRADING ANALYSIS</Text>}
             </View>}
           </Pressable>
-          {!compact && (<>
-          <View style={{ width: 1, height: 30, backgroundColor: dk ? 'rgba(255,255,255,0.25)' : 'rgba(15,23,42,0.3)', marginLeft: slim ? 10 : 22, marginRight: slim ? 6 : wide ? 22 : 12 }} />
+          </View>
+          {!compact && (
+          <View ref={midRef} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: slim ? 2 : 6 }}>
           {LINKS.map(([label, i]) => link(label, tab === i, () => { setMenu(''); setTab(i); }))}
           <View>
             {link('Tools', menu === 'tools' || toolTabs.includes(tab), () => setMenu(menu === 'tools' ? '' : 'tools'), true)}
           </View>
-          </>)}
-          <View ref={gapRef} style={{ flex: 1, minWidth: 8 }} />
+          </View>)}
+          <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-end', minWidth: 'auto' } as any}>
+          <View ref={rightRef} style={{ flexDirection: 'row', alignItems: 'center', gap: slim ? 2 : 6 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Search" onPress={() => { setSearchOpen((v) => !v); setMenu(''); setTimeout(() => ref.current?.focus(), 30); }} style={plain}>
             <Icon name="search-outline" size={20} color={ink} />
           </Pressable>
@@ -198,6 +200,8 @@ function TopNav() {
               <Icon name={menu === 'nav' ? 'close' : 'menu'} size={20} color={ink} />
             </Pressable>
           )}
+          </View>
+          </View>
         </View>
         {compact && menu === 'nav' && (
           <View style={{ ...dropBox, left: 0, right: 0, top: navH + 10, maxHeight: Math.max(240, H - navH - 40) }}>
