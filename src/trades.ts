@@ -273,7 +273,7 @@ export const sourceName = (s?: string): string => (!s || s === 'Manual' || s ===
 // SETUP = where the trade came from (Scanner, Top-Down, Candle, Paper ...). METHOD = the analysis method that picked it (ICT, SMC, VSA, Chart Pattern ...).
 // `source` looks like "Scanner · ICT", "Scanner · VSA Zone", "Candle · Engulfing", "Top-Down" or "Demo".
 export const setupOf = (src?: string): string => sourceName(src ? src.split(' · ')[0].trim() : undefined);
-const METHOD_NAMES: Record<string, string> = { Combined: 'Combined', ICT: 'ICT', SMC: 'SMC', Pattern: 'Chart Pattern', Candle: 'Candlestick', Scalp: 'Scalping', TopDown: 'Top-Down', 'Top-Down': 'Top-Down', 'VSA Zone': 'VSA Zone', 'VSA 1-Min': 'VSA 1-Min', CRT: 'CRT', 'Chart analysis': 'Chart analysis', 'PR Analysis': 'PoiReader', 'Entry Finder': 'Entry Finder', 'RSI Divergence': 'RSI Divergence', Divergence: 'RSI Divergence' };
+const METHOD_NAMES: Record<string, string> = { Combined: 'Combined', ICT: 'ICT', SMC: 'SMC', Pattern: 'Chart Pattern', Candle: 'Candlestick', Scalp: 'Scalping', TopDown: 'Top-Down', 'Top-Down': 'Top-Down', 'VSA Zone': 'VSA Zone', 'VSA 1-Min': 'VSA 1-Min', PR: 'PoiReader', Liquidity: 'Liquidity Map', Momentum: 'Momentum & Volume', CRT: 'CRT', 'Chart analysis': 'Chart analysis', 'PR Analysis': 'PoiReader', 'Entry Finder': 'Entry Finder', 'RSI Divergence': 'RSI Divergence', Divergence: 'RSI Divergence' };
 export const methodLabel = (src?: string): string => {
   const s = (src ?? '').trim();
   if (!s || /^(manual|demo|paper)$/i.test(s)) return 'Manual';

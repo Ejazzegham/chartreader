@@ -32,6 +32,7 @@ const METHODS = [
   { k: 'ict', label: 'ICT', name: 'ICT' }, { k: 'smc', label: 'SMC', name: 'SMC' }, { k: 'pat', label: 'Chart pattern', name: 'Pattern' },
   { k: 'topdown', label: 'Top-Down', name: 'TopDown' }, { k: 'candle', label: 'Candlestick', name: 'Candle' },
   { k: 'vsazone', label: 'VSA Zone', name: 'VSA Zone' }, { k: 'vsam1', label: 'VSA 1-Min Scalp', name: 'VSA 1-Min' },
+  { k: 'pr', label: 'PR (PoiReader)', name: 'PR' }, { k: 'liq', label: 'Liquidity Map', name: 'Liquidity' }, { k: 'mom', label: 'Momentum & Volume', name: 'Momentum' },
 ] as const;
 type MKey = typeof METHODS[number]['k'];
 const ALL_M: MKey[] = METHODS.map((m) => m.k);
@@ -206,9 +207,12 @@ export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }:
         let l = (JSON.parse(v) as string[]).filter((k): k is MKey => (ALL_M as string[]).includes(k));
         // the two VSA methods are new: add them ONCE to a list saved before they existed (the person can untick them afterwards)
         if (!(await AsyncStorage.getItem('scan_vsa_added'))) { l = Array.from(new Set<MKey>([...l, 'vsazone', 'vsam1'])); AsyncStorage.setItem('scan_methods', JSON.stringify(l)).catch(() => {}); }
+        // PR, Liquidity Map and Momentum & Volume are new: add them ONCE to a list saved before they existed (they can be unticked afterwards)
+        if (!(await AsyncStorage.getItem('scan_pr_liq_mom_added'))) { l = Array.from(new Set<MKey>([...l, 'pr', 'liq', 'mom'])); AsyncStorage.setItem('scan_methods', JSON.stringify(l)).catch(() => {}); }
         setPicked(l); setSel(l);
       }
       AsyncStorage.setItem('scan_vsa_added', '1').catch(() => {});
+      AsyncStorage.setItem('scan_pr_liq_mom_added', '1').catch(() => {});
     }).catch(() => {}).finally(() => setMReady(true));
   }, []);
   const toggle = (k: MKey) => setPicked((o) => {
