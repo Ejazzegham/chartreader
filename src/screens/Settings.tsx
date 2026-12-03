@@ -307,23 +307,10 @@ export default function Settings() {
           {!!msg && <Dim>{msg}</Dim>}
         </Section>
 
-        {/* ---------- Trading settings (saved in the Journal desk: the same numbers the Journal and the risk checks use) ---------- */}
-        <Section icon="options-outline" title="Trading settings" sub="Your account numbers and defaults. Leave a box empty for no limit.">
-          <Grid wide={wide} cols={3}>
-            <Tile icon="globe-outline" label="Default market"><Pick value={settings.defMarket} options={MARKETS} onChange={(k) => setSettings({ defMarket: k })} /></Tile>
-            <Tile icon="shield-checkmark-outline" label="Risk per trade"><NumBox value={desk.riskPct} placeholder="e.g. 1" suffix="%" onSave={(x) => { const v = num(x); setDesk({ riskPct: v > 0 && v <= 10 ? v : 0 }); }} /></Tile>
-            <Tile icon="trending-down-outline" label="Daily loss limit"><NumBox value={desk.dailyLossPct} placeholder="Optional" suffix="%" onSave={(x) => { const v = num(x); setDesk({ dailyLossPct: v > 0 && v <= 20 ? v : 0 }); }} /></Tile>
-            <Tile icon="wallet-outline" label="Account balance"><NumBox value={capitalOf(acct)} placeholder="Your balance" suffix="USD" onSave={(x) => { const v = parseStart(x); if (v === null) { toast('Enter a balance from $100 to $10,000,000.', 'bad'); return; } setAcct({ start: v, transfers: [] }); }} /></Tile>
-            <Tile icon="flash-outline" label="Auto-log setups" row>{sw(desk.autoLog, (b) => setDesk({ autoLog: b }))}</Tile>
-            <Tile icon="layers-outline" label="Max open trades"><NumBox value={desk.maxOpen} placeholder="No limit" onSave={(x) => { const v = Math.round(num(x)); setDesk({ maxOpen: v >= 1 && v <= 20 ? v : 0 }); }} /></Tile>
-          </Grid>
-        </Section>
-
         {/* ---------- Appearance ---------- */}
         <Section icon="color-palette-outline" title="Appearance" sub="Customize the look and feel of your platform.">
           <Grid wide={wide} cols={2}>
             <Tile icon="contrast-outline" label={t('theme')}><Pick value={themeId(settings.theme)} options={Object.keys(THEMES).map((id) => ({ k: id, label: themeLabel(id) }))} onChange={(k) => setSettings({ theme: k })} /></Tile>
-            <Tile icon="time-outline" label="Default timeframe"><Pick value={settings.defTf} options={TFS} onChange={(k) => setSettings({ defTf: k })} /></Tile>
           </Grid>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {Object.entries(THEMES).map(([id, tm]) => {

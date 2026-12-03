@@ -398,7 +398,7 @@ export default function TradingView() {
   };
   const r2 = (a: number, b: number) => <View style={{ flex: 1, minHeight: 0, flexDirection: 'row', gap: 8 }}>{cell(a)}{cell(b)}</View>;
   const grid = (
-    <View style={[{ gap: 8 }, fsOn ? { flex: 1, minHeight: 0 } : { height: gridH }]}>
+    <View style={[{ gap: 8 }, fsOn ? { flex: 1, minHeight: 0 } : desk ? { flex: 1, minHeight: gridH } : { height: gridH }]}>
       {n === 1 ? cell(0)
         : stack ? <>{cells.slice(0, n).map((_, i) => cell(i))}</>
         : layout === '2h' ? r2(0, 1)
@@ -417,7 +417,7 @@ export default function TradingView() {
     {fsOn && fsPick && !desk ? picker : grid}
   </>);
   const workspace = (
-    <View ref={wsRef} style={[{ gap: 10 }, isFs ? { width: '100%', height: '100%', padding: 10, backgroundColor: th.bg } : pseudo ? { flex: 1, padding: 10, backgroundColor: th.bg } : null]}>
+    <View ref={wsRef} style={[{ gap: 10 }, desk && !fsOn ? { flex: 1 } : null, isFs ? { width: '100%', height: '100%', padding: 10, backgroundColor: th.bg } : pseudo ? { flex: 1, padding: 10, backgroundColor: th.bg } : null]}>
       {fsOn && desk ? (
         <View style={{ flex: 1, minHeight: 0, flexDirection: 'row', gap: 10 }}>
           {fsPick && <View style={{ width: 300 }}>{picker}</View>}
@@ -438,8 +438,8 @@ export default function TradingView() {
     <Screen fx="tradingview" icon="stats-chart" tag="Markets" title={t('tabTradingView')} subtitle="Every market, live prices and pro charts in one place: compare up to four pairs, pick any timeframe, add indicators and draw."
       features={[{ icon: 'grid-outline', title: 'Multi-chart compare', sub: '1, 2 or 4 pairs at once' }, { icon: 'time-outline', title: 'Pro timeframes', sub: '1 minute to 1 month' }, { icon: 'pencil', title: 'Drawing tools', sub: 'Trend lines, Fibonacci, zones' }]}>
       {desk ? (
-        <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start' }}>
-          <View style={{ width: 320 }}>{picker}</View>
+        <View style={{ flexDirection: 'row', gap: 16, alignItems: 'stretch' }}>
+          <View style={{ width: 320 }}>{React.cloneElement(picker, { style: { padding: 12, gap: 10, flex: 1 } })}</View>
           {main}
         </View>
       ) : (

@@ -6,10 +6,11 @@ import { useApp } from './store';
 import { Icon, confirmAction } from './ui';
 import { DemoAcct, DemoStats, LEVERAGES, START_PRESETS, MIN_START, MAX_START, parseStart, fmtPF, fmtHold, capitalOf, netTransfers, DEPOSIT_PRESETS, parseAmount, transferError, withTransfer } from './demoAccount';
 import { deskReady } from './trades';
+import { TFS } from './markets';
 
 // PAPER ACCOUNT section of the Paper Trade page: a KPI strip (AccountStrip) and a tabbed panel (DemoAccountPanel):
 // Overview (account information, equity curve, win / loss ring), Performance (every statistic), By Symbol, Deposit / Withdraw (virtual funds + history),
-// Risk & Robot (risk per trade, daily loss limit, max trades, auto paper trades) and Settings (name, size, leverage, reset). This is the ONE paper account: there is no separate account page.
+// Risk & Robot (risk per trade, daily loss limit, max trades, auto paper trades) and Settings (name, default timeframe, size, leverage, reset). This is the ONE paper account: there is no separate account page.
 // All numbers are passed in from ManualTradeDesk.web.tsx; the maths lives in src/demoAccount.ts.
 // AccountNums now lives in demoAccount.ts
 export type { AccountNums } from './demoAccount';
@@ -134,7 +135,7 @@ const Dot = ({ c, t, v }: { c: string; t: string; v: string }) => <View style={{
 // `tabReq`: the quick buttons above the account numbers ask the panel to open a tab ({ k: tab, n: a counter that changes on every press }).
 export default function DemoAccountPanel({ acct, setAcct, s, a, w, onReset, tabReq }: { acct: DemoAcct; setAcct: (p: Partial<DemoAcct>) => void; s: DemoStats; a: AccountNums; w: number; onReset: (start: number) => void; tabReq?: { k: TabK; n: number } }) {
   const P = usePalette(), th = P.th;
-  const { desk, setDesk, positions, signals, toast } = useApp();
+  const { desk, setDesk, positions, signals, toast, settings, setSettings } = useApp();
   const [tab, setTab] = useState<TabK>('overview'), [chartW, setChartW] = useState(600), [custom, setCustom] = useState(''), [name, setName] = useState(acct.name);
   const [amt, setAmt] = useState(''), [fundErr, setFundErr] = useState('');
   const [riskTxt, setRiskTxt] = useState(desk.riskPct ? String(desk.riskPct) : ''), [lossTxt, setLossTxt] = useState(desk.dailyLossPct ? String(desk.dailyLossPct) : ''), [maxTxt, setMaxTxt] = useState(desk.maxOpen ? String(desk.maxOpen) : '');
@@ -340,6 +341,10 @@ export default function DemoAccountPanel({ acct, setAcct, s, a, w, onReset, tabR
               <TextInput value={name} onChangeText={(v) => setName(v.slice(0, 30))} onBlur={() => setAcct({ name })} placeholder="Paper Account" placeholderTextColor={P.dim} accessibilityLabel="Account name" style={{ flex: 1, height: 42, paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: P.border, color: P.ink, fontSize: 14, outlineStyle: 'none' } as any} />
               {chip('Save', false, () => setAcct({ name }), 'save-name')}
             </View>
+          </Group>
+          <Group P={P} title="Default timeframe">
+            <Text style={{ color: P.dim, fontSize: 12.5, lineHeight: 18, marginVertical: 6 }}>The chart timeframe the Scanner, Analysis and ICT Lab open with.</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{TFS.map((x) => chip(x.label, settings.defTf === x.k, () => setSettings({ defTf: x.k }), `tf${x.k}`))}</View>
           </Group>
           <Group P={P} title="Leverage">
             <Text style={{ color: P.dim, fontSize: 12.5, lineHeight: 18, marginVertical: 6 }}>Higher leverage needs less margin per trade but makes it easier to run out of free margin. It changes the margin numbers only, not your profit or loss per lot.</Text>
