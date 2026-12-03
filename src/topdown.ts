@@ -1,4 +1,5 @@
 import type { Candle } from './markets';
+import { QUALITY } from './quality';
 import { atr, ema, rsi, macd, pivots, ladder } from './ta';
 import { ictAnalyze, ICT, Zone, Liq } from './ict';
 
@@ -187,7 +188,7 @@ export function topDownAnalyze(c4: Candle[], c1: Candle[], c15: Candle[], now = 
     const market = m15.confirmed && poi.near;
     const entry = market ? p15 : poi.mean;
     let sl = buy ? poi.bottom - 0.2 * a1 : poi.top + 0.2 * a1;
-    if (Math.abs(entry - sl) < 0.4 * a1) sl = buy ? entry - 0.4 * a1 : entry + 0.4 * a1;
+    if (Math.abs(entry - sl) < QUALITY.minStopAtr * a1) sl = buy ? entry - QUALITY.minStopAtr * a1 : entry + QUALITY.minStopAtr * a1;
     if (buy ? sl < entry : sl > entry) {
       const liq = [...h1.targets, ...(buy ? h4.resistance : h4.support).map((l) => l.price)];
       const tps = ladder(entry, sl, liq, ict1.range ? (buy ? ict1.range.high : ict1.range.low) : undefined);

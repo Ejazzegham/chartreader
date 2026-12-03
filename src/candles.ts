@@ -1,4 +1,5 @@
 import type { Candle } from './markets';
+import { QUALITY } from './quality';
 import { atrSeries, emaS, rsiSeries, supportResistance, hasVolume, fin, SR } from './indicators';
 import { ladder } from './ta';
 
@@ -190,11 +191,12 @@ export function candlesAnalyze(c: Candle[]): Candles {
 
   // ---------- trade plan ----------
   const buy = best.dir === 'bullish', d = buy ? 1 : -1, sig = c[best.i];
-  const sl = buy ? best.low - 0.2 * a : best.high + 0.2 * a;       // beyond the pattern, with a cushion for stop hunts
+  let sl = buy ? best.low - 0.2 * a : best.high + 0.2 * a;       // beyond the pattern, with a cushion for stop hunts
   const confHigh = best.confIdx >= 0 ? (buy ? c[best.confIdx].h : c[best.confIdx].l) : buy ? sig.h : sig.l;
   const trigger = confHigh + d * 0.05 * a;
   const passed = (price - trigger) * d >= 0;
   const entry = best.status === 'confirmed' ? (passed ? price : trigger) : trigger;
+  if (Math.abs(entry - sl) < QUALITY.minStopAtr * a) sl = buy ? entry - QUALITY.minStopAtr * a : entry + QUALITY.minStopAtr * a; // never tighter than the shared minimum stop
   let risk = Math.abs(entry - sl);
   if (risk < 0.5 * a) { out.why = 'The pattern is too small to trade: the stop would sit inside the normal noise.'; return out; }
   if (risk > 4.5 * a) { out.why = `${best.name} found, but the stop would be ${(risk / a).toFixed(1)} ATR away. Too wide, skip it.`; return out; }

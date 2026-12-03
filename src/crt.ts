@@ -1,4 +1,5 @@
 import type { Candle } from './markets';
+import { QUALITY } from './quality';
 import type { Scalp, ScalpSetup } from './scalp';
 import { atrSeries, emaS, rsiSeries, swings, fin, sessionAt } from './indicators';
 
@@ -136,7 +137,7 @@ export function crtAnalyze(c: Candle[], gran: number, now = new Date(), opts: { 
       entry = mssLevel; // the entry is the break of the shift level
     }
     let risk = Math.abs(entry - sl);
-    if (risk < 0.4 * a) { sl = entry - dirv * 0.4 * a; risk = 0.4 * a; }
+    if (risk < QUALITY.minStopAtr * a) { sl = entry - dirv * QUALITY.minStopAtr * a; risk = QUALITY.minStopAtr * a; }
     if (risk > 6 * a) { miss(`The stop would be ${(risk / a).toFixed(1)} ATR away, too wide for a scalp. Wait for a tighter shift.`); continue; }
 
     // targets: C1 midpoint, C1 opposite side, 1.272 extension. Anything too close is replaced by an R multiple.

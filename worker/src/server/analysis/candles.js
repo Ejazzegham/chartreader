@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.CANDLE_SHEET = exports.GUIDE = void 0;
 exports.candlesAnalyze = candlesAnalyze;
 exports.candleMarks = candleMarks;
+const quality_1 = require("./quality");
 const indicators_1 = require("./indicators");
 const ta_1 = require("./ta");
 const body = (x) => Math.abs(x.c - x.o), rng = (x) => x.h - x.l, upW = (x) => x.h - Math.max(x.o, x.c), loW = (x) => Math.min(x.o, x.c) - x.l;
@@ -217,11 +218,13 @@ function candlesAnalyze(c) {
     }
     // ---------- trade plan ----------
     const buy = best.dir === 'bullish', d = buy ? 1 : -1, sig = c[best.i];
-    const sl = buy ? best.low - 0.2 * a : best.high + 0.2 * a; // beyond the pattern, with a cushion for stop hunts
+    let sl = buy ? best.low - 0.2 * a : best.high + 0.2 * a; // beyond the pattern, with a cushion for stop hunts
     const confHigh = best.confIdx >= 0 ? (buy ? c[best.confIdx].h : c[best.confIdx].l) : buy ? sig.h : sig.l;
     const trigger = confHigh + d * 0.05 * a;
     const passed = (price - trigger) * d >= 0;
     const entry = best.status === 'confirmed' ? (passed ? price : trigger) : trigger;
+    if (Math.abs(entry - sl) < quality_1.QUALITY.minStopAtr * a)
+        sl = buy ? entry - quality_1.QUALITY.minStopAtr * a : entry + quality_1.QUALITY.minStopAtr * a; // never tighter than the shared minimum stop
     let risk = Math.abs(entry - sl);
     if (risk < 0.5 * a) {
         out.why = 'The pattern is too small to trade: the stop would sit inside the normal noise.';

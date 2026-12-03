@@ -120,7 +120,7 @@ export function analyzeAll(c: Candle[], now = new Date(), opts: { sessions?: boo
     entry = buy ? zTop - depth : zBot + depth;
     notes.push('Entry is at the near edge of the zone so price only has to touch it to fill the order.');
   }
-  if (Math.abs(entry - sl) < 0.4 * a) sl = buy ? entry - 0.4 * a : entry + 0.4 * a;
+  if (Math.abs(entry - sl) < QUALITY.minStopAtr * a) sl = buy ? entry - QUALITY.minStopAtr * a : entry + QUALITY.minStopAtr * a;
 
   // ---- targets: unswept opposite liquidity + range extreme, and the pattern's measured move when it agrees
   const liq = ict.liquidity.filter((l) => !l.swept && (buy ? l.side === 'BSL' : l.side === 'SSL')).map((l) => l.price);

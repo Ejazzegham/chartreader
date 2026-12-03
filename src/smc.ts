@@ -1,4 +1,5 @@
 import type { Candle } from './markets';
+import { QUALITY } from './quality';
 import { atr, pivots, ladder, zoneSpent } from './ta';
 
 // =====================================================================================
@@ -386,7 +387,7 @@ export function smcAnalyze(c: Candle[], opts: { htf?: Candle[]; params?: Partial
   const poolsBeyond = (entry: number) => K.pools.filter((l) => !l.swept && (buy ? l.side === 'BSL' && l.price > entry : l.side === 'SSL' && l.price < entry)).map((l) => l.price);
   const pad = 0.15 * a;
   const entryOf = (z: SmcZone) => (P.entryAt === 'edge' ? (buy ? z.top : z.bottom) : z.mean);
-  const slOf = (z: SmcZone) => { const e = entryOf(z); let sl = buy ? z.bottom - pad : z.top + pad; if (Math.abs(e - sl) < 0.4 * a) sl = buy ? e - 0.4 * a : e + 0.4 * a; return sl; };
+  const slOf = (z: SmcZone) => { const e = entryOf(z); let sl = buy ? z.bottom - pad : z.top + pad; if (Math.abs(e - sl) < QUALITY.minStopAtr * a) sl = buy ? e - QUALITY.minStopAtr * a : e + QUALITY.minStopAtr * a; return sl; };
   let cands = K.zones.filter((z) => z.side === side && (buy ? z.top < price + 0.2 * a : z.bottom > price - 0.2 * a) && Math.abs(z.mean - price) <= 12 * a);
   if (useEv && ev) cands = cands.filter((z) => z.i >= ev.i - 1);
   cands = cands.filter((z) => !zoneSpent(c, buy, z.top, z.bottom, z.i, z.fresh, entryOf(z), slOf(z))); // a zone whose move already reached TP1 is spent: look for the next one

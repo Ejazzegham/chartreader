@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.mergeSmc = exports.SMC_DEFAULTS = void 0;
 exports.smcAnalyze = smcAnalyze;
+const quality_1 = require("./quality");
 const ta_1 = require("./ta");
 exports.SMC_DEFAULTS = { swingN: 5, internalN: 2, dispMult: 1.5, dispClose: 0.7, eqTol: 0.1, sweepWindow: 3, minPoi: 6, minRR: 2, maxRiskAtr: 3.5, htfFactor: 4, entryAt: 'mean' };
 const mergeSmc = (p) => {
@@ -421,8 +422,8 @@ function smcAnalyze(c, opts = {}) {
     const poolsBeyond = (entry) => K.pools.filter((l) => !l.swept && (buy ? l.side === 'BSL' && l.price > entry : l.side === 'SSL' && l.price < entry)).map((l) => l.price);
     const pad = 0.15 * a;
     const entryOf = (z) => (P.entryAt === 'edge' ? (buy ? z.top : z.bottom) : z.mean);
-    const slOf = (z) => { const e = entryOf(z); let sl = buy ? z.bottom - pad : z.top + pad; if (Math.abs(e - sl) < 0.4 * a)
-        sl = buy ? e - 0.4 * a : e + 0.4 * a; return sl; };
+    const slOf = (z) => { const e = entryOf(z); let sl = buy ? z.bottom - pad : z.top + pad; if (Math.abs(e - sl) < quality_1.QUALITY.minStopAtr * a)
+        sl = buy ? e - quality_1.QUALITY.minStopAtr * a : e + quality_1.QUALITY.minStopAtr * a; return sl; };
     let cands = K.zones.filter((z) => z.side === side && (buy ? z.top < price + 0.2 * a : z.bottom > price - 0.2 * a) && Math.abs(z.mean - price) <= 12 * a);
     if (useEv && ev)
         cands = cands.filter((z) => z.i >= ev.i - 1);
