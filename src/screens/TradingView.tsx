@@ -76,6 +76,7 @@ export default function TradingView() {
   const [limit, setLimit] = useState(PAGE);
   const [reload, setReload] = useState(0);
   const [isFs, setIsFs] = useState(false), [pseudo, setPseudo] = useState(false);
+  const [fsPick, setFsPick] = useState(false); // full screen: the market list beside the charts (on a phone it replaces them while you pick)
   const [seen, setSeen] = useState(active);
   const wsRef = useRef<any>(null);
   useEffect(() => { if (active) setSeen(true); }, [active]);
@@ -86,6 +87,7 @@ export default function TradingView() {
   const sym = lookSym(symId);
   const tv = tvOf(sym) ?? 'FX:EURUSD';
   const fsOn = isFs || pseudo;
+  useEffect(() => { if (fsOn) setFsPick(desk); }, [fsOn]); // the website opens full screen with the list showing; a phone starts on the charts
   const stack = !desk || layout === '2v';
   const gridH = desk ? Math.max(520, Math.round(H * 0.7)) : n === 1 ? Math.max(380, Math.round(H * 0.6)) : n * 320;
   const studyIds = TV_STUDIES.filter((s) => studies.includes(s.k)).map((s) => s.id);
@@ -120,7 +122,7 @@ export default function TradingView() {
   }, [active, watchKey]);
 
   // ---- actions ----
-  const pickSym = (id: string) => setCells((c) => c.map((x, i) => (i === act ? id : x)));
+  const pickSym = (id: string) => { setCells((c) => c.map((x, i) => (i === act ? id : x))); if (!desk) setFsPick(false); };
   const setTf = (k: string) => setTfs((a) => (sync ? a.map(() => k) : a.map((x, i) => (i === act ? k : x))));
   const toggleStudy = (k: string) => setStudies((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]));
   const applyPreset = (p: typeof PRESETS[number]) => { setLayout(p.layout); setCells((c) => c.map((x, i) => p.ids[i] ?? x)); setAct(0); setPanel(''); };
@@ -215,7 +217,7 @@ export default function TradingView() {
       )}
       {cat === 'crypto' && !term && !bnState.loaded && <Text style={{ color: bnState.err ? th.sell : th.dim, fontSize: 12 }}>{bnState.err || 'Loading every crypto pair…'}</Text>}
       {(cat === 'deriv' || cat === 'indices') && !term && !catalog.loaded && <Text style={{ color: th.dim, fontSize: 12 }}>Loading every Deriv market…</Text>}
-      <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ maxHeight: desk ? gridH + 90 : 260 }} contentContainerStyle={{ gap: 2 }}>
+      <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ maxHeight: fsOn ? Math.max(220, H - (desk ? 330 : 560)) : desk ? gridH + 90 : 260 }} contentContainerStyle={{ gap: 2 }}>
         {list.length === 0
           ? <Text style={{ color: th.dim, fontSize: 13, padding: 8 }}>{cat === 'fav' && !term ? 'Star a market to keep it here.' : 'No market in the list.'}</Text>
           : list.map((s, i) => (
@@ -256,6 +258,20 @@ export default function TradingView() {
         {!!x && <Text style={{ color: col, fontSize: 12.5, fontWeight: '800' }}>{up ? '+' : ''}{c.toFixed(2)}%</Text>}
       </View>
       <Pressable onPress={() => toggleFav(symId)} hitSlop={8} style={{ paddingLeft: 4 }}><Icon name={fav ? 'star' : 'star-outline'} size={22} color={fav ? th.gold : th.dim} /></Pressable>
+    </Card>
+  );
+
+  // full screen only: the open pair with a "Change pair" button, so a pair can be changed without leaving full screen
+  const pairBar = fsOn && (
+    <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10 }}>
+      <Coin s={sym} size={30} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text numberOfLines={1} style={{ color: th.text, fontSize: 15, fontWeight: '800' }}>{sym.name}</Text>
+        <Text numberOfLines={1} style={{ color: th.dim, fontSize: 11 }}>{tv}{n > 1 ? `  ·  Chart ${act + 1} of ${n}` : ''}</Text>
+      </View>
+      <Text style={{ color: x?.dir ? (x.dir > 0 ? th.buy : th.sell) : th.text, fontSize: 16, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{x ? x.price.toFixed(x.dec) : '—'}</Text>
+      {!!x && <Text style={{ color: col, fontSize: 12, fontWeight: '800' }}>{up ? '+' : ''}{c.toFixed(2)}%</Text>}
+      {tool('search', 'Change pair', fsPick, () => setFsPick(!fsPick))}
     </Card>
   );
 
@@ -390,15 +406,24 @@ export default function TradingView() {
     </View>
   );
 
+  const wsInner = (<>
+    {pairBar}
+    <Card style={{ padding: 12, gap: 12 }}>{/* solid card: the controls stay readable on any backdrop */}
+      {tfBar}
+      {actions}
+      {panelBody}
+    </Card>
+    {strip}
+    {fsOn && fsPick && !desk ? picker : grid}
+  </>);
   const workspace = (
     <View ref={wsRef} style={[{ gap: 10 }, isFs ? { width: '100%', height: '100%', padding: 10, backgroundColor: th.bg } : pseudo ? { flex: 1, padding: 10, backgroundColor: th.bg } : null]}>
-      <Card style={{ padding: 12, gap: 12 }}>{/* solid card: the controls stay readable on any backdrop */}
-        {tfBar}
-        {actions}
-        {panelBody}
-      </Card>
-      {strip}
-      {grid}
+      {fsOn && desk ? (
+        <View style={{ flex: 1, minHeight: 0, flexDirection: 'row', gap: 10 }}>
+          {fsPick && <View style={{ width: 300 }}>{picker}</View>}
+          <View style={{ flex: 1, minWidth: 0, minHeight: 0, gap: 10 }}>{wsInner}</View>
+        </View>
+      ) : wsInner}
     </View>
   );
 

@@ -23,6 +23,8 @@ import { Vibration, AppState, Platform } from 'react-native';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, sendPasswordResetEmail, reauthenticateWithCredential, EmailAuthProvider, updatePassword, verifyBeforeUpdateEmail, deleteUser, sendEmailVerification, GoogleAuthProvider, signInWithCredential, getAdditionalUserInfo } from 'firebase/auth';
 import { googleIdToken } from './google';
 import type { User } from 'firebase/auth';
+import { useDemoAcct } from './useDemoAcct';
+import type { DemoAcct } from './demoAccount';
 
 export type Item = { id: string; date: number; result: MarketAI; symbol?: string; tf?: string }; // a saved "Analysis of this chart"
 export type Prefill = { entry: number; sl: number; tps: number[]; symbol?: string };
@@ -61,6 +63,7 @@ const sha = (salt: string, v: string) => Crypto.digestStringAsync(Crypto.CryptoD
 const newSalt = () => Array.from(Crypto.getRandomBytes(16)).map((b) => b.toString(16).padStart(2, '0')).join('');
 
 type Ctx = {
+  acct: DemoAcct; setAcct: (p: Partial<DemoAcct>) => void; // the ONE paper-money account: the Paper Account page and the Paper Trade page share it
   th: Theme; t: (k: string) => string; rtl: boolean; ready: boolean;
   settings: Settings; setSettings: (p: Partial<Settings>) => void;
   credits: CreditsApi; // ad credits for people without premium access (3 ads = 1 credit = 1 analysis or 1 scanner run)
@@ -121,6 +124,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
   const [positions, _pos] = useState<Position[]>([]);
   const posRef = useRef<Position[]>([]);
   const [desk, _desk] = useState<Desk>(DESK0);
+  const { acct, setAcct } = useDemoAcct();
   const [toasts, setToasts] = useState<Toast[]>([]);
   const sgRef = useRef<Signal[]>([]), jrRef = useRef<Trade[]>([]), deskRef = useRef<Desk>(DESK0), seen = useRef<Set<string>>(new Set());
   const histRef = useRef<Item[]>([]), setRef = useRef<Settings>(DEFAULTS);
@@ -844,7 +848,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
   const rtl = settings.lang === 'ar' || settings.lang === 'ur';
 
   return (
-    <C.Provider value={{ googleLogin, googleOnly: isGoogleOnly(), th, t, rtl, ready, settings, setSettings, credits, apiKey, live, avatar, setAvatar, lic, licErr, setLic, refreshLic, adminOpen, setAdminOpen, helpOpen, setHelpOpen, supportUnread, setSupportUnread, adminBadge, refreshBadges, histOpen, setHistOpen, notes, notesOpen, setNotesOpen, openNote, markNotesRead, clearNotes, removeNote, history, addItem, removeItem, clearHistory, journal, addTrade, removeTrade, updateTrade, signals, positions, openPos, closePos, setPosLevels: setPosLevelsFn, posBreakEven: posBreakEvenFn, desk, setDesk, logSignal, logSetup, proposeSignal, skipSetup, unskipSetup, skippedCount: skipped.length, setupHandled, takeSignal, partialClose, ackTp, pushState, startPush, alarms, raiseAlarm, dismissAlarm, cancelSignal, closeSignal, breakEven, clearSignals, track, toasts, toast, dismissToast, account, loggedIn, locked, covered, emailVerified, sendVerify, signup, enter, login, resetPassword, changePassword, logout, resetAccount, cloud, syncNow, saveProfile, changeEmail, deleteAccount, setPin, checkPin, pinWait, tab, setTab, authOpen, setAuthOpen, menu, setMenu, prefill, setPrefill, amethod, setAmethod, asym, setAsym, bioUnlock, lockNow }}>
+    <C.Provider value={{ acct, setAcct, googleLogin, googleOnly: isGoogleOnly(), th, t, rtl, ready, settings, setSettings, credits, apiKey, live, avatar, setAvatar, lic, licErr, setLic, refreshLic, adminOpen, setAdminOpen, helpOpen, setHelpOpen, supportUnread, setSupportUnread, adminBadge, refreshBadges, histOpen, setHistOpen, notes, notesOpen, setNotesOpen, openNote, markNotesRead, clearNotes, removeNote, history, addItem, removeItem, clearHistory, journal, addTrade, removeTrade, updateTrade, signals, positions, openPos, closePos, setPosLevels: setPosLevelsFn, posBreakEven: posBreakEvenFn, desk, setDesk, logSignal, logSetup, proposeSignal, skipSetup, unskipSetup, skippedCount: skipped.length, setupHandled, takeSignal, partialClose, ackTp, pushState, startPush, alarms, raiseAlarm, dismissAlarm, cancelSignal, closeSignal, breakEven, clearSignals, track, toasts, toast, dismissToast, account, loggedIn, locked, covered, emailVerified, sendVerify, signup, enter, login, resetPassword, changePassword, logout, resetAccount, cloud, syncNow, saveProfile, changeEmail, deleteAccount, setPin, checkPin, pinWait, tab, setTab, authOpen, setAuthOpen, menu, setMenu, prefill, setPrefill, amethod, setAmethod, asym, setAsym, bioUnlock, lockNow }}>
       {children}
     </C.Provider>
   );

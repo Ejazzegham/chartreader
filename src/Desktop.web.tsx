@@ -16,7 +16,7 @@ import ToolsOrbit, { OrbitItem } from './ToolsOrbit.web';
 // Home is a dashboard (DesktopHome.web.tsx).
 export const useDesktop = () => useLayout().mode === 'desktop';
 
-const LINKS: [string, number, string][] = [['Market Hours', 8, 'globe-outline'], ['How to Use', 14, 'help-circle-outline'], ['Home', 0, 'home-outline'], ['Analysis', 1, 'analytics-outline'], ['TradingView', 22, 'stats-chart-outline'], ['News', 13, 'newspaper-outline'], ['Community', 20, 'people-outline'], ['Paper Trade', 16, 'swap-vertical']]; // 16 = Paper Trade (tabManual), which also holds the Journal; Risk & TP Planner (4) is the first entry of the Tools menu
+const LINKS: [string, number, string][] = [['Home', 0, 'home-outline'], ['Analysis', 1, 'analytics-outline'], ['TradingView', 22, 'stats-chart-outline'], ['News', 13, 'newspaper-outline'], ['Market Hours', 8, 'globe-outline'], ['Community', 20, 'people-outline'], ['Paper Trade', 16, 'swap-vertical'], ['Paper Account', 23, 'wallet-outline'], ['How to Use', 14, 'help-circle-outline']]; // 16 = Paper Trade (tabManual), which also holds the Journal; Risk & TP Planner (4) is the first entry of the Tools menu
 const TOOLS: [number, string][] = [[4, 'calculator'], [17, 'briefcase'], [18, 'business'], [19, 'logo-bitcoin'], [9, 'stats-chart'], [5, 'time'], [15, 'information-circle'], [6, 'settings']]; // Market Hours (8) and How to Use (14) now sit in the bar itself (LINKS)
 
 const TOOL_GROUPS: [string, (number | string)[]][] = [['TRADE', [4, 9, 5]], ['MARKETS', [19, 18, 17]], ['SUPPORT', [15, 6, 'help']]]; // tab numbers from NAV; 'help' opens Help chat

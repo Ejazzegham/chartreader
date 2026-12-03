@@ -7,10 +7,9 @@ import { SYMBOLS, Sym, chg, isBad, useFeed, setWatch, symOf } from './markets';
 import { useRealWindow } from './win';
 import { useHeadlines, ago, tone, safeHttpUrl } from './headlines';
 import { usePal, Panel, useGo } from './DesktopHome.web';
-import { Sessions } from './AnalysisHome.web';
 
 // Market overview for the TradingView page (website). It holds only what the chart workspace does not already have:
-// sessions, forex sentiment, top movers, heatmap, news and today's facts. The market list, watchlist, search, categories and
+// forex sentiment and heatmap (stacked, compact, in one column), top movers, news and today's facts. The market list, watchlist, search, categories and
 // the chart itself live in the TradingView workspace above, so nothing is shown twice. Every number comes from the live feed.
 const GOLD_SILVER = ['frxXAUUSD', 'frxXAGUSD'], OIL = ['frxWTI', 'frxBRENT'];
 const FX_FIRST = ['frxEURUSD', 'frxGBPUSD', 'frxUSDJPY', 'frxAUDUSD', 'frxUSDCAD', 'frxDXY', 'frxXAUUSD', 'frxXAGUSD', 'frxWTI', 'frxBRENT', 'cryBTCUSD', 'cryETHUSD'];
@@ -18,22 +17,22 @@ type CatKey = 'forex' | 'crypto' | 'indices' | 'commodities' | 'metals' | 'deriv
 const GROUPS: { k: CatKey; label: string }[] = [{ k: 'forex', label: 'Forex' }, { k: 'crypto', label: 'Crypto' }, { k: 'indices', label: 'Indices' }, { k: 'metals', label: 'Metals' }, { k: 'commodities', label: 'Commodities' }];
 const catOf = (s: Sym): CatKey => (GOLD_SILVER.includes(s.id) ? 'metals' : OIL.includes(s.id) ? 'commodities' : s.cat === 'indices' ? 'indices' : s.cat === 'crypto' ? 'crypto' : s.cat === 'deriv' ? 'deriv' : 'forex');
 
-function Gauge({ pct, color, track }: { pct: number; color: string; track: string }) {
+function Gauge({ pct, color, track, w = 170 }: { pct: number; color: string; track: string; w?: number }) {
   const len = Math.PI * 70, p = Math.max(0, Math.min(1, pct / 100));
   return (
-    <Svg width={170} height={96} viewBox="0 0 170 96">
+    <Svg width={w} height={Math.round((w * 96) / 170)} viewBox="0 0 170 96">
       <Path d="M 15 88 A 70 70 0 0 1 155 88" stroke={track} strokeWidth={13} fill="none" strokeLinecap="round" />
       <Path d="M 15 88 A 70 70 0 0 1 155 88" stroke={color} strokeWidth={13} fill="none" strokeLinecap="round" strokeDasharray={`${len * p} ${len}`} />
     </Svg>
   );
 }
 
-function Head({ icon, title, sub, right, onRight }: { icon: string; title: string; sub?: string; right?: string; onRight?: () => void }) {
+function Head({ icon, title, sub, right, onRight, small }: { icon: string; title: string; sub?: string; right?: string; onRight?: () => void; small?: boolean }) {
   const P = usePal();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <Icon name={icon} size={19} color={P.blue} />
-      <Text style={{ color: P.head, fontSize: 17, fontWeight: '800', letterSpacing: -0.2 }}>{title}</Text>
+      <Icon name={icon} size={small ? 16 : 19} color={P.blue} />
+      <Text style={{ color: P.head, fontSize: small ? 14.5 : 17, fontWeight: '800', letterSpacing: -0.2 }}>{title}</Text>
       {!!sub && <Text style={{ color: P.body, fontSize: 11.5, marginLeft: 6 }}>{sub}</Text>}
       <View style={{ flex: 1 }} />
       {!!right && <Pressable onPress={onRight} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, cursor: 'pointer' } as any}><Text style={{ color: P.blue, fontSize: 12, fontWeight: '600' }}>{right}</Text><Icon name="arrow-forward" size={12} color={P.blue} /></Pressable>}
@@ -83,22 +82,38 @@ export default function MarketOverview({ active, onPick }: { active: boolean; on
       </View>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, alignItems: 'stretch' }}>
-        <View style={cell}><Sessions go={(t) => go(t)} style={{ flex: 0, minWidth: 0, padding: 20 }} /></View>
-
         <View style={cell}>
-          <Panel style={{ padding: 20, gap: 8, flexGrow: 1 }}>
-            <Head icon="shield-checkmark" title="Forex Market Sentiment" right="News" onRight={() => go(13)} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={{ width: 170, height: 96, alignItems: 'center' }}>
-                <Gauge pct={upPct} color={senti.c} track={P.dark ? th.panel2 : '#EEF2F8'} />
-                <Text style={{ position: 'absolute', bottom: 0, color: P.head, fontSize: 26, fontWeight: '800' }}>{forexSet.length ? `${upPct}%` : '—'}</Text>
+          <View style={{ flex: 1, gap: 12 }}>
+            <Panel style={{ padding: 14, gap: 4 }}>
+              <Head small icon="shield-checkmark" title="Forex Market Sentiment" right="News" onRight={() => go(13)} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <View style={{ width: 120, height: 68, alignItems: 'center' }}>
+                  <Gauge w={120} pct={upPct} color={senti.c} track={P.dark ? th.panel2 : '#EEF2F8'} />
+                  <Text style={{ position: 'absolute', bottom: 0, color: P.head, fontSize: 20, fontWeight: '800' }}>{forexSet.length ? `${upPct}%` : '—'}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: senti.c, fontSize: 15, fontWeight: '800' }}>{forexSet.length ? senti.l : 'Loading'}</Text>
+                  <Text style={{ color: P.body, fontSize: 11, lineHeight: 15 }}>Share of forex pairs trading above today’s open.</Text>
+                </View>
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: senti.c, fontSize: 17, fontWeight: '800' }}>{forexSet.length ? senti.l : 'Loading'}</Text>
-                <Text style={{ color: P.body, fontSize: 11.5, lineHeight: 16 }}>Share of forex pairs trading above today’s open.</Text>
+            </Panel>
+            <Panel style={{ padding: 14, gap: 8, flexGrow: 1 }}>
+              <Head small icon="grid" title="Market Heatmap" />
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {heat.length === 0 && <Text style={{ color: P.body, fontSize: 12 }}>Waiting for prices…</Text>}
+                {heat.map((h) => {
+                  const up = (h.v ?? 0) >= 0, a = Math.min(1, Math.abs(h.v ?? 0) / 2), base = up ? th.buy : th.sell;
+                  return (
+                    <View key={h.k} style={{ width: '31.5%', height: 40, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: base + (Math.round(40 + a * 120)).toString(16).padStart(2, '0') } as any}>
+                      <Text style={{ color: P.head, fontSize: 11, fontWeight: '700' }}>{h.label}</Text>
+                      <Text style={{ color: up ? th.buy : th.sell, fontSize: 11, fontWeight: '800' }}>{pm(h.v as number)}</Text>
+                    </View>
+                  );
+                })}
               </View>
-            </View>
-          </Panel>
+              <Text style={{ color: P.body, fontSize: 10.5 }}>Average daily change of the markets tracked in each group.</Text>
+            </Panel>
+          </View>
         </View>
 
         <View style={cell}>
@@ -125,25 +140,6 @@ export default function MarketOverview({ active, onPick }: { active: boolean; on
                 </Pressable>
               );
             })}
-          </Panel>
-        </View>
-
-        <View style={cell}>
-          <Panel style={{ padding: 20, gap: 12, flexGrow: 1 }}>
-            <Head icon="grid" title="Market Heatmap" />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {heat.length === 0 && <Text style={{ color: P.body, fontSize: 12.5 }}>Waiting for prices…</Text>}
-              {heat.map((h) => {
-                const up = (h.v ?? 0) >= 0, a = Math.min(1, Math.abs(h.v ?? 0) / 2), base = up ? th.buy : th.sell;
-                return (
-                  <View key={h.k} style={{ width: '31.5%', height: 58, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: base + (Math.round(40 + a * 120)).toString(16).padStart(2, '0') } as any}>
-                    <Text style={{ color: P.head, fontSize: 12, fontWeight: '700' }}>{h.label}</Text>
-                    <Text style={{ color: up ? th.buy : th.sell, fontSize: 12, fontWeight: '800' }}>{pm(h.v as number)}</Text>
-                  </View>
-                );
-              })}
-            </View>
-            <Text style={{ color: P.body, fontSize: 11 }}>Average daily change of the markets tracked in each group.</Text>
           </Panel>
         </View>
 

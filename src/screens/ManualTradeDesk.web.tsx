@@ -15,7 +15,6 @@ import { perPoint, usdPerQuote, lotUnits, lotSpec, parseLots, lotsError, fmtLots
 import { totalPnl, floating, Position } from '../positions';
 import { bookedMoney, openMoney } from '../trades';
 import { manualTarget, MANUAL_TAB } from '../manualTarget';
-import { useDemoAcct } from '../useDemoAcct';
 import { demoStats, accountNumbers, marginFor, marginError, OpenPart } from '../demoAccount';
 import DemoAccountPanel, { AccountStrip } from '../DemoAccountPanel';
 import Journal from './Journal';
@@ -42,9 +41,9 @@ const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigi
 const clean = (n: number) => Number(n.toPrecision(10));
 
 export default function ManualTradeDesk() {
-  const { th, tab, positions, signals, openPos, closePos, setPosLevels, journal, setHistOpen, toast } = useApp();
+  const { th, tab, positions, signals, openPos, closePos, setPosLevels, journal, setHistOpen, toast, acct, setAcct } = useApp();
   const W = useRealWindow().width;
-  const { acct, setAcct } = useDemoAcct(), START = acct.start, LEVERAGE = acct.leverage;
+  const START = acct.start, LEVERAGE = acct.leverage;
   const active = tab === MANUAL_TAB;
   useFeed(active);
   const dark = th.dark;

@@ -27,6 +27,7 @@ import ManualTrade from './src/screens/ManualTrade';
 import RightSidebar from './src/RightSidebar';
 import TradeHistory from './src/TradeHistory';
 import TradingView from './src/screens/TradingView';
+import Account from './src/screens/Account';
 import NotificationCenter from './src/NotificationCenter';
 import AdminPanel from './src/screens/AdminPanel';
 import Help from './src/Help';
@@ -67,7 +68,7 @@ const JournalPage = function JournalPage() {
 const AnalysisPage = function AnalysisPage() { return <Gate what="Analysis"><Analysis /></Gate>; };
 const PaperTradePage = function PaperTradePage() { return <Gate what="Paper Trade"><ManualTrade /></Gate>; };
 // Analysis (tab 1) and Paper Trade (tab 16, and the phone Journal at tab 3) need an account and a live trial / plan; everything else is open to guests (see src/Gate.tsx).
-const COMPS = [Home, AnalysisPage, Markets, JournalPage, Risk, History, Settings, Go('ict', 7), ForexHours, TradeEdge, Go('topdown', 10), GoEdgeChecklist, Go('scanner', 12), News, Guide, About, PaperTradePage, PropFirms, Brokers, CryptoExchanges, Community, GoHistory, TradingView]; // same order as NAV in src/nav.ts
+const COMPS = [Home, AnalysisPage, Markets, JournalPage, Risk, History, Settings, Go('ict', 7), ForexHours, TradeEdge, Go('topdown', 10), GoEdgeChecklist, Go('scanner', 12), News, Guide, About, PaperTradePage, PropFirms, Brokers, CryptoExchanges, Community, GoHistory, TradingView, Account]; // same order as NAV in src/nav.ts
 const TABS = NAV.map((n, i) => ({ key: n.key, icon: n.icon, Comp: COMPS[i] }));
 
 // Every page stays mounted (so charts keep their state). The one you open fades and rises in.

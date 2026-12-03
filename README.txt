@@ -1,10 +1,17 @@
-Navbar update
+Navbar order, Paper Account tab and TradingView page update
 
-Unzip into the root of your poireader-web project. The src/ folder merges with yours and replaces these three files:
+Unzip into the root of your poireader-web project and let the folders merge. These 8 files are replaced:
 
-  src/Desktop.web.tsx         navbar: Market Hours and How to Use first, links centred, slightly smaller text
-  src/i18n.ts                 page name "Forex Market Hours" -> "Market Hours" (English and Urdu)
-  src/ForexHoursHome.web.tsx  page banner title -> "Market Hours"
+  App.tsx                              adds the Paper Account screen (tab 23)
+  src/nav.ts                           adds the Paper Account tab at the end (tab numbers unchanged)
+  src/store.tsx                        the paper account now lives in the shared store (one balance for both pages)
+  src/guideContent.ts                  "Paper Account" name
+  src/Desktop.web.tsx                  navbar order (includes the earlier centered-links change)
+  src/screens/ManualTradeDesk.web.tsx  Paper Trade reads the shared account instead of its own copy
+  src/screens/TradingView.tsx          pair picker in full screen
+  src/MarketOverview.web.tsx           Forex Sessions removed; Sentiment + Heatmap stacked and compact
 
-Back up the three originals first. Tab numbers and src/nav.ts are unchanged.
-To put Home first again, move ['Home', 0, 'home-outline'] to the start of the LINKS list near the top of Desktop.web.tsx.
+Navbar order: Home, Analysis, TradingView, News, Market Hours, Community, Paper Trade, Paper Account, How to Use, Tools.
+To reorder later, edit the LINKS list near the top of src/Desktop.web.tsx.
+
+Back up your originals first.
