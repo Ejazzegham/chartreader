@@ -24,5 +24,5 @@ export const NAV: NavItem[] = [
   { key: 'tabCommunity', icon: 'people', group: 'main', desc: 'navDescCommunity' }, // tab 20: added last so older tab numbers stay the same
   { key: 'tabTradeHistory', icon: 'receipt', group: 'hidden', desc: 'navDescTradeHistory' }, // tab 21: Trade History as a page (website). Not in the menus (the "Trade History" entry opens it); the phone keeps its pop-up window
   { key: 'tabTradingView', icon: 'stats-chart', group: 'main', desc: 'navDescTradingView' }, // tab 22: the TradingView page, next to Markets in the website's top bar. Added last so older tab numbers stay the same
-  { key: 'tabAccount', icon: 'wallet', group: 'main', desc: 'navDescAccount' }, // tab 23: Paper Account, the one paper-money account behind the Journal, Paper Trade and the robot. Added last so older tab numbers stay the same
+  { key: 'tabAccount', icon: 'wallet', group: 'hidden', desc: 'navDescAccount' }, // tab 23: the paper account now lives INSIDE the Paper Trade page (tab 16). This slot is kept so the tab numbers stay the same and forwards there (App.tsx)
 ];

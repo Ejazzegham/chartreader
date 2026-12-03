@@ -9,7 +9,7 @@ import { MiniRing } from './MethodArt';
 import { quotes, setWatch, symOf, chg } from './markets';
 import { useRealWindow } from './win';
 import { usePal, Panel, Btn } from './DesktopHome.web';
-import { Signal, totalR, floatR, money, fmtR, sourceName, todayPnl, stopAtBE } from './trades';
+import { Signal, totalR, floatR, money, fmtR, setupOf, methodLabel, todayPnl, stopAtBE } from './trades';
 
 // The journal half of the website's Paper Trade page (embedded by ManualTradeDesk.web.tsx through screens/Journal.tsx): Signals / Live / Closed / Insights tabs
 // with filters and tables, and a right column with risk settings, discipline, strategy results and sentiment.
@@ -26,7 +26,10 @@ const dt = (t: number) => new Date(t).toLocaleString('en-US', { month: 'short', 
 const dayMs = 86400000;
 const tfName = (k: string) => { const n = Number(k); return !isFinite(n) || k.includes('/') ? k : n >= 86400 ? 'D1' : n >= 3600 ? `H${n / 3600}` : `M${n / 60}`; };
 const dur = (a?: number, b?: number) => { if (!a || !b) return '—'; const m = Math.max(1, Math.round((b - a) / 60000)); return m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${(m / 1440).toFixed(1)}d`; };
-const methodOf = (src?: string) => sourceName(src ? src.split(' · ')[0] : undefined);
+// Setup = where the trade came from (Scanner, Top-Down ...); method = the analysis that picked it (ICT, SMC, VSA, Chart Pattern ...). The Strategy filter and "Performance by Strategy" use the method.
+const methodOf = (src?: string) => methodLabel(src);
+const METHOD_COLORS: Record<string, string> = { ICT: '#3B82F6', SMC: '#8B5CF6', 'VSA Zone': '#14B8A6', 'VSA 1-Min': '#14B8A6', 'Chart Pattern': '#F59E0B', Candlestick: '#F97316', Scalping: '#EC4899', CRT: '#EC4899', 'Top-Down': '#06B6D4', Combined: '#64748B', 'RSI Divergence': '#A855F7', Manual: '#94A3B8' };
+const methodColor = (m: string) => METHOD_COLORS[m] ?? (m.startsWith('Scalping') ? '#EC4899' : '#64748B');
 const RANGES: [string, string][] = [['all', 'All time'], ['today', 'Today'], ['week', 'Last 7 days'], ['month', 'Last 30 days']];
 
 // ---------- small pieces
@@ -63,20 +66,20 @@ function SideChip({ side }: { side: 'buy' | 'sell' }) {
 function StatusChip({ text, color }: { text: string; color: string }) {
   return <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, height: 22, borderRadius: 6, backgroundColor: color + '1F' }}><View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: color }} /><Text style={{ color, fontSize: 11, fontWeight: '700' }}>{text}</Text></View>;
 }
-function Btn2({ label, onPress, solid, tone, icon, disabled }: { label: string; onPress: () => void; solid?: boolean; tone?: string; icon?: string; disabled?: boolean }) {
+function Btn2({ label, onPress, solid, tone, icon, disabled, compact, w }: { label: string; onPress: () => void; solid?: boolean; tone?: string; icon?: string; disabled?: boolean; compact?: boolean; w?: number }) {
   const P = usePal(), c = tone ?? P.blue, d = P.dark;
   // Solid = premium gradient with white text and a glow (Take trade). Outline = opaque surface with a clear coloured edge (View setup, Skip),
   // so the label never sits on a see-through fill over the animated backdrop.
   return (
     <Pressable disabled={disabled} onPress={onPress} style={((st: any) => ({
-      flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, height: 38, paddingHorizontal: 16, borderRadius: 6, borderWidth: solid ? 1 : 1.5,
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, height: compact ? 34 : 38, paddingHorizontal: compact ? 8 : 16, borderRadius: 6, borderWidth: solid ? 1 : 1.5, ...(w ? { width: w, flexGrow: 0, flexShrink: 0 } : null),
       borderColor: solid ? 'rgba(255,255,255,0.28)' : c + 'CC',
       backgroundColor: solid ? '#2563EB' : d ? (st.hovered ? '#1A2233' : '#121826') : (st.hovered ? '#F1F5FF' : '#FFFFFF'),
       ...(solid ? { backgroundImage: 'linear-gradient(135deg,#3B82F6,#2563EB)', boxShadow: '0 10px 22px -12px rgba(37,99,235,0.9), inset 0 1px 0 rgba(255,255,255,0.22)', filter: st.hovered ? 'brightness(1.08)' : 'none' } : { boxShadow: d ? '0 8px 18px -12px rgba(0,0,0,0.8)' : '0 8px 18px -14px rgba(11,27,63,0.5)' }),
       opacity: disabled ? 0.45 : 1, cursor: 'pointer', transition: 'all 140ms ease',
     })) as any}>
       {!!icon && <Icon name={icon} size={15} color={solid ? '#FFFFFF' : c} />}
-      <Text style={{ color: solid ? '#FFFFFF' : d && tone ? P.head : c, fontSize: 13, fontWeight: '800', letterSpacing: 0.2 } as any}>{label}</Text>
+      <Text style={{ color: solid ? '#FFFFFF' : d && tone ? P.head : c, fontSize: compact ? 12.5 : 13, fontWeight: '800', letterSpacing: 0.2 } as any} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 }
@@ -91,16 +94,35 @@ function Head({ icon, title, sub, right }: { icon: string; title: string; sub?: 
     </View>
   );
 }
-type Col = { label: string; flex: number; align?: 'left' | 'right' };
+// Table columns: `w` = fixed width, otherwise it shares the free space (flex) but never gets narrower than `min`. Header and rows use the same spec, so they always line up.
+type Col = { label: string; flex?: number; w?: number; min?: number; align?: 'left' | 'right'; pl?: number };
+const colSt = (c: Col) => (c.w ? { width: c.w, flexGrow: 0, flexShrink: 0 } : { flexGrow: c.flex ?? 1, flexShrink: 1, flexBasis: 0, minWidth: c.min ?? 0 }) as any;
+const tableMin = (cols: Col[]) => cols.reduce((a, c) => a + (c.w ?? c.min ?? 0), 0) + (cols.length - 1) * 8 + 24;
 function Th({ cols }: { cols: Col[] }) {
   const P = usePal();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: P.border, gap: 8 }}>
-      {cols.map((c, i) => <Text key={i} style={{ flex: c.flex, color: P.body, fontSize: 11, fontWeight: '600', textAlign: c.align ?? 'left' }} numberOfLines={1}>{c.label}</Text>)}
+      {cols.map((c, i) => <Text key={i} style={{ ...colSt(c), paddingLeft: c.pl ?? 0, color: P.body, fontSize: 11, fontWeight: '600', textAlign: c.align ?? 'left' }} numberOfLines={1}>{c.label}</Text>)}
     </View>
   );
 }
-const Cell = ({ flex, children, align }: { flex: number; children: React.ReactNode; align?: 'left' | 'right' }) => <View style={{ flex, minWidth: 0, alignItems: align === 'right' ? 'flex-end' : 'flex-start', justifyContent: 'center' }}>{children}</View>;
+const Cell = ({ c, children }: { c: Col; children?: React.ReactNode }) => <View style={{ ...colSt(c), paddingLeft: c.pl ?? 0, alignItems: c.align === 'right' ? 'flex-end' : 'flex-start', justifyContent: 'center' }}>{children}</View>;
+// the pair: icon + name. The name shrinks and ends with "…" when it is long, so it can never run into the BUY / SELL badge next to it.
+const PairCell = ({ c, id, name }: { c: Col; id?: string; name: string }) => {
+  const P = usePal();
+  return (
+    <Cell c={c}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', minWidth: 0 }}>
+        {id ? <View style={{ flexShrink: 0 }}><Coin s={symOf(id)} size={26} /></View> : null}
+        <Text style={{ flexShrink: 1, minWidth: 0, color: P.head, fontSize: 12.5, fontWeight: '700' }} numberOfLines={1}>{name}</Text>
+      </View>
+    </Cell>
+  );
+};
+function MethodChip({ text }: { text: string }) {
+  const P = usePal(), c = methodColor(text);
+  return <View style={{ alignSelf: 'flex-start', maxWidth: '100%', height: 22, paddingHorizontal: 9, borderRadius: 6, justifyContent: 'center', backgroundColor: c + '24', borderWidth: 1, borderColor: c + '55' }}><Text style={{ color: P.dark ? P.head : c, fontSize: 11.5, fontWeight: '800' }} numberOfLines={1}>{text}</Text></View>;
+}
 
 function Empty({ icon, title, text, children }: { icon: string; title: string; text: string; children?: React.ReactNode }) {
   const P = usePal();
@@ -224,7 +246,7 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
   const { journal, signals, desk, skipSetup, clearSignals, closeSignal, breakEven, updateTrade, removeTrade, toast, setTab, setAsym, setHistOpen } = useApp();
   const [view, setView] = useState<View4>('signals');
   const [side, setSide] = useState<'all' | 'buy' | 'sell'>('all'), [q, setQ] = useState(''), [range, setRange] = useState('all'), [strat, setStrat] = useState('all'), [tfF, setTfF] = useState('all'), [order, setOrder] = useState('new');
-  const two = w >= 1180;
+  const two = w >= 1480; // the live table needs about 1,100px, so the right column only sits beside it on a wide screen
 
   const sigs = signals.filter((x) => x.status === 'signal'), live = signals.filter((x) => x.status !== 'signal'), running = live.filter((x) => x.status === 'open');
   const n = journal.length, today = todayPnl(journal);
@@ -317,31 +339,37 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
   };
   const clear = sigs.length > 0 && <Pressable onPress={() => confirmAction('Clear all setups?', 'Setups that are still waiting will be removed. Trades you already took are not touched.', clearSignals, 'Clear')} style={{ cursor: 'pointer' } as any}><Text style={{ color: th.sell, fontSize: 12.5, fontWeight: '700' }}>Clear all</Text></Pressable>;
 
-  // ---- live table
-  const liveCols: Col[] = [{ label: 'Symbol', flex: 1.5 }, { label: 'Direction', flex: 0.9 }, { label: 'Entry', flex: 1, align: 'right' }, { label: 'Current', flex: 1, align: 'right' }, { label: 'P&L', flex: 1, align: 'right' }, { label: 'R', flex: 0.8, align: 'right' }, { label: 'Duration', flex: 1 }, { label: 'Setup', flex: 1 }, { label: '', flex: 2.1 }];
+  // ---- live table (one set of column widths for the header and every row; buttons are one row of equal-height buttons)
+  const COL = {
+    sym: { label: 'Symbol', flex: 2.4, min: 190 } as Col, dir: { label: 'Direction', w: 80 } as Col,
+    a: { label: 'Entry', flex: 1, min: 80, align: 'right' } as Col, b: { label: 'Current', flex: 1, min: 80, align: 'right' } as Col, pnl: { label: 'P&L', flex: 1, min: 84, align: 'right' } as Col,
+    r: { label: 'R', w: 70, align: 'right' } as Col, dur: { label: 'Duration', w: 90, pl: 12 } as Col, setup: { label: 'Setup', w: 76 } as Col, method: { label: 'Method', w: 112 } as Col,
+  };
+  const liveCols: Col[] = [COL.sym, COL.dir, COL.a, COL.b, COL.pnl, COL.r, COL.dur, COL.setup, COL.method, { label: '', w: 272 }];
   const liveRow = (s: Signal) => {
     const f = (v: number) => v.toFixed(s.dec), price = px(s.symId), run = s.status === 'open';
     const r = run && price ? totalR(s, price) : null, pnl = run ? (price ? (1 - s.done) * floatR(s, price) * s.risk + s.banked * s.risk : null) : null;
     const c = (pnl ?? 0) >= 0 ? th.buy : th.sell;
     return (
-      <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: P.border }}>
-        <Cell flex={1.5}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Coin s={symOf(s.symId)} size={26} /><Text style={{ color: P.head, fontSize: 12.5, fontWeight: '700' }} numberOfLines={1}>{s.name}</Text></View></Cell>
-        <Cell flex={0.9}><SideChip side={s.side} /></Cell>
-        <Cell flex={1} align="right"><Text style={{ color: P.head, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>{f(s.fill ?? s.entry)}</Text></Cell>
-        <Cell flex={1} align="right"><Text style={{ color: P.head, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>{price ? f(price) : '…'}</Text></Cell>
-        <Cell flex={1} align="right"><Text style={{ color: pnl === null ? P.body : c, fontSize: 12.5, fontWeight: '800' }}>{pnl === null ? 'Pending' : money(pnl)}</Text></Cell>
-        <Cell flex={0.8} align="right"><Text style={{ color: r === null ? P.body : r >= 0 ? th.buy : th.sell, fontSize: 12.5 }}>{r === null ? '—' : fmtR(r)}</Text></Cell>
-        <Cell flex={1}><Text style={{ color: P.body, fontSize: 12 }}>{run ? dur(s.filledAt ?? s.date, Date.now()) : '—'}</Text></Cell>
-        <Cell flex={1}><Text style={{ color: P.head, fontSize: 12 }} numberOfLines={1}>{methodOf(s.source)}</Text></Cell>
-        <Cell flex={2.1}>
-          <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+      <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 58, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: P.border }}>
+        <PairCell c={COL.sym} id={s.symId} name={s.name} />
+        <Cell c={COL.dir}><SideChip side={s.side} /></Cell>
+        <Cell c={COL.a}><Text style={{ color: P.head, fontSize: 12.5, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{f(s.fill ?? s.entry)}</Text></Cell>
+        <Cell c={COL.b}><Text style={{ color: P.head, fontSize: 12.5, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{price ? f(price) : '…'}</Text></Cell>
+        <Cell c={COL.pnl}><Text style={{ color: pnl === null ? P.body : c, fontSize: 12.5, fontWeight: '800' }} numberOfLines={1}>{pnl === null ? 'Pending' : money(pnl)}</Text></Cell>
+        <Cell c={COL.r}><Text style={{ color: r === null ? P.body : r >= 0 ? th.buy : th.sell, fontSize: 12.5 }} numberOfLines={1}>{r === null ? '—' : fmtR(r)}</Text></Cell>
+        <Cell c={COL.dur}><Text style={{ color: P.body, fontSize: 12 }} numberOfLines={1}>{run ? dur(s.filledAt ?? s.date, Date.now()) : '—'}</Text></Cell>
+        <Cell c={COL.setup}><Text style={{ color: P.head, fontSize: 12 }} numberOfLines={1}>{setupOf(s.source)}</Text></Cell>
+        <Cell c={COL.method}><MethodChip text={methodOf(s.source)} /></Cell>
+        <Cell c={{ label: '', w: 272 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'nowrap', gap: 6, justifyContent: 'flex-end', alignSelf: 'stretch' }}>
             {run ? (
               <>
-                <Btn2 label={s.tpAlert ? `TP${s.tpAlert}: decide` : 'Manage'} onPress={() => onManage(s.id)} tone={s.tpAlert ? th.gold : undefined} />
-                <Btn2 label={stopAtBE(s) ? 'BE set' : 'Break-even'} disabled={stopAtBE(s) || !price} onPress={() => { const e = breakEven(s.id, price); if (e) toast(e, 'bad'); }} />
-                <Btn2 label="Close" tone={th.sell} disabled={!price} onPress={() => closeSignal(s.id, price!)} />
+                <Btn2 compact w={s.tpAlert ? 100 : 74} label={s.tpAlert ? `TP${s.tpAlert}: decide` : 'Manage'} onPress={() => onManage(s.id)} tone={s.tpAlert ? th.gold : undefined} />
+                <Btn2 compact w={96} label={stopAtBE(s) ? 'BE set' : 'Break-even'} disabled={stopAtBE(s) || !price} onPress={() => { const e = breakEven(s.id, price); if (e) toast(e, 'bad'); }} />
+                <Btn2 compact w={62} label="Close" tone={th.sell} disabled={!price} onPress={() => closeSignal(s.id, price!)} />
               </>
-            ) : <Btn2 label="Cancel order" tone={th.sell} onPress={() => skipSetup(s)} />}
+            ) : <Btn2 compact w={110} label="Cancel order" tone={th.sell} onPress={() => skipSetup(s)} />}
           </View>
         </Cell>
       </View>
@@ -349,22 +377,24 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
   };
 
   // ---- closed table
-  const closedCols: Col[] = [{ label: 'Symbol', flex: 1.5 }, { label: 'Direction', flex: 0.9 }, { label: 'Entry', flex: 1, align: 'right' }, { label: 'Exit', flex: 1, align: 'right' }, { label: 'P&L', flex: 1, align: 'right' }, { label: 'R', flex: 0.8, align: 'right' }, { label: 'Duration', flex: 1 }, { label: 'Setup', flex: 1 }, { label: 'Date', flex: 1.2 }, { label: 'Review', flex: 1.4 }, { label: '', flex: 0.4 }];
+  const CC = { date: { label: 'Date', w: 104 } as Col, review: { label: 'Review', w: 128 } as Col, del: { label: '', w: 28, align: 'right' } as Col, exit: { label: 'Exit', flex: 1, min: 80, align: 'right' } as Col };
+  const closedCols: Col[] = [COL.sym, COL.dir, COL.a, CC.exit, COL.pnl, COL.r, COL.dur, COL.setup, COL.method, CC.date, CC.review, CC.del];
   const closedRow = (j: Trade) => {
     const dec = j.dec ?? (j.entry >= 100 ? 2 : 5), f = (v: number) => v.toFixed(dec), c = j.pnl >= 0 ? th.buy : th.sell;
     return (
-      <View key={j.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: P.border, zIndex: 1 }}>
-        <Cell flex={1.5}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{j.symId ? <Coin s={symOf(j.symId)} size={26} /> : null}<Text style={{ color: P.head, fontSize: 12.5, fontWeight: '700' }} numberOfLines={1}>{j.symbol}</Text></View></Cell>
-        <Cell flex={0.9}><SideChip side={j.side} /></Cell>
-        <Cell flex={1} align="right"><Text style={{ color: P.head, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>{f(j.entry)}</Text></Cell>
-        <Cell flex={1} align="right"><Text style={{ color: P.head, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>{f(j.exit)}</Text></Cell>
-        <Cell flex={1} align="right"><Text style={{ color: c, fontSize: 12.5, fontWeight: '800' }}>{money(j.pnl)}</Text></Cell>
-        <Cell flex={0.8} align="right"><Text style={{ color: j.r === undefined ? P.body : c, fontSize: 12.5 }}>{j.r === undefined ? '—' : fmtR(j.r)}</Text></Cell>
-        <Cell flex={1}><Text style={{ color: P.body, fontSize: 12 }}>{dur(j.openedAt, j.date)}</Text></Cell>
-        <Cell flex={1}><Text style={{ color: P.head, fontSize: 12 }} numberOfLines={1}>{methodOf(j.source)}</Text></Cell>
-        <Cell flex={1.2}><Text style={{ color: P.body, fontSize: 11.5 }}>{dt(j.date)}</Text></Cell>
-        <Cell flex={1.4}><Select value={j.tag ?? ''} options={[['', 'Add tag'], ...TAGS.map((t) => [t, t] as [string, string])]} onChange={(t) => updateTrade(j.id, { tag: t || undefined })} width={120} /></Cell>
-        <Cell flex={0.4} align="right"><Pressable onPress={() => confirmAction('Delete this trade?', 'It is removed from your journal and your performance numbers. This cannot be undone.', () => removeTrade(j.id))} hitSlop={8} style={{ cursor: 'pointer' } as any}><Icon name="trash-outline" size={15} color={P.body} /></Pressable></Cell>
+      <View key={j.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 54, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: P.border, zIndex: 1 }}>
+        <PairCell c={COL.sym} id={j.symId} name={j.symbol} />
+        <Cell c={COL.dir}><SideChip side={j.side} /></Cell>
+        <Cell c={COL.a}><Text style={{ color: P.head, fontSize: 12.5, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{f(j.entry)}</Text></Cell>
+        <Cell c={CC.exit}><Text style={{ color: P.head, fontSize: 12.5, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{f(j.exit)}</Text></Cell>
+        <Cell c={COL.pnl}><Text style={{ color: c, fontSize: 12.5, fontWeight: '800' }} numberOfLines={1}>{money(j.pnl)}</Text></Cell>
+        <Cell c={COL.r}><Text style={{ color: j.r === undefined ? P.body : c, fontSize: 12.5 }} numberOfLines={1}>{j.r === undefined ? '—' : fmtR(j.r)}</Text></Cell>
+        <Cell c={COL.dur}><Text style={{ color: P.body, fontSize: 12 }} numberOfLines={1}>{dur(j.openedAt, j.date)}</Text></Cell>
+        <Cell c={COL.setup}><Text style={{ color: P.head, fontSize: 12 }} numberOfLines={1}>{setupOf(j.source)}</Text></Cell>
+        <Cell c={COL.method}><MethodChip text={methodOf(j.source)} /></Cell>
+        <Cell c={CC.date}><Text style={{ color: P.body, fontSize: 11.5 }} numberOfLines={2}>{dt(j.date)}</Text></Cell>
+        <Cell c={CC.review}><Select value={j.tag ?? ''} options={[['', 'Add tag'], ...TAGS.map((t) => [t, t] as [string, string])]} onChange={(t) => updateTrade(j.id, { tag: t || undefined })} width={120} /></Cell>
+        <Cell c={CC.del}><Pressable onPress={() => confirmAction('Delete this trade?', 'It is removed from your journal and your performance numbers. This cannot be undone.', () => removeTrade(j.id))} hitSlop={8} accessibilityLabel="Delete trade" style={{ cursor: 'pointer' } as any}><Icon name="trash-outline" size={15} color={P.body} /></Pressable></Cell>
       </View>
     );
   };
@@ -389,13 +419,13 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
       )}
       {view === 'open' && (
         shownLive.length === 0 ? <Empty icon="pulse-outline" title="No live trades" text="When you take a signal it shows here with the live result, take-profit progress and a break-even stop." /> : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}><View style={{ minWidth: 860, flex: 1 }}><Th cols={liveCols} />{shownLive.slice(0, limit).map(liveRow)}</View></ScrollView>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}><View style={{ minWidth: tableMin(liveCols), flexGrow: 1 }}><Th cols={liveCols} />{shownLive.slice(0, limit).map(liveRow)}</View></ScrollView>
         )
       )}
       {view === 'closed' && (
         shownClosed.length === 0 ? <Empty icon="checkmark-done-outline" title={n ? 'No trades match your filters' : 'No closed trades yet'} text={n ? 'Change or clear a filter to see them.' : 'Finished trades are written here automatically with their result in R and money.'} /> : (
           <>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}><View style={{ minWidth: 1080, flex: 1 }}><Th cols={closedCols} />{shownClosed.slice(0, limit).map(closedRow)}</View></ScrollView>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}><View style={{ minWidth: tableMin(closedCols), flexGrow: 1 }}><Th cols={closedCols} />{shownClosed.slice(0, limit).map(closedRow)}</View></ScrollView>
             {more(shownClosed.length)}
           </>
         )

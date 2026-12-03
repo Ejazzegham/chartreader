@@ -470,7 +470,9 @@ export default function Journal({ embedded = false, active: activeProp }: { embe
       <SectionTitle icon="options-outline">Trading account</SectionTitle>
       <View style={{ height: 8 }} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 1 }}><Field label="Starting balance ($)" defaultValue={desk.balance ? String(desk.balance) : ''} placeholder="Your balance" keyboardType="decimal-pad" onEndEditing={(e) => { const v = num(e.nativeEvent.text); setDesk({ balance: v > 0 ? v : 0 }); }} /></View>
+        {embedded
+          ? <View style={{ flex: 1, justifyContent: 'center' }}><Dim>Balance: {desk.balance > 0 ? `$${desk.balance.toLocaleString('en-US')}` : 'not set'}. Deposits, withdrawals and reset are in the Paper Account section of this page.</Dim></View>
+          : <View style={{ flex: 1 }}><Field label="Starting balance ($)" defaultValue={desk.balance ? String(desk.balance) : ''} placeholder="Your balance" keyboardType="decimal-pad" onEndEditing={(e) => { const v = num(e.nativeEvent.text); setDesk({ balance: v > 0 ? v : 0 }); }} /></View>}
         <View style={{ flex: 1 }}><Field label="Risk per trade (%)" defaultValue={desk.riskPct ? String(desk.riskPct) : ''} placeholder="e.g. 1" keyboardType="decimal-pad" onEndEditing={(e) => { const v = num(e.nativeEvent.text); setDesk({ riskPct: v > 0 && v <= 10 ? v : 0 }); }} /></View>
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>

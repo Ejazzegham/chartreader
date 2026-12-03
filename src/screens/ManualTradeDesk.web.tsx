@@ -15,14 +15,15 @@ import { perPoint, usdPerQuote, lotUnits, lotSpec, parseLots, lotsError, fmtLots
 import { totalPnl, floating, Position } from '../positions';
 import { bookedMoney, openMoney } from '../trades';
 import { manualTarget, MANUAL_TAB } from '../manualTarget';
-import { demoStats, accountNumbers, marginFor, marginError, OpenPart } from '../demoAccount';
-import DemoAccountPanel, { AccountStrip } from '../DemoAccountPanel';
+import { demoStats, accountNumbers, marginFor, marginError, OpenPart, capitalOf } from '../demoAccount';
+import DemoAccountPanel, { AccountStrip, TabK } from '../DemoAccountPanel';
 import Journal from './Journal';
 
 // PAPER TRADE page for the website (the old Journal page is merged into it): hero, live chart with timeframes, market watch, open positions / recent trades,
 // a trade panel (volume, stop loss, take profit, estimated P/L), live account stats and the feature strip.
 // Same paper-trading engine as the phone terminal: orders fill at the live price, closed trades go to the journal section of this page and to Trade history.
-// The starting balance and leverage come from the demo account settings (src/useDemoAcct.ts, edited in the Demo Account panel > Settings).
+// The paper account lives on this page (there is no separate account page): balance, deposits / withdrawals, leverage, risk rules and robot are in the Paper Account panel (src/DemoAccountPanel.tsx),
+// saved by src/useDemoAcct.ts. The money the account is funded with (starting balance + deposits - withdrawals) is the base every profit number is measured from.
 const CHART_H = 540; // fixed chart height (the chart card never grows or shrinks with the page)
 const isMetal = (s: { id: string }) => /XAU|XAG/.test(s.id);
 const isIndex = (s: { id: string; cat: string }) => s.cat === 'indices' || s.id === 'frxDXY';
@@ -41,9 +42,15 @@ const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigi
 const clean = (n: number) => Number(n.toPrecision(10));
 
 export default function ManualTradeDesk() {
-  const { th, tab, positions, signals, openPos, closePos, setPosLevels, journal, setHistOpen, toast, acct, setAcct } = useApp();
+  const { th, tab, positions, signals, openPos, closePos, setPosLevels, journal, setHistOpen, toast, acct, setAcct, desk, setDesk } = useApp();
   const W = useRealWindow().width;
-  const START = acct.start, LEVERAGE = acct.leverage;
+  const START = capitalOf(acct), LEVERAGE = acct.leverage;
+  const scrollRef = useRef<ScrollView>(null), panelY = useRef(0);
+  const [acctReq, setAcctReq] = useState<{ k: TabK; n: number }>({ k: 'overview', n: 0 });
+  // the buttons above the account numbers: open that tab of the Paper Account panel and scroll down to it
+  const openAcct = (k: TabK) => { setAcctReq({ k, n: Date.now() }); scrollRef.current?.scrollTo({ y: Math.max(0, panelY.current - 16), animated: true }); };
+  // the journal, the scanner robot and every Take-trade sheet size trades from desk.balance: keep it equal to the paper account's funded money, so there is one balance everywhere
+  useEffect(() => { if (Math.abs(desk.balance - START) > 0.004) setDesk({ balance: START }); }, [START, desk.balance]);
   const active = tab === MANUAL_TAB;
   useFeed(active);
   const dark = th.dark;
@@ -128,7 +135,7 @@ export default function ManualTradeDesk() {
   const contentW = Math.min(W, SITE_MAX) - (W < 1120 ? 32 : 64);
   const doReset = (v: number) => {
     if (positions.length || signals.some((x) => x.status === 'open')) { toast('Close all open positions and running trades before resetting the account.', 'bad'); return; }
-    setAcct({ start: v, resetAt: Date.now() }); toast(`Paper account reset to ${money(v)}.`, 'good');
+    setAcct({ start: v, resetAt: Date.now(), transfers: [] }); toast(`Paper account reset to ${money(v)}.`, 'good');
   };
   const chgV = q ? chg(symId) : 0, up = chgV >= 0;
   const stack = W < 1180;
@@ -149,7 +156,7 @@ export default function ManualTradeDesk() {
   const hits = pool.filter((s) => !pq.trim() || (s.name + s.id).toLowerCase().includes(pq.trim().toLowerCase())).slice(0, 8);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: dark ? th.bg : '#F6F7F9' }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+    <ScrollView ref={scrollRef} style={{ flex: 1, backgroundColor: dark ? th.bg : '#F6F7F9' }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <View style={{ flex: 1, width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: W < 1120 ? 16 : 32, paddingVertical: 24, gap: 20 }}>
 
         {/* ---- hero: the same banner as every other page */}
@@ -157,7 +164,7 @@ export default function ManualTradeDesk() {
           features={[{ icon: 'stats-chart-outline', title: 'Real-time charts', sub: 'Live candles' }, { icon: 'pulse-outline', title: 'Live market data', sub: 'Forex, crypto, indices' }, { icon: 'construct-outline', title: 'Advanced tools', sub: 'For better decisions' }]} />
 
         {/* ---- account summary: balance, equity, profit / loss, win rate */}
-        <AccountStrip acct={acct} s={stats} a={nums} w={contentW} />
+        <AccountStrip acct={acct} s={stats} a={nums} w={contentW} onManage={openAcct} />
 
         {/* ---- chart + market watch */}
         <View style={{ flexDirection: stack ? 'column' : 'row', gap: 20, alignItems: 'flex-start' }}>
@@ -339,7 +346,9 @@ export default function ManualTradeDesk() {
         <Journal embedded active={active} />
 
         {/* ---- full demo account: information, performance, symbols, settings */}
-        <DemoAccountPanel acct={acct} setAcct={setAcct} s={stats} a={nums} w={contentW} onReset={doReset} />
+        <View onLayout={(e) => { panelY.current = e.nativeEvent.layout.y; }}>
+          <DemoAccountPanel acct={acct} setAcct={setAcct} s={stats} a={nums} w={contentW} onReset={doReset} tabReq={acctReq} />
+        </View>
 
         {/* ---- feature strip */}
         <View style={{ ...cardSt, flexDirection: 'row', flexWrap: 'wrap', padding: 18, gap: 18 }}>

@@ -5,6 +5,7 @@ import { shareText } from '../dialog';
 
 import Modal from '../Modal';
 import { useApp } from '../store';
+import { capitalOf, parseStart } from '../demoAccount';
 import { Screen, Field, Dim, Btn, Segment, Icon, confirmAction, AppHeader, HeroBanner } from '../ui';
 import { useWindowDimensions, useLayout } from '../win';
 import { auth } from '../firebase';
@@ -142,7 +143,7 @@ const joined = () => { try { const d = new Date(auth.currentUser?.metadata?.crea
 const shortId = (uid?: string) => { if (!uid) return ''; let h = 0; for (const ch of uid) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 'PR-' + String(h % 1000000).padStart(6, '0'); };
 
 export default function Settings() {
-  const { th, t, rtl, settings, setSettings, lic, licErr, refreshLic, account, setPin, logout, avatar, setAvatar, changePassword, googleOnly, emailVerified, sendVerify, lockNow, pushState, startPush, setHelpOpen, supportUnread, desk, setDesk } = useApp();
+  const { th, t, rtl, settings, setSettings, lic, licErr, refreshLic, account, setPin, logout, avatar, setAvatar, changePassword, googleOnly, emailVerified, sendVerify, lockNow, pushState, startPush, setHelpOpen, supportUnread, desk, setDesk, acct, setAcct, toast } = useApp();
   const { width } = useWindowDimensions();
   const wide = width >= 640;
   const [payOpen, setPayOpen] = useState(false);
@@ -312,7 +313,7 @@ export default function Settings() {
             <Tile icon="globe-outline" label="Default market"><Pick value={settings.defMarket} options={MARKETS} onChange={(k) => setSettings({ defMarket: k })} /></Tile>
             <Tile icon="shield-checkmark-outline" label="Risk per trade"><NumBox value={desk.riskPct} placeholder="e.g. 1" suffix="%" onSave={(x) => { const v = num(x); setDesk({ riskPct: v > 0 && v <= 10 ? v : 0 }); }} /></Tile>
             <Tile icon="trending-down-outline" label="Daily loss limit"><NumBox value={desk.dailyLossPct} placeholder="Optional" suffix="%" onSave={(x) => { const v = num(x); setDesk({ dailyLossPct: v > 0 && v <= 20 ? v : 0 }); }} /></Tile>
-            <Tile icon="wallet-outline" label="Account balance"><NumBox value={desk.balance} placeholder="Your balance" suffix="USD" onSave={(x) => { const v = num(x); setDesk({ balance: v > 0 ? v : 0 }); }} /></Tile>
+            <Tile icon="wallet-outline" label="Account balance"><NumBox value={capitalOf(acct)} placeholder="Your balance" suffix="USD" onSave={(x) => { const v = parseStart(x); if (v === null) { toast('Enter a balance from $100 to $10,000,000.', 'bad'); return; } setAcct({ start: v, transfers: [] }); }} /></Tile>
             <Tile icon="flash-outline" label="Auto-log setups" row>{sw(desk.autoLog, (b) => setDesk({ autoLog: b }))}</Tile>
             <Tile icon="layers-outline" label="Max open trades"><NumBox value={desk.maxOpen} placeholder="No limit" onSave={(x) => { const v = Math.round(num(x)); setDesk({ maxOpen: v >= 1 && v <= 20 ? v : 0 }); }} /></Tile>
           </Grid>

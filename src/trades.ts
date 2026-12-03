@@ -270,3 +270,15 @@ export function guard(closed: { date: number; pnl: number }[], desk: Desk, runni
 
 // The name of a trade's source. Trades taken on the Paper Trade screen are saved as "Demo" (older ones as "Manual"); all of them are shown (and grouped) as "Paper".
 export const sourceName = (s?: string): string => (!s || s === 'Manual' || s === 'Demo' || s === 'Paper' ? 'Paper' : s);
+// SETUP = where the trade came from (Scanner, Top-Down, Candle, Paper ...). METHOD = the analysis method that picked it (ICT, SMC, VSA, Chart Pattern ...).
+// `source` looks like "Scanner · ICT", "Scanner · VSA Zone", "Candle · Engulfing", "Top-Down" or "Demo".
+export const setupOf = (src?: string): string => sourceName(src ? src.split(' · ')[0].trim() : undefined);
+const METHOD_NAMES: Record<string, string> = { Combined: 'Combined', ICT: 'ICT', SMC: 'SMC', Pattern: 'Chart Pattern', Candle: 'Candlestick', Scalp: 'Scalping', TopDown: 'Top-Down', 'Top-Down': 'Top-Down', 'VSA Zone': 'VSA Zone', 'VSA 1-Min': 'VSA 1-Min', CRT: 'CRT', 'Chart analysis': 'Chart analysis', 'PR Analysis': 'PoiReader', 'Entry Finder': 'Entry Finder', 'RSI Divergence': 'RSI Divergence', Divergence: 'RSI Divergence' };
+export const methodLabel = (src?: string): string => {
+  const s = (src ?? '').trim();
+  if (!s || /^(manual|demo|paper)$/i.test(s)) return 'Manual';
+  const [head, ...rest] = s.split(' · '), tail = rest.join(' · ').trim(), h = head.trim();
+  if (h === 'Scanner') return METHOD_NAMES[tail] ?? (tail || 'Combined');
+  if (h === 'Scalp' && tail) return tail === 'CRT' ? 'CRT' : `Scalping · ${tail}`;
+  return METHOD_NAMES[h] ?? h;
+};

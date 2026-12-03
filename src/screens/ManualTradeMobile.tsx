@@ -7,6 +7,7 @@ import { useApp } from '../store';
 import { Icon, confirmAction } from '../ui';
 import TerminalChart, { Hit } from '../TerminalChart';
 import PositionSheet from '../PositionSheet';
+import PaperAccountSheet from '../PaperAccountSheet';
 import { SYMBOLS, EXTRA, db, quotes, setWatch, useFeed, symOf, TFS, chg, priceDec, loadCrypto, toggleFav, isClosed, Cat } from '../markets';
 import { futAligned } from '../fallback';
 import { perPoint, lotSpec, parseLots, lotsError, fmtLots } from '../lots';
@@ -38,7 +39,7 @@ export default function ManualTrade() {
   const [lotsBy, setLotsBy] = useState<Record<string, string>>({});
   const [picker, setPicker] = useState(false);
   const [sheet, setSheet] = useState<{ id: string; focus?: 'sl' | 'tp' | 'pos' } | null>(null);
-  const [listOpen, setListOpen] = useState(false);
+  const [listOpen, setListOpen] = useState(false), [acctOpen, setAcctOpen] = useState(false);
   const [wheelKey, setWheelKey] = useState(0);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const loaded = useRef(false), lastSend = useRef(0), prevBid = useRef<number | undefined>(undefined), up = useRef(true);
@@ -119,6 +120,9 @@ export default function ManualTrade() {
           {q && <Text style={{ color: chg(symId) >= 0 ? th.buy : th.sell, fontSize: 11.5, fontWeight: '800' }}>{chg(symId) >= 0 ? '+' : ''}{chg(symId).toFixed(2)}%</Text>}
           <Icon name="chevron-down" size={16} color={th.dim} />
         </Pressable>
+        <Pressable onPress={() => setAcctOpen(true)} hitSlop={6} accessibilityRole="button" accessibilityLabel="Paper account" style={{ width: 38, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="wallet-outline" size={20} color={th.accent} />
+        </Pressable>
         <Pressable onPress={() => toggleFav(symId)} hitSlop={6} accessibilityRole="button" accessibilityLabel="Watchlist" style={{ width: 38, height: 40, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name={db.favs.includes(symId) ? 'star' : 'star-outline'} size={20} color={db.favs.includes(symId) ? th.gold : th.dim} />
         </Pressable>
@@ -193,6 +197,7 @@ export default function ManualTrade() {
 
       {picker && <PairPicker onClose={() => setPicker(false)} onPick={(id) => { setSymId(id); save({ sym: id }); setPicker(false); }} />}
       {sheet && <PositionSheet posId={sheet.id} focus={sheet.focus} onClose={() => setSheet(null)} />}
+      {acctOpen && <PaperAccountSheet onClose={() => setAcctOpen(false)} />}
     </View>
   );
 }

@@ -2,11 +2,35 @@ import { lotUnits, usdPerQuote } from './lots';
 // Demo account maths (no React, so it can be tested on its own).
 // The demo account is paper money. Its numbers come from the closed Demo trades in the Journal plus the open positions.
 // "Reset" does not delete anything: it only moves `resetAt` forward, so the statistics start again from the new balance while old trades stay in the Journal.
-export type DemoAcct = { id: string; name: string; start: number; leverage: number; createdAt: number; resetAt: number };
+// transfers = virtual money added to (deposit, amt > 0) or taken from (withdrawal, amt < 0) the account after it was opened. They move the balance but are NOT trading profit.
+export type Transfer = { id: string; at: number; amt: number };
+export type DemoAcct = { id: string; name: string; start: number; leverage: number; createdAt: number; resetAt: number; transfers: Transfer[] };
+export const MIN_TRANSFER = 1, MAX_TRANSFERS = 200;
+export const DEPOSIT_PRESETS = [500, 1000, 5000, 10000];
 export const LEVERAGES = [30, 50, 100, 200, 500];
 export const START_PRESETS = [1000, 5000, 10000, 50000, 100000];
 export const MIN_START = 100, MAX_START = 10_000_000;
-export const newAcct = (now = Date.now()): DemoAcct => ({ id: String(10_000_000 + Math.floor(Math.random() * 89_999_999)), name: 'Paper Account', start: 1000, leverage: 100, createdAt: now, resetAt: 0 });
+export const newAcct = (now = Date.now()): DemoAcct => ({ id: String(10_000_000 + Math.floor(Math.random() * 89_999_999)), name: 'Paper Account', start: 1000, leverage: 100, createdAt: now, resetAt: 0, transfers: [] });
+const cleanTransfers = (t: unknown): Transfer[] => (Array.isArray(t) ? t : [])
+  .filter((x: any) => x && typeof x === 'object' && isFinite(Number(x.amt)) && Math.abs(Number(x.amt)) >= 0.005 && isFinite(Number(x.at)) && Number(x.at) > 0)
+  .map((x: any) => ({ id: typeof x.id === 'string' && x.id ? x.id : String(Math.floor(Math.random() * 1e9)), at: Number(x.at), amt: Math.round(Number(x.amt) * 100) / 100 }))
+  .slice(-MAX_TRANSFERS);
+/** net deposits minus withdrawals */
+export const netTransfers = (a: Pick<DemoAcct, 'transfers'>): number => Math.round((a.transfers ?? []).reduce((s, t) => s + t.amt, 0) * 100) / 100;
+/** the money the account has been funded with: starting balance + deposits - withdrawals. Profit is measured against this, so a deposit never looks like a win. */
+export const capitalOf = (a: Pick<DemoAcct, 'start' | 'transfers'>): number => Math.round((a.start + netTransfers(a)) * 100) / 100;
+/** the account change that records one deposit (amt > 0) or withdrawal (amt < 0) */
+export const withTransfer = (a: DemoAcct, amt: number, now = Date.now()): Partial<DemoAcct> => ({ transfers: [...a.transfers, { id: String(now) + Math.floor(Math.random() * 1000), at: now, amt: Math.round(amt * 100) / 100 }].slice(-MAX_TRANSFERS) });
+/** a typed deposit / withdrawal amount -> number, or null when it is not allowed */
+export const parseAmount = (s: string): number | null => { const n = parseFloat(String(s).replace(/,/g, '').trim()); return isFinite(n) && n >= MIN_TRANSFER && n <= MAX_START ? Math.round(n * 100) / 100 : null; };
+/** why a deposit or withdrawal can not be made ('' = fine). `free` = free margin now, `balance` = balance now. */
+export function transferError(kind: 'deposit' | 'withdraw', amt: number | null, a: Pick<DemoAcct, 'start' | 'transfers'>, balance: number, free: number): string {
+  if (amt === null) return `Enter an amount from $${MIN_TRANSFER} to $${MAX_START.toLocaleString('en-US')}.`;
+  if (kind === 'deposit') return capitalOf(a) + amt > MAX_START ? `The account can hold at most $${MAX_START.toLocaleString('en-US')}.` : '';
+  const room = Math.max(0, Math.min(balance, free));
+  return amt > room + 0.005 ? `You can take out at most $${room.toFixed(2)} now (the balance, minus the margin your open trades hold).` : '';
+}
+
 /** make a saved value safe to use (old or damaged data falls back to the defaults) */
 export const cleanAcct = (x: Partial<DemoAcct> | null | undefined, now = Date.now()): DemoAcct => {
   const d = newAcct(now), o = x && typeof x === 'object' ? x : {};
@@ -15,6 +39,7 @@ export const cleanAcct = (x: Partial<DemoAcct> | null | undefined, now = Date.no
     start: isFinite(Number(o.start)) && Number(o.start) >= MIN_START && Number(o.start) <= MAX_START ? Number(o.start) : d.start,
     leverage: LEVERAGES.includes(Number(o.leverage)) ? Number(o.leverage) : d.leverage,
     createdAt: isFinite(Number(o.createdAt)) && Number(o.createdAt) > 0 ? Number(o.createdAt) : d.createdAt, resetAt: isFinite(Number(o.resetAt)) && Number(o.resetAt) > 0 ? Number(o.resetAt) : 0,
+    transfers: cleanTransfers(o.transfers),
   };
 };
 /** a typed starting balance -> number, or null when it is not allowed */
