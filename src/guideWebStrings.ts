@@ -167,6 +167,82 @@ const nl: GuideWeb = {
   langTitle: 'Taal wijzigen', langSub: 'Kies je taal voor deze pagina en de hele site.',
 };
 
-// Add ar, es here one at a time. Until then they fall back to English.
-export const GW: Partial<Record<Lang, GuideWeb>> & { en: GuideWeb } = { en, ur, hi, nl };
+const ar: GuideWeb = {
+  heroTag: 'الدليل والدروس', heroTitle: 'كيفية استخدام PoiReader',
+  heroSub: 'اتبع هذا الدليل خطوة بخطوة لتتعلم كيف تستخدم المنصة، وتجد الأدوات المناسبة، وتستفيد إلى أقصى حد من تجربتك في التداول.',
+  features: [
+    { t: 'سهل المتابعة', s: 'دليل خطوة بخطوة' }, { t: 'طوّر مهاراتك', s: 'تعلّم بالسرعة التي تناسبك' },
+    { t: 'تداول بذكاء', s: 'استخدم الأدوات المناسبة' }, { t: 'احصل على الدعم', s: 'نحن هنا لمساعدتك' },
+  ],
+  introTitle: 'ابدأ رحلتك', introBody: 'استكشف المنصة خطوة بخطوة وتعلّم كيف تستخدم الميزات الأساسية، من تحليل السوق إلى تخطيط الصفقة.', introTag: 'أدوات أفضل. تداول أذكى.',
+  stepsUnit: 'خطوات', optionsUnit: 'خيارات',
+  groups: [
+    { title: 'البداية', sub: 'أنشئ حسابك، واستكشف لوحة التحكم، وتعرّف على المنصة.', steps: [
+      { title: 'أنشئ حسابك', body: 'سجّل ببريدك الإلكتروني وكلمة المرور. فعّل حسابك لتحصل على وصول كامل إلى جميع الميزات.' },
+      { title: 'استكشف لوحة التحكم', body: 'تعرّف على القائمة الرئيسية والرسوم البيانية والأدوات. خصّص التخطيط لتجربة أفضل.' },
+      { title: 'اضبط تفضيلاتك', body: 'اضبط إعدادات التداول والإشعارات والمظهر بما يناسب أسلوبك.' },
+    ] },
+    { title: 'أدوات تحليل السوق', sub: 'استخدم أدوات تحليل قوية للعثور على فرص تداول عالية الاحتمال.', steps: [
+      { title: 'الرسوم البيانية والمؤشرات', body: 'حلّل حركة السعر باستخدام مؤشرات متقدمة وأدوات رسم.' },
+      { title: 'ماسح السوق', body: 'اعثر على أفضل الفرص عبر مسح السوق المباشر والمرشحات.' },
+      { title: 'الأخبار والأحداث', body: 'ابقَ على اطلاع بآخر الأخبار المالية والأحداث الاقتصادية.' },
+      { title: 'مخطط المخاطرة وجني الأرباح', body: 'احسب حجم المركز ومبلغ المخاطرة وحدّد مستويات جني الأرباح.' },
+    ] },
+    { title: 'التداول والتنفيذ', sub: 'حوّل تحليلك إلى فعل وأدر صفقاتك بثقة.', steps: [
+      { title: 'افتح صفقة', body: 'استخدم الرسم البياني أو قائمة الأسواق لفتح صفقة بالإعدادات التي تفضلها.' },
+      { title: 'أدر صفقتك', body: 'حدّد وقف الخسارة وجني الأرباح وأدر مركزك.' },
+      { title: 'تابع الأداء', body: 'تتبّع صفقاتك وراجع النتائج وحسّن استراتيجيتك.' },
+      { title: 'حافظ على الانضباط', body: 'التزم بخطتك وتحكّم في مشاعرك وتداول بانضباط.' },
+    ] },
+  ],
+  supportTitle: 'الدعم والمساعدة', supportSub: 'هل تحتاج إلى مساعدة؟ نحن هنا لمساعدتك على مدار الساعة.',
+  help: [
+    { title: 'تواصل معنا', body: 'أرسل لنا بريداً إلكترونياً وسنرد عليك في أقرب وقت ممكن.' },
+    { title: 'دردشة المساعدة', body: 'اكتب لنا داخل التطبيق. تصلك الردود هنا وكإشعار.' },
+    { title: 'من نحن وإخلاء المسؤولية', body: 'ما هو PoiReader ومن يصنعه وما الذي لا يستطيع وعده به.' },
+  ],
+  fineprint: 'PoiReader أداة تعليمية. وهي ليست نصيحة مالية ولا يمكنها أن تعد بالربح. التداول ينطوي على مخاطر. جرّب أولاً على حساب تجريبي ولا تخاطر أبداً بمال لا تستطيع تحمّل خسارته.',
+  langTitle: 'تغيير اللغة', langSub: 'اختر لغتك لهذه الصفحة وللموقع كله.',
+};
+
+const es: GuideWeb = {
+  heroTag: 'Guía y tutoriales', heroTitle: 'Cómo usar PoiReader',
+  heroSub: 'Sigue esta guía paso a paso para aprender a usar la plataforma, encontrar las herramientas adecuadas y sacar el máximo partido a tu experiencia de trading.',
+  features: [
+    { t: 'Fácil de seguir', s: 'Guía paso a paso' }, { t: 'Desarrolla tus habilidades', s: 'Aprende a tu propio ritmo' },
+    { t: 'Opera con más criterio', s: 'Usa las herramientas adecuadas' }, { t: 'Recibe ayuda', s: 'Estamos aquí para ayudarte' },
+  ],
+  introTitle: 'Empieza tu camino', introBody: 'Explora la plataforma paso a paso y aprende a usar las funciones clave, desde el análisis de mercado hasta la planificación de operaciones.', introTag: 'Mejores herramientas. Trading más inteligente.',
+  stepsUnit: 'Pasos', optionsUnit: 'Opciones',
+  groups: [
+    { title: 'Primeros pasos', sub: 'Configura tu cuenta, explora el panel y familiarízate con la plataforma.', steps: [
+      { title: 'Crea tu cuenta', body: 'Regístrate con tu correo y tu contraseña. Verifica tu cuenta para tener acceso completo a todas las funciones.' },
+      { title: 'Explora el panel', body: 'Familiarízate con el menú principal, los gráficos y las herramientas. Personaliza tu diseño para una mejor experiencia.' },
+      { title: 'Configura tus preferencias', body: 'Ajusta tus opciones de trading, las notificaciones y el tema a tu estilo.' },
+    ] },
+    { title: 'Herramientas de análisis de mercado', sub: 'Usa potentes herramientas de análisis para encontrar oportunidades de trading de alta probabilidad.', steps: [
+      { title: 'Gráficos e indicadores', body: 'Analiza la acción del precio con indicadores avanzados y herramientas de dibujo.' },
+      { title: 'Escáner de mercado', body: 'Encuentra las mejores configuraciones con el escaneo del mercado en tiempo real y los filtros.' },
+      { title: 'Noticias y eventos', body: 'Mantente al día con las últimas noticias financieras y los eventos económicos.' },
+      { title: 'Planificador de riesgo y TP', body: 'Calcula el tamaño de la posición y el importe en riesgo, y fija tus niveles de take profit.' },
+    ] },
+    { title: 'Operativa y ejecución', sub: 'Convierte tu análisis en acción y gestiona tus operaciones con confianza.', steps: [
+      { title: 'Abre una operación', body: 'Usa el gráfico o la lista de mercados para abrir una operación con tus ajustes preferidos.' },
+      { title: 'Gestiona tu operación', body: 'Fija el stop loss y el take profit y gestiona tu posición.' },
+      { title: 'Supervisa el rendimiento', body: 'Sigue tus operaciones, revisa los resultados y mejora tu estrategia.' },
+      { title: 'Mantén la disciplina', body: 'Sigue tu plan, controla tus emociones y opera con disciplina.' },
+    ] },
+  ],
+  supportTitle: 'Soporte y ayuda', supportSub: '¿Necesitas ayuda? Estamos aquí para ayudarte las 24 horas.',
+  help: [
+    { title: 'Contáctanos', body: 'Envíanos un correo y te responderemos lo antes posible.' },
+    { title: 'Chat de ayuda', body: 'Escríbenos en la app. Las respuestas llegan aquí y como notificación.' },
+    { title: 'Quiénes somos y aviso legal', body: 'Qué es PoiReader, quién lo crea y qué no puede prometer.' },
+  ],
+  fineprint: 'PoiReader es una herramienta educativa. No es asesoramiento financiero y no puede prometer beneficios. Operar conlleva riesgo. Prueba primero con una cuenta demo y nunca arriesgues dinero que no puedas permitirte perder.',
+  langTitle: 'Cambiar idioma', langSub: 'Elige tu idioma para esta página y para todo el sitio.',
+};
+
+// All six languages are in. Any other language falls back to English.
+export const GW: Partial<Record<Lang, GuideWeb>> & { en: GuideWeb } = { en, ur, hi, nl, ar, es };
 export const guideStr = (lang: Lang): GuideWeb => GW[lang] ?? GW.en;
