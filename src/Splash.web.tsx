@@ -1,1 +1,1 @@
-export { default } from './SplashClean'; // the website uses the same clean start screen as the phone (the old GIF-style one is still in SplashGif.web.tsx, unused)
+export { default } from './SplashRadar'; // the website's start screen: "POI Radar" (the phone still uses SplashClean through Splash.tsx; the old light screen stays in SplashClean.tsx, the GIF-style one in SplashGif.web.tsx, both unused here)
