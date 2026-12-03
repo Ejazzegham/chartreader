@@ -341,11 +341,12 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
 
   // ---- live table (one set of column widths for the header and every row; buttons are one row of equal-height buttons)
   const COL = {
-    sym: { label: 'Symbol', flex: 2.4, min: 190 } as Col, dir: { label: 'Direction', w: 80 } as Col,
+    sym: { label: 'Symbol', flex: 2.2, min: 170 } as Col, dir: { label: 'Direction', w: 80 } as Col,
     a: { label: 'Entry', flex: 1, min: 80, align: 'right' } as Col, b: { label: 'Current', flex: 1, min: 80, align: 'right' } as Col, pnl: { label: 'P&L', flex: 1, min: 84, align: 'right' } as Col,
-    r: { label: 'R', w: 70, align: 'right' } as Col, dur: { label: 'Duration', w: 90, pl: 12 } as Col, setup: { label: 'Setup', w: 76 } as Col, method: { label: 'Method', w: 112 } as Col,
+    r: { label: 'R', w: 64, align: 'right' } as Col, dur: { label: 'Duration', w: 80, pl: 8 } as Col, setup: { label: 'Setup', w: 72 } as Col, method: { label: 'Method', w: 108 } as Col,
   };
-  const liveCols: Col[] = [COL.sym, COL.dir, COL.a, COL.b, COL.pnl, COL.r, COL.dur, COL.setup, COL.method, { label: '', w: 272 }];
+  const OPEN = { label: 'Opened', w: 112 } as Col;
+  const liveCols: Col[] = [COL.sym, COL.dir, COL.a, COL.b, COL.pnl, COL.r, COL.dur, OPEN, COL.setup, COL.method, { label: 'Actions', w: 272, align: 'right' }];
   const liveRow = (s: Signal) => {
     const f = (v: number) => v.toFixed(s.dec), price = px(s.symId), run = s.status === 'open';
     const r = run && price ? totalR(s, price) : null, pnl = run ? (price ? (1 - s.done) * floatR(s, price) * s.risk + s.banked * s.risk : null) : null;
@@ -359,6 +360,7 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
         <Cell c={COL.pnl}><Text style={{ color: pnl === null ? P.body : c, fontSize: 12.5, fontWeight: '800' }} numberOfLines={1}>{pnl === null ? 'Pending' : money(pnl)}</Text></Cell>
         <Cell c={COL.r}><Text style={{ color: r === null ? P.body : r >= 0 ? th.buy : th.sell, fontSize: 12.5 }} numberOfLines={1}>{r === null ? '—' : fmtR(r)}</Text></Cell>
         <Cell c={COL.dur}><Text style={{ color: P.body, fontSize: 12 }} numberOfLines={1}>{run ? dur(s.filledAt ?? s.date, Date.now()) : '—'}</Text></Cell>
+        <Cell c={OPEN}><Text style={{ color: P.body, fontSize: 11.5 }} numberOfLines={2}>{dt(s.filledAt ?? s.date)}</Text></Cell>
         <Cell c={COL.setup}><Text style={{ color: P.head, fontSize: 12 }} numberOfLines={1}>{setupOf(s.source)}</Text></Cell>
         <Cell c={COL.method}><MethodChip text={methodOf(s.source)} /></Cell>
         <Cell c={{ label: '', w: 272 }}>
@@ -377,8 +379,8 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
   };
 
   // ---- closed table
-  const CC = { date: { label: 'Date', w: 104 } as Col, review: { label: 'Review', w: 128 } as Col, del: { label: '', w: 28, align: 'right' } as Col, exit: { label: 'Exit', flex: 1, min: 80, align: 'right' } as Col };
-  const closedCols: Col[] = [COL.sym, COL.dir, COL.a, CC.exit, COL.pnl, COL.r, COL.dur, COL.setup, COL.method, CC.date, CC.review, CC.del];
+  const CC = { opened: { label: 'Opened', w: 112 } as Col, date: { label: 'Closed', w: 112 } as Col, review: { label: 'Review', w: 128 } as Col, del: { label: '', w: 28, align: 'right' } as Col, exit: { label: 'Exit', flex: 1, min: 80, align: 'right' } as Col };
+  const closedCols: Col[] = [COL.sym, COL.dir, COL.a, CC.exit, COL.pnl, COL.r, COL.dur, COL.setup, COL.method, CC.opened, CC.date, CC.review, CC.del];
   const closedRow = (j: Trade) => {
     const dec = j.dec ?? (j.entry >= 100 ? 2 : 5), f = (v: number) => v.toFixed(dec), c = j.pnl >= 0 ? th.buy : th.sell;
     return (
@@ -392,6 +394,7 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
         <Cell c={COL.dur}><Text style={{ color: P.body, fontSize: 12 }} numberOfLines={1}>{dur(j.openedAt, j.date)}</Text></Cell>
         <Cell c={COL.setup}><Text style={{ color: P.head, fontSize: 12 }} numberOfLines={1}>{setupOf(j.source)}</Text></Cell>
         <Cell c={COL.method}><MethodChip text={methodOf(j.source)} /></Cell>
+        <Cell c={CC.opened}><Text style={{ color: P.body, fontSize: 11.5 }} numberOfLines={2}>{j.openedAt ? dt(j.openedAt) : '—'}</Text></Cell>
         <Cell c={CC.date}><Text style={{ color: P.body, fontSize: 11.5 }} numberOfLines={2}>{dt(j.date)}</Text></Cell>
         <Cell c={CC.review}><Select value={j.tag ?? ''} options={[['', 'Add tag'], ...TAGS.map((t) => [t, t] as [string, string])]} onChange={(t) => updateTrade(j.id, { tag: t || undefined })} width={120} /></Cell>
         <Cell c={CC.del}><Pressable onPress={() => confirmAction('Delete this trade?', 'It is removed from your journal and your performance numbers. This cannot be undone.', () => removeTrade(j.id))} hitSlop={8} accessibilityLabel="Delete trade" style={{ cursor: 'pointer' } as any}><Icon name="trash-outline" size={15} color={P.body} /></Pressable></Cell>
@@ -419,13 +422,13 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
       )}
       {view === 'open' && (
         shownLive.length === 0 ? <Empty icon="pulse-outline" title="No live trades" text="When you take a signal it shows here with the live result, take-profit progress and a break-even stop." /> : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}><View style={{ minWidth: tableMin(liveCols), flexGrow: 1 }}><Th cols={liveCols} />{shownLive.slice(0, limit).map(liveRow)}</View></ScrollView>
+          <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ flexGrow: 1 }}><View style={{ minWidth: tableMin(liveCols), flexGrow: 1 }}><Th cols={liveCols} />{shownLive.slice(0, limit).map(liveRow)}</View></ScrollView>
         )
       )}
       {view === 'closed' && (
         shownClosed.length === 0 ? <Empty icon="checkmark-done-outline" title={n ? 'No trades match your filters' : 'No closed trades yet'} text={n ? 'Change or clear a filter to see them.' : 'Finished trades are written here automatically with their result in R and money.'} /> : (
           <>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}><View style={{ minWidth: tableMin(closedCols), flexGrow: 1 }}><Th cols={closedCols} />{shownClosed.slice(0, limit).map(closedRow)}</View></ScrollView>
+            <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ flexGrow: 1 }}><View style={{ minWidth: tableMin(closedCols), flexGrow: 1 }}><Th cols={closedCols} />{shownClosed.slice(0, limit).map(closedRow)}</View></ScrollView>
             {more(shownClosed.length)}
           </>
         )
@@ -440,14 +443,14 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
   let best = 0, cur = 0; [...journal].sort((a, b) => a.date - b.date).forEach((j) => { cur = j.pnl > 0 ? cur + 1 : 0; best = Math.max(best, cur); });
   const followed = journal.filter((j) => j.tag === 'Followed plan').length, reviewed = journal.filter((j) => j.tag).length, score = reviewed ? Math.round((followed / reviewed) * 100) : null;
   const right = (
-    <View style={{ width: two ? 340 : '100%', gap: 20 }}>
-      <Panel style={{ padding: 20, gap: 10 }}>
+    <View style={{ width: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 20 }}>
+      <Panel style={{ padding: 20, gap: 10, flexGrow: 1, flexBasis: 300, minWidth: 280 }}>
         <Head icon="shield-checkmark" title="Risk Configuration" />
         <Text style={{ color: P.body, fontSize: 12.5 }}>Risk per trade: <Text style={{ color: P.head, fontWeight: '700' }}>{desk.riskPct > 0 ? `${desk.riskPct}%` : 'not set'}</Text></Text>
         <Btn2 label={showSet ? 'Close Settings' : 'Update Settings'} onPress={toggleSet} />
         {showSet && settings}
       </Panel>
-      <Panel style={{ padding: 20, gap: 10 }}>
+ <Panel style={{ padding: 20, gap: 10, flexGrow: 1, flexBasis: 300, minWidth: 280 }}>
         <Head icon="water" title="Journal Discipline" />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <View><Text style={{ color: P.body, fontSize: 11.5 }}>Current win streak</Text><Text style={{ color: P.head, fontSize: 20, fontWeight: '800' }}>{cur} trade{cur === 1 ? '' : 's'}</Text></View>
@@ -457,7 +460,7 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: P.body, fontSize: 11.5 }}>Followed-plan score</Text><Text style={{ color: th.buy, fontSize: 12, fontWeight: '800' }}>{score === null ? '—' : `${score}%`}</Text></View>
         {score === null && <Text style={{ color: P.body, fontSize: 11, lineHeight: 15 }}>Tag closed trades (for example “Followed plan”) in the Closed tab to build this score.</Text>}
       </Panel>
-      <Panel style={{ padding: 20, gap: 10 }}>
+ <Panel style={{ padding: 20, gap: 10, flexGrow: 1, flexBasis: 300, minWidth: 280 }}>
         <Head icon="stats-chart" title="Performance by Strategy" />
         {byMeth.length === 0 && <Text style={{ color: P.body, fontSize: 12.5 }}>Closed trades will appear here by strategy.</Text>}
         {byMeth.map(([k, v]) => (
@@ -467,15 +470,15 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
           </View>
         ))}
       </Panel>
-      <Sentiment active={active} />
+      <View style={{ flexGrow: 1, flexBasis: 300, minWidth: 280 }}><Sentiment active={active} /></View>
     </View>
   );
 
   return (
     <View style={{ width: '100%', gap: 20 }}>
       <GuardBanner />
-      <View style={{ flexDirection: two ? 'row' : 'column', gap: 22, alignItems: 'flex-start' }}>
-        <View style={{ flex: 1, minWidth: 0, width: '100%', gap: 20 }}>{tabs}{main}</View>
+      <View style={{ width: '100%', gap: 20 }}>
+        <View style={{ width: '100%', minWidth: 0, gap: 20 }}>{tabs}{main}</View>
         {right}
       </View>
     </View>

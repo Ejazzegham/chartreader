@@ -10,6 +10,7 @@ const MARK = require('../assets/logo-mark.png'); // 512 x 427, transparent backg
 const INK = '#0F172A', SUB = '#475569', FOOT = '#64748B', TRACK = '#D8DEE9', BLUE = '#7C3AED';
 const PAGE = Platform.OS === 'web' ? '#F4F6FA' : '#FFFFFF'; // the phone's own start image is white, so the hand-over to this screen has no flash
 const TAGLINE = 'Market analysis, made clear.';
+const POWERED_BY = 'PoiReader Intelligence'; // change this one line to name your engine / company
 
 export default function SplashClean({ done, onGone, duration = 3400 }: { done: boolean; onGone: () => void; duration?: number }) {
   const { width: W } = useRealWindow();
@@ -47,7 +48,15 @@ export default function SplashClean({ done, onGone, duration = 3400 }: { done: b
       <Animated.View style={{ marginTop: 56, width: barW, height: 3, borderRadius: 3, backgroundColor: TRACK, overflow: 'hidden', opacity: bar }}>
         <Animated.View style={{ height: 3, backgroundColor: BLUE, width: prog.interpolate({ inputRange: [0, 1], outputRange: [0, barW] }) }} />
       </Animated.View>
-      <Animated.Text style={{ position: 'absolute', bottom: 40, left: 0, right: 0, textAlign: 'center', color: FOOT, fontSize: 13, letterSpacing: 1.1, opacity: bar }}>LOADING YOUR WORKSPACE</Animated.Text>
+      <Animated.Text style={{ position: 'absolute', bottom: 92, left: 0, right: 0, textAlign: 'center', color: FOOT, fontSize: 12, letterSpacing: 1.6, opacity: bar }}>LOADING YOUR WORKSPACE</Animated.Text>
+      <Animated.View accessibilityLabel={`Powered by ${POWERED_BY}`} style={{ position: 'absolute', bottom: 34, left: 0, right: 0, alignItems: 'center', opacity: bar, transform: [{ translateY: bar.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View style={{ width: 36, height: 1, backgroundColor: TRACK }} />
+          <Text style={{ color: FOOT, fontSize: 10.5, fontWeight: '600', letterSpacing: 3.2 }}>POWERED BY</Text>
+          <View style={{ width: 36, height: 1, backgroundColor: TRACK }} />
+        </View>
+        <Text style={{ marginTop: 8, color: INK, fontSize: 15, fontWeight: '800', letterSpacing: 2.4 }}>{POWERED_BY.toUpperCase()}</Text>
+      </Animated.View>
     </Animated.View>
   );
 }
