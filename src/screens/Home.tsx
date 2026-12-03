@@ -280,7 +280,7 @@ function PhoneHome() {
         )}
 
         {/* ---------- performance snapshot ---------- */}
-        <SectionHeader title="Performance snapshot" icon="stats-chart" action={t('tabPerf')} onAction={() => setTab(9)} />
+        <SectionHeader title="Performance snapshot" icon="stats-chart" action={t('tabPerf')} onAction={() => setTab(16)} />
         <Card style={{ padding: 14 }}>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {([['TRADES', String(journal.length), th.text], ['PROFIT FACTOR', journal.length ? (isFinite(pf) ? pf.toFixed(2) : '∞') : '-', pf >= 1 ? th.buy : th.sell], ['AVG TRADE', journal.length ? money(avg) : '-', avg >= 0 ? th.buy : th.sell], ['BEST', journal.length ? money(best) : '-', th.buy]] as [string, string, string][]).map(([k, v, c]) => (

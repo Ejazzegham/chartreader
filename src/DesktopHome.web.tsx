@@ -20,8 +20,8 @@ import HomeHero from './HomeHero';
 // multi-timeframe analysis, why-choose cards, call-to-action and footer. All numbers are live (same engine as the phone app).
 const TFB: [string, string][] = [['60', '1m'], ['300', '5m'], ['900', '15m'], ['1800', '30m'], ['3600', '1h'], ['14400', '4h'], ['86400', '1D']];
 const METALS = ['frxXAUUSD', 'frxXAGUSD', 'frxWTI', 'frxBRENT'];
-const groupKey = (id: string, cat: string) => (cat === 'crypto' ? 'crypto' : cat === 'deriv' ? 'deriv' : METALS.includes(id) ? 'metals' : 'forex');
-const LEAD: Record<string, string> = { forex: 'frxEURUSD', crypto: 'cryBTCUSD', metals: 'frxXAUUSD', deriv: 'R_100' };
+const groupKey = (id: string, cat: string) => (cat === 'crypto' ? 'crypto' : cat === 'deriv' ? 'deriv' : METALS.includes(id) ? 'metals' : cat === 'indices' ? 'indices' : 'forex');
+const LEAD: Record<string, string> = { forex: 'frxEURUSD', crypto: 'cryBTCUSD', metals: 'frxXAUUSD', deriv: 'R_100', indices: 'OTC_SPC' };
 // The pair each Market Overview card shows is the visitor's choice; it is kept in this browser.
 const LEAD_KEY = 'home_lead_v1';
 const loadLead = (): Record<string, string> => { try { return { ...LEAD, ...JSON.parse(localStorage.getItem(LEAD_KEY) || '{}') }; } catch { return { ...LEAD }; } };
@@ -290,9 +290,7 @@ function Hero({ w, go }: { w: number; go: (t: number) => void }) {
 
 function Overview({ w, go }: { w: number; go: (t: number, market?: string) => void }) {
   const P = usePal(), th = P.th, { quotes } = useFeed(true);
-  const d = useDash();
-  const s = useSetup(d.sym, d.tf, 'dash-ov'); // candles + methods: the Candles and Top-Down cards read the same analysis as the hero
-  const groups = (['forex', 'crypto', 'metals', 'deriv'] as const).map((g) => {
+  const groups = (['forex', 'crypto', 'metals', 'deriv', 'indices'] as const).map((g) => {
     const list = SYMBOLS.filter((x) => groupKey(x.id, x.cat) === g && quotes[x.id]);
     const avg = list.length ? list.reduce((a, x) => a + chg(x.id), 0) / list.length : 0;
     return { g, n: list.length, green: list.filter((x) => chg(x.id) >= 0).length, avg, pts: (quotes[LEAD[g]] ?? (list[0] ? quotes[list[0].id] : undefined))?.pts ?? [] };
@@ -301,11 +299,10 @@ function Overview({ w, go }: { w: number; go: (t: number, market?: string) => vo
   const leadKey = Object.values(lead).join(',');
   useEffect(() => { setWatch('home-leads', Object.values(lead)); return () => setWatch('home-leads', []); }, [leadKey]);
   const pick = (g: string, id: string) => { const n = { ...lead, [g]: id }; setLeadState(n); saveLead(n); setOpenG(null); setPq(''); setDash({ sym: id, market: groupOf(symOf(id).cat) }); };
-  const cdl = s.land?.votes.find((x) => x.method === 'CDL');
-  const cdlSide = cdl?.side === 'buy' ? { l: 'Buy', c: th.buy } : cdl?.side === 'sell' ? { l: 'Sell', c: th.sell } : { l: 'Neutral', c: th.gold };
-  const td = s.land?.ict.trend === 'bullish' ? { l: 'Bullish', c: th.buy } : s.land?.ict.trend === 'bearish' ? { l: 'Bearish', c: th.sell } : { l: 'Neutral', c: th.gold };
+  const cols = w >= 1100 ? 5 : w >= 760 ? 3 : 2; // the five cards always share one size; on narrower screens they wrap into rows of the same card width
+  const cardW = `calc((100% - ${(cols - 1) * 16}px) / ${cols})`;
   const cardBase = (onPress: () => void, children: React.ReactNode, key: string, open = false) => (
-    <Pressable key={key} onPress={onPress} style={((st: any) => ({ flexGrow: 1, flexBasis: w >= 1100 ? 170 : 230, minWidth: 170, padding: 16, gap: 8, borderRadius: 6, borderWidth: 1, borderColor: st.hovered ? P.blue + '66' : P.border, backgroundColor: P.card, cursor: 'pointer', zIndex: open ? 60 : 1, shadowColor: P.shadow, shadowOpacity: st.hovered ? 0.12 : 0.05, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } })) as any}>{children}</Pressable>
+    <Pressable key={key} onPress={onPress} style={((st: any) => ({ width: cardW, flexGrow: 0, flexShrink: 0, minWidth: 0, padding: 16, gap: 8, borderRadius: 6, borderWidth: 1, borderColor: st.hovered ? P.blue + '66' : P.border, backgroundColor: P.card, cursor: 'pointer', zIndex: open ? 60 : 1, shadowColor: P.shadow, shadowOpacity: st.hovered ? 0.12 : 0.05, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } })) as any}>{children}</Pressable>
   );
   const head = (icon: string, name: string) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -313,7 +310,7 @@ function Overview({ w, go }: { w: number; go: (t: number, market?: string) => vo
       <Text numberOfLines={1} style={{ color: P.head, fontSize: 15, fontWeight: '700', flexShrink: 1 }}>{name}</Text>
     </View>
   );
-  const meta: Record<string, [string, string]> = { forex: ['cash', 'Forex'], crypto: ['logo-bitcoin', 'Crypto'], metals: ['layers', 'Metals'], deriv: ['flash', 'Deriv'] };
+  const meta: Record<string, [string, string]> = { forex: ['cash', 'Forex'], crypto: ['logo-bitcoin', 'Crypto'], metals: ['layers', 'Metals'], deriv: ['flash', 'Deriv'], indices: ['stats-chart', 'Indices'] };
   return (
     <View style={{ backgroundColor: P.section, zIndex: openG ? 50 : 1 }}>{/* above the next section while a pair list is open */}
       <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: 32, paddingVertical: 44, gap: 24 }}>
@@ -334,7 +331,7 @@ function Overview({ w, go }: { w: number; go: (t: number, market?: string) => vo
             const big = has ? lq.price.toFixed(lq.dec) : g.n ? `${g.green}/${g.n}` : '—';
             const term = pq.trim().toLowerCase();
             const opts = SYMBOLS.filter((x) => groupKey(x.id, x.cat) === g.g && !isBad(x.id) && (!term || x.name.toLowerCase().includes(term) || x.id.toLowerCase().includes(term))).slice(0, 80);
-            return cardBase(() => go(2, g.g), (
+            return cardBase(() => go(2, g.g === 'indices' ? 'forex' : g.g), (
               <>
                 {head(icon, name)}
                 <Pressable onPress={() => { setOpenG(isOpen ? null : g.g); setPq(''); }} style={((st: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', height: 26, paddingHorizontal: 8, borderRadius: 6, borderWidth: 1, borderColor: P.border, backgroundColor: st.hovered || isOpen ? P.soft : 'transparent', cursor: 'pointer' })) as any}>
@@ -359,20 +356,6 @@ function Overview({ w, go }: { w: number; go: (t: number, market?: string) => vo
               </>
             ), g.g, isOpen);
           })}
-          {cardBase(() => go(1, 'candle'), (
-            <>
-              {head('bar-chart', 'Candles')}
-              <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, height: 24, borderRadius: 6, justifyContent: 'center', backgroundColor: cdlSide.c + '22' }}><Text style={{ color: cdlSide.c, fontSize: 12, fontWeight: '800' }}>{cdlSide.l}</Text></View>
-              <Text style={{ color: P.body, fontSize: 12.5, lineHeight: 18 }}>{cdl?.text ?? 'Hammer, engulfing, confirmation candle'}</Text>
-            </>
-          ), 'candles')}
-          {cardBase(() => go(1, 'topdown'), (
-            <>
-              {head('layers', 'Top-Down')}
-              <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, height: 24, borderRadius: 6, justifyContent: 'center', backgroundColor: td.c + '22' }}><Text style={{ color: td.c, fontSize: 12, fontWeight: '800' }}>{td.l}</Text></View>
-              <Text style={{ color: P.body, fontSize: 12.5, lineHeight: 18 }}>H4 → H1 → M15{'\n'}multi-timeframe</Text>
-            </>
-          ), 'topdown')}
         </View>
       </View>
     </View>

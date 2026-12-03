@@ -167,7 +167,7 @@ export default function ManualTradeDesk() {
         <AccountStrip acct={acct} s={stats} a={nums} w={contentW} onManage={openAcct} />
 
         {/* ---- chart + market watch */}
-        <View style={{ flexDirection: stack ? 'column' : 'row', gap: 20, alignItems: 'flex-start' }}>
+        <View style={{ flexDirection: stack ? 'column' : 'row', gap: 20, alignItems: stack ? 'flex-start' : 'stretch' }}>
           <View style={{ ...cardSt, flex: 1, width: stack ? '100%' : undefined, minWidth: 0, padding: 16, zIndex: 5 } as any}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, flexWrap: 'wrap', zIndex: 6 }}>
               <View style={{ zIndex: 7 }}>
@@ -207,8 +207,8 @@ export default function ManualTradeDesk() {
             </View>
           </View>
 
-          <View style={{ width: stack ? '100%' : 340, gap: 20 }}>
-            <View style={{ ...cardSt, padding: 16 } as any}>
+          <View style={{ width: stack ? '100%' : 340, gap: 20, position: 'relative' } as any}>{/* wide screens: the Market Watch card fills this column, so it is exactly as tall as the chart box and its list scrolls inside */}
+            <View style={{ ...cardSt, padding: 16, ...(stack ? {} : { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }) } as any}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
                 <Text style={{ color: ink, fontSize: 16, fontWeight: '800' }}>Market Watch</Text>
                 <View style={{ flex: 1 }} />
@@ -236,7 +236,7 @@ export default function ManualTradeDesk() {
               </View>
               <View style={{ flexDirection: 'row', paddingVertical: 6 }}>{th_('Symbol', 1.6)}{th_('Price', 1, true)}{th_('Change', 1, true)}<View style={{ width: 26 }} /></View>
               {watchList.length === 0 && <Text style={{ color: th.dim, fontSize: 12.5, textAlign: 'center', padding: 18 }}>{wTab === 'watch' ? 'Tap the star on any symbol to add it to your Watchlist.' : 'No symbols found.'}</Text>}
-              <ScrollView style={{ maxHeight: 270 }} nestedScrollEnabled>
+              <ScrollView style={stack ? { maxHeight: 270 } : { flex: 1, minHeight: 0 }} nestedScrollEnabled showsVerticalScrollIndicator={false}>
               {watchList.map((s) => {
                 const lq = quotes[s.id], c = chg(s.id), on = s.id === symId;
                 return (
@@ -249,12 +249,6 @@ export default function ManualTradeDesk() {
                 );
               })}
               </ScrollView>
-            </View>
-            <View style={{ borderRadius: 6, overflow: 'hidden', padding: 20, minHeight: 170, justifyContent: 'center' }}>
-              <LinearGradient colors={['#0F1E3D', '#0F1E3D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-              <Text style={{ color: '#fff', fontSize: 17, fontWeight: '900' }}>Trade Smarter, Not Harder</Text>
-              <Text style={{ color: '#DDE3FF', fontSize: 12.5, lineHeight: 18, marginTop: 8, maxWidth: 230 }}>Use our advanced tools, real-time data and expert analysis to stay ahead in the markets.</Text>
-              <ExploreBtn />
             </View>
           </View>
         </View>
@@ -363,15 +357,6 @@ export default function ManualTradeDesk() {
       <PageFooter />
       {sheet && <PositionSheet posId={sheet.id} focus={sheet.focus} onClose={() => setSheet(null)} />}
     </ScrollView>
-  );
-}
-
-function ExploreBtn() {
-  const { setTab } = useApp();
-  return (
-    <Pressable onPress={() => setTab(1)} style={((x: any) => ({ alignSelf: 'flex-start', marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 16, borderRadius: 6, backgroundColor: '#FFFFFF', cursor: 'pointer', opacity: x.hovered ? 0.92 : 1 })) as any}>
-      <Text style={{ color: '#3B5B93', fontSize: 13, fontWeight: '800' }}>Explore Analysis</Text><Icon name="arrow-forward" size={14} color="#3A2FB8" />
-    </Pressable>
   );
 }
 

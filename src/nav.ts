@@ -10,7 +10,7 @@ export const NAV: NavItem[] = [
   { key: 'tabSettings', icon: 'settings', group: 'main', desc: 'navDescSettings' },
   { key: 'tabIct', icon: 'git-network', group: 'hidden', desc: 'navDescIct' },
   { key: 'tabKillzones', icon: 'globe', group: 'pro', desc: 'navDescKz' },
-  { key: 'tabEdge', icon: 'stats-chart', group: 'pro', desc: 'navDescEdge' }, // tab 9: Trade Edge = Trade Checklist + Performance on one page
+  { key: 'tabEdge', icon: 'stats-chart', group: 'pro', desc: 'navDescEdge' }, // tab 9: Trade Edge = Trade Checklist only (Performance lives in Paper Trade)
   { key: 'tabTopDown', icon: 'layers', group: 'hidden', desc: 'navDescTopDown' },
   { key: 'tabChecklist', icon: 'shield-checkmark', group: 'hidden', desc: 'navDescChecklist' }, // tab 11: merged into Trade Edge (tab 9); this slot forwards there
   { key: 'tabScanner', icon: 'radio', group: 'hidden', desc: 'navDescScanner' },
