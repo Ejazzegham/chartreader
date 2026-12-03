@@ -72,14 +72,14 @@ function Btn2({ label, onPress, solid, tone, icon, disabled, compact, w }: { lab
   // so the label never sits on a see-through fill over the animated backdrop.
   return (
     <Pressable disabled={disabled} onPress={onPress} style={((st: any) => ({
-      flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, height: compact ? 34 : 38, paddingHorizontal: compact ? 8 : 16, borderRadius: 6, borderWidth: solid ? 1 : 1.5, ...(w ? { width: w, flexGrow: 0, flexShrink: 0 } : null),
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, height: compact ? 26 : 38, paddingHorizontal: compact ? 10 : 16, borderRadius: compact ? 5 : 6, borderWidth: solid ? 1 : compact ? 1 : 1.5, ...(w ? { width: w, flexGrow: 0, flexShrink: 0 } : null),
       borderColor: solid ? 'rgba(255,255,255,0.28)' : c + 'CC',
       backgroundColor: solid ? '#2563EB' : d ? (st.hovered ? '#1A2233' : '#121826') : (st.hovered ? '#F1F5FF' : '#FFFFFF'),
-      ...(solid ? { backgroundImage: 'linear-gradient(135deg,#3B82F6,#2563EB)', boxShadow: '0 10px 22px -12px rgba(37,99,235,0.9), inset 0 1px 0 rgba(255,255,255,0.22)', filter: st.hovered ? 'brightness(1.08)' : 'none' } : { boxShadow: d ? '0 8px 18px -12px rgba(0,0,0,0.8)' : '0 8px 18px -14px rgba(11,27,63,0.5)' }),
+      ...(solid ? { backgroundImage: 'linear-gradient(135deg,#3B82F6,#2563EB)', boxShadow: '0 10px 22px -12px rgba(37,99,235,0.9), inset 0 1px 0 rgba(255,255,255,0.22)', filter: st.hovered ? 'brightness(1.08)' : 'none' } : { boxShadow: compact ? 'none' : d ? '0 8px 18px -12px rgba(0,0,0,0.8)' : '0 8px 18px -14px rgba(11,27,63,0.5)' }),
       opacity: disabled ? 0.45 : 1, cursor: 'pointer', transition: 'all 140ms ease',
     })) as any}>
       {!!icon && <Icon name={icon} size={15} color={solid ? '#FFFFFF' : c} />}
-      <Text style={{ color: solid ? '#FFFFFF' : d && tone ? P.head : c, fontSize: compact ? 12.5 : 13, fontWeight: '800', letterSpacing: 0.2 } as any} numberOfLines={1}>{label}</Text>
+      <Text style={{ color: solid ? '#FFFFFF' : d && tone ? P.head : c, fontSize: compact ? 11.5 : 13, fontWeight: compact ? '700' : '800', letterSpacing: 0.2 } as any} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 }
@@ -346,7 +346,7 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
     r: { label: 'R', w: 64, align: 'right' } as Col, dur: { label: 'Duration', w: 80, pl: 8 } as Col, setup: { label: 'Setup', w: 72 } as Col, method: { label: 'Method', w: 108 } as Col,
   };
   const OPEN = { label: 'Opened', w: 112 } as Col;
-  const liveCols: Col[] = [COL.sym, COL.dir, COL.a, COL.b, COL.pnl, COL.r, COL.dur, OPEN, COL.setup, COL.method, { label: 'Actions', w: 272, align: 'right' }];
+  const liveCols: Col[] = [COL.sym, COL.dir, COL.a, COL.b, COL.pnl, COL.r, COL.dur, OPEN, COL.setup, COL.method, { label: 'Actions', w: 230, align: 'right' }];
   const liveRow = (s: Signal) => {
     const f = (v: number) => v.toFixed(s.dec), price = px(s.symId), run = s.status === 'open';
     const r = run && price ? totalR(s, price) : null, pnl = run ? (price ? (1 - s.done) * floatR(s, price) * s.risk + s.banked * s.risk : null) : null;
@@ -363,15 +363,15 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
         <Cell c={OPEN}><Text style={{ color: P.body, fontSize: 11.5 }} numberOfLines={2}>{dt(s.filledAt ?? s.date)}</Text></Cell>
         <Cell c={COL.setup}><Text style={{ color: P.head, fontSize: 12 }} numberOfLines={1}>{setupOf(s.source)}</Text></Cell>
         <Cell c={COL.method}><MethodChip text={methodOf(s.source)} /></Cell>
-        <Cell c={{ label: '', w: 272 }}>
+        <Cell c={{ label: '', w: 230 }}>
           <View style={{ flexDirection: 'row', flexWrap: 'nowrap', gap: 6, justifyContent: 'flex-end', alignSelf: 'stretch' }}>
             {run ? (
               <>
-                <Btn2 compact w={s.tpAlert ? 100 : 74} label={s.tpAlert ? `TP${s.tpAlert}: decide` : 'Manage'} onPress={() => onManage(s.id)} tone={s.tpAlert ? th.gold : undefined} />
-                <Btn2 compact w={96} label={stopAtBE(s) ? 'BE set' : 'Break-even'} disabled={stopAtBE(s) || !price} onPress={() => { const e = breakEven(s.id, price); if (e) toast(e, 'bad'); }} />
-                <Btn2 compact w={62} label="Close" tone={th.sell} disabled={!price} onPress={() => closeSignal(s.id, price!)} />
+                <Btn2 compact w={s.tpAlert ? 92 : 62} label={s.tpAlert ? `TP${s.tpAlert}: decide` : 'Manage'} onPress={() => onManage(s.id)} tone={s.tpAlert ? th.gold : undefined} />
+                <Btn2 compact w={84} label={stopAtBE(s) ? 'BE set' : 'Break-even'} disabled={stopAtBE(s) || !price} onPress={() => { const e = breakEven(s.id, price); if (e) toast(e, 'bad'); }} />
+                <Btn2 compact w={52} label="Close" tone={th.sell} disabled={!price} onPress={() => closeSignal(s.id, price!)} />
               </>
-            ) : <Btn2 compact w={110} label="Cancel order" tone={th.sell} onPress={() => skipSetup(s)} />}
+            ) : <Btn2 compact w={92} label="Cancel order" tone={th.sell} onPress={() => skipSetup(s)} />}
           </View>
         </Cell>
       </View>

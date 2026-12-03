@@ -10,7 +10,7 @@ const MARK = require('../assets/logo-mark.png'); // 512 x 427, transparent backg
 const INK = '#0F172A', SUB = '#475569', FOOT = '#64748B', TRACK = '#D8DEE9', BLUE = '#7C3AED';
 const PAGE = Platform.OS === 'web' ? '#F4F6FA' : '#FFFFFF'; // the phone's own start image is white, so the hand-over to this screen has no flash
 const TAGLINE = 'Market analysis, made clear.';
-const POWERED_BY = 'PoiReader Intelligence'; // change this one line to name your engine / company
+const POWERED_BY = 'Bahu Technology';
 
 export default function SplashClean({ done, onGone, duration = 3400 }: { done: boolean; onGone: () => void; duration?: number }) {
   const { width: W } = useRealWindow();
