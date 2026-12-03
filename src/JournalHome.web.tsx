@@ -106,6 +106,15 @@ function Th({ cols }: { cols: Col[] }) {
     </View>
   );
 }
+// Header of the Live Trades table: shaded bar, small capitals. It sits above the scrolling rows, so it never moves.
+function LiveHead({ cols }: { cols: Col[] }) {
+  const P = usePal();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingLeft: 15, height: 40, gap: 8, backgroundColor: P.alt, borderBottomWidth: 1, borderBottomColor: P.border }}>
+      {cols.map((c, i) => <Text key={i} style={{ ...colSt(c), paddingLeft: c.pl ?? 0, color: P.body, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.9, textAlign: c.align ?? 'left' } as any} numberOfLines={1}>{c.label.toUpperCase()}</Text>)}
+    </View>
+  );
+}
 const Cell = ({ c, children }: { c: Col; children?: React.ReactNode }) => <View style={{ ...colSt(c), paddingLeft: c.pl ?? 0, alignItems: c.align === 'right' ? 'flex-end' : 'flex-start', justifyContent: 'center' }}>{children}</View>;
 // the pair: icon + name. The name shrinks and ends with "…" when it is long, so it can never run into the BUY / SELL badge next to it.
 const PairCell = ({ c, id, name }: { c: Col; id?: string; name: string }) => {
@@ -242,7 +251,7 @@ function Insights({ journal, desk, running, today }: { journal: Trade[]; desk: a
 
 export default function JournalHome({ active, px, onTake, onManage, settings, showSet, toggleSet, exportCsv }: Props) {
   const P = usePal(), th = P.th;
-  const w = useRealWindow().width;
+  const win = useRealWindow(), w = win.width;
   const { journal, signals, desk, skipSetup, clearSignals, closeSignal, breakEven, updateTrade, removeTrade, toast, setTab, setAsym, setHistOpen } = useApp();
   const [view, setView] = useState<View4>('signals');
   const [side, setSide] = useState<'all' | 'buy' | 'sell'>('all'), [q, setQ] = useState(''), [range, setRange] = useState('all'), [strat, setStrat] = useState('all'), [tfF, setTfF] = useState('all'), [order, setOrder] = useState('new');
@@ -341,24 +350,32 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
 
   // ---- live table (one set of column widths for the header and every row; buttons are one row of equal-height buttons)
   const COL = {
-    sym: { label: 'Symbol', flex: 2.2, min: 170 } as Col, dir: { label: 'Direction', w: 80 } as Col,
+    idx: { label: '#', w: 30 } as Col, sym: { label: 'Symbol', flex: 2.2, min: 170 } as Col, dir: { label: 'Direction', w: 80 } as Col,
     a: { label: 'Entry', flex: 1, min: 80, align: 'right' } as Col, b: { label: 'Current', flex: 1, min: 80, align: 'right' } as Col, pnl: { label: 'P&L', flex: 1, min: 84, align: 'right' } as Col,
     r: { label: 'R', w: 64, align: 'right' } as Col, dur: { label: 'Duration', w: 80, pl: 8 } as Col, setup: { label: 'Setup', w: 72 } as Col, method: { label: 'Method', w: 108 } as Col,
   };
   const OPEN = { label: 'Opened', w: 112 } as Col;
-  const liveCols: Col[] = [COL.sym, COL.dir, COL.a, COL.b, COL.pnl, COL.r, COL.dur, OPEN, COL.setup, COL.method, { label: 'Actions', w: 230, align: 'right' }];
-  const liveRow = (s: Signal) => {
+  const liveCols: Col[] = [COL.idx, COL.sym, COL.dir, COL.a, COL.b, COL.pnl, COL.r, COL.dur, OPEN, COL.setup, COL.method, { label: 'Actions', w: 230, align: 'right' }];
+  // result of one running trade in money (null while it has no price yet); pending orders have no result
+  const resultOf = (s: Signal) => { const price = px(s.symId); return s.status === 'open' && price ? (1 - s.done) * floatR(s, price) * s.risk + s.banked * s.risk : null; };
+  const liveRow = (s: Signal, i = 0) => {
     const f = (v: number) => v.toFixed(s.dec), price = px(s.symId), run = s.status === 'open';
-    const r = run && price ? totalR(s, price) : null, pnl = run ? (price ? (1 - s.done) * floatR(s, price) * s.risk + s.banked * s.risk : null) : null;
-    const c = (pnl ?? 0) >= 0 ? th.buy : th.sell;
+    const r = run && price ? totalR(s, price) : null, pnl = resultOf(s);
+    const c = (pnl ?? 0) >= 0 ? th.buy : th.sell, edge = run ? (pnl === null ? P.border : c) : th.gold;
     return (
-      <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 58, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: P.border }}>
+      <Pressable key={s.id} accessible={false} style={((st: any) => ({ position: 'relative', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingLeft: 15, minHeight: 58, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: P.border, backgroundColor: st.hovered ? P.soft : i % 2 ? P.alt + '99' : 'transparent' })) as any}>
+        <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, backgroundColor: edge }} />
+        <Cell c={COL.idx}><Text style={{ color: P.body, fontSize: 11.5, fontVariant: ['tabular-nums'] }}>{i + 1}</Text></Cell>
         <PairCell c={COL.sym} id={s.symId} name={s.name} />
         <Cell c={COL.dir}><SideChip side={s.side} /></Cell>
         <Cell c={COL.a}><Text style={{ color: P.head, fontSize: 12.5, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{f(s.fill ?? s.entry)}</Text></Cell>
         <Cell c={COL.b}><Text style={{ color: P.head, fontSize: 12.5, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{price ? f(price) : '…'}</Text></Cell>
-        <Cell c={COL.pnl}><Text style={{ color: pnl === null ? P.body : c, fontSize: 12.5, fontWeight: '800' }} numberOfLines={1}>{pnl === null ? 'Pending' : money(pnl)}</Text></Cell>
-        <Cell c={COL.r}><Text style={{ color: r === null ? P.body : r >= 0 ? th.buy : th.sell, fontSize: 12.5 }} numberOfLines={1}>{r === null ? '—' : fmtR(r)}</Text></Cell>
+        <Cell c={COL.pnl}>
+          {pnl === null
+            ? <StatusChip text={run ? 'Pending' : 'Waiting'} color={run ? P.body : th.gold} />
+            : <View style={{ height: 24, paddingHorizontal: 9, borderRadius: 6, justifyContent: 'center', backgroundColor: c + '1F' }}><Text style={{ color: c, fontSize: 12.5, fontWeight: '800', fontVariant: ['tabular-nums'] }} numberOfLines={1}>{money(pnl)}</Text></View>}
+        </Cell>
+        <Cell c={COL.r}><Text style={{ color: r === null ? P.body : r >= 0 ? th.buy : th.sell, fontSize: 12.5, fontWeight: '700', fontVariant: ['tabular-nums'] }} numberOfLines={1}>{r === null ? '—' : fmtR(r)}</Text></Cell>
         <Cell c={COL.dur}><Text style={{ color: P.body, fontSize: 12 }} numberOfLines={1}>{run ? dur(s.filledAt ?? s.date, Date.now()) : '—'}</Text></Cell>
         <Cell c={OPEN}><Text style={{ color: P.body, fontSize: 11.5 }} numberOfLines={2}>{dt(s.filledAt ?? s.date)}</Text></Cell>
         <Cell c={COL.setup}><Text style={{ color: P.head, fontSize: 12 }} numberOfLines={1}>{setupOf(s.source)}</Text></Cell>
@@ -374,9 +391,46 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
             ) : <Btn2 compact w={92} label="Cancel order" tone={th.sell} onPress={() => skipSetup(s)} />}
           </View>
         </Cell>
-      </View>
+      </Pressable>
     );
   };
+  // Totals of the trades in the table (they follow the filters): how many run, how many wait, how many are in profit / loss and the combined floating result.
+  const liveSum = (() => {
+    let run = 0, win = 0, lose = 0, pnl = 0, rr = 0;
+    shownLive.forEach((s) => {
+      if (s.status !== 'open') return;
+      run++;
+      const v = resultOf(s), price = px(s.symId);
+      if (v === null || !price) return;
+      pnl += v; rr += totalR(s, price);
+      if (v > 0) win++; else if (v < 0) lose++;
+    });
+    return { run, pend: shownLive.length - run, win, lose, pnl, rr };
+  })();
+  const liveH = Math.max(300, Math.min(560, win.height - 360)); // the rows scroll inside this height, the header above and the totals below stay in place
+  const sumStat = (label: string, value: string, color?: string) => (
+    <View key={label} style={{ minWidth: 70, gap: 3 }}>
+      <Text style={{ color: P.body, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.9 }}>{label.toUpperCase()}</Text>
+      <Text style={{ color: color ?? P.head, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{value}</Text>
+    </View>
+  );
+  const liveFoot = (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 22, paddingVertical: 14, paddingHorizontal: 16, backgroundColor: P.alt, borderTopWidth: 1, borderTopColor: P.border }}>
+      {sumStat('Total trades', shownLive.length === live.length ? String(live.length) : `${shownLive.length} of ${live.length}`)}
+      {sumStat('Running', String(liveSum.run), liveSum.run ? th.buy : P.body)}
+      {sumStat('Pending', String(liveSum.pend), liveSum.pend ? th.gold : P.body)}
+      {sumStat('In profit', String(liveSum.win), liveSum.win ? th.buy : P.body)}
+      {sumStat('In loss', String(liveSum.lose), liveSum.lose ? th.sell : P.body)}
+      <View style={{ flex: 1, minWidth: 8 }} />
+      {sumStat('Total R', liveSum.run ? fmtR(liveSum.rr) : '—', liveSum.rr >= 0 ? th.buy : th.sell)}
+      <View style={{ minWidth: 150, alignItems: 'flex-end', gap: 3 }}>
+        <Text style={{ color: P.body, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.9 }}>RUNNING PROFIT / LOSS</Text>
+        <View style={{ height: 32, paddingHorizontal: 12, borderRadius: 6, justifyContent: 'center', backgroundColor: (liveSum.pnl >= 0 ? th.buy : th.sell) + '1F', borderWidth: 1, borderColor: (liveSum.pnl >= 0 ? th.buy : th.sell) + '55' }}>
+          <Text style={{ color: liveSum.pnl >= 0 ? th.buy : th.sell, fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{liveSum.run ? money(liveSum.pnl) : '—'}</Text>
+        </View>
+      </View>
+    </View>
+  );
 
   // ---- closed table
   const CC = { opened: { label: 'Opened', w: 112 } as Col, date: { label: 'Closed', w: 112 } as Col, review: { label: 'Review', w: 128 } as Col, del: { label: '', w: 28, align: 'right' } as Col, exit: { label: 'Exit', flex: 1, min: 80, align: 'right' } as Col };
@@ -406,7 +460,7 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
   const main = (
     <Panel style={{ padding: 20, gap: 14, zIndex: 5 }}>
       {view === 'signals' && <Head icon="radio-outline" title="Recent Signals" sub={`${shownSigs.length} signals`} right={clear || undefined} />}
-      {view === 'open' && <Head icon="pulse-outline" title="Live Trades" sub={`${live.length} active`} />}
+      {view === 'open' && <Head icon="pulse-outline" title="Live Trades" sub={`${live.length} active · ${running.length} running · ${live.length - running.length} pending`} />}
       {view === 'closed' && <Head icon="checkmark-done-outline" title="Closed Trades" sub={`${shownClosed.length} of ${n}${avgR === null ? '' : ` · Average R ${fmtR(avgR)}`}`} right={<View style={{ flexDirection: 'row', gap: 8 }}><Btn2 label="Trade history" icon="receipt-outline" onPress={() => setHistOpen(true)} />{n > 0 && <Btn2 label="Export CSV" icon="share-outline" onPress={exportCsv} />}</View>} />}
       {view === 'insights' && <Head icon="analytics-outline" title="Insights & Analytics" />}
       {filters}
@@ -422,7 +476,15 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
       )}
       {view === 'open' && (
         shownLive.length === 0 ? <Empty icon="pulse-outline" title="No live trades" text="When you take a signal it shows here with the live result, take-profit progress and a break-even stop." /> : (
-          <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ flexGrow: 1 }}><View style={{ minWidth: tableMin(liveCols), flexGrow: 1 }}><Th cols={liveCols} />{shownLive.slice(0, limit).map(liveRow)}</View></ScrollView>
+          <View style={{ borderRadius: 6, borderWidth: 1, borderColor: P.border, overflow: 'hidden', backgroundColor: P.card }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
+              <View style={{ minWidth: tableMin(liveCols), flexGrow: 1 }}>
+                <LiveHead cols={liveCols} />
+                <ScrollView showsVerticalScrollIndicator={false} nestedScrollEnabled style={{ maxHeight: liveH }}>{shownLive.map(liveRow)}</ScrollView>
+              </View>
+            </ScrollView>
+            {liveFoot}
+          </View>
         )
       )}
       {view === 'closed' && (
