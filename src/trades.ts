@@ -211,6 +211,12 @@ export const dropOpposite = (list: Signal[], symId: string, side: Side) => list.
 
 // Clean a saved list (newest first). Fixes lists saved by older versions that already hold BUY and SELL for one pair.
 export function reconcile(list: Signal[]): Signal[] {
+  // The same trade can be opened twice when two sessions (two browser tabs, or the website and the phone) run the robot or the Take button on the same account
+  // and their lists are merged afterwards. One running / waiting trade per pair and direction: keep a running one before a waiting one, then the earliest.
+  const rank = (x: Signal) => (x.status === 'open' ? 0 : 1) * 1e15 + (x.takenAt ?? x.date ?? 0);
+  const best = new Map<string, Signal>();
+  for (const x of list) if (x.status !== 'signal') { const k = x.symId + '|' + x.side, b = best.get(k); if (!b || rank(x) < rank(b)) best.set(k, x); }
+  list = list.filter((x) => x.status === 'signal' || best.get(x.symId + '|' + x.side) === x);
   list = list.filter((x) => x.status !== 'signal' || !liveSame(list, x.symId, x.side)); // an untouched setup on a pair that already runs the same direction is hidden
   const live = new Map<string, Side>(), newest = new Map<string, Side>();
   for (const x of list) {
@@ -218,6 +224,19 @@ export function reconcile(list: Signal[]): Signal[] {
     else if (!newest.has(x.symId)) newest.set(x.symId, x.side);
   }
   return list.filter((x) => x.status !== 'signal' || x.side === (live.get(x.symId) ?? newest.get(x.symId)));
+}
+
+// A closed trade written to the journal twice (two sessions closed the same trade): same pair, side, entry, exit and opening time, saved within 2 minutes.
+// The first one is kept; a tag or note the copy has is carried over.
+export function dedupeTrades<T extends { id: string; date: number; symbol: string; symId?: string; side: string; entry: number; exit: number; openedAt?: number; tag?: string; note?: string }>(list: T[]): T[] {
+  const seen = new Map<string, T[]>(), out: T[] = [];
+  for (const x of list) {
+    const k = [x.symId ?? x.symbol, x.side, x.entry, x.exit, x.openedAt ?? ''].join('|'), g = seen.get(k) ?? [];
+    const twin = g.find((y) => y.id === x.id || Math.abs(y.date - x.date) <= 120000);
+    if (twin) { if (!twin.tag && x.tag) twin.tag = x.tag; if (!twin.note && x.note) twin.note = x.note; continue; }
+    g.push(x); seen.set(k, g); out.push(x);
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- skipped setups

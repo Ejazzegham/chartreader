@@ -15,7 +15,7 @@ import { futAligned } from './fallback';
 import { remote } from './remote';
 import { initPush, registerPush, unregisterPush, setBadge, onPushEvent, PushState } from './push';
 import { notifTarget, NotifData } from './notifTarget';
-import { Signal, Desk, DESK0, Ev, CloseSetup, step, closeNow, partialClose as partialClosePos, isDuplicate, isOldDemoDesk, liveOpposite, dropOpposite, reconcile, Skipped, isSkipped, pruneSkipped, liveSame, wasTaken, TAKEN_HOURS, money, stopAtBE } from './trades';
+import { Signal, Desk, DESK0, Ev, CloseSetup, step, closeNow, partialClose as partialClosePos, isDuplicate, isOldDemoDesk, liveOpposite, dropOpposite, reconcile, dedupeTrades, Skipped, isSkipped, pruneSkipped, liveSame, wasTaken, TAKEN_HOURS, money, stopAtBE } from './trades';
 import { Position, Closed, openPosition as newPosition, closeLots, setLevels as setPosLevels, toBreakEven as posBreakEven, stepPosition } from './positions';
 import { NAV } from './nav';
 import { useCreditEngine, CreditsApi } from './creditsEngine';
@@ -173,7 +173,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
         const st = await load<Partial<Settings> | null>('settings', null);
         if (st && typeof st === 'object') { const n = { ...DEFAULTS, ...st }; setRef.current = n; _set(n); }
         const h = await load<Item[]>('history', []); if (Array.isArray(h)) { const ok = h.filter((i) => i?.result && typeof (i.result as any).bias === 'string' && Array.isArray(i.result.takeProfits)); histRef.current = ok; _hist(ok); } // old screenshot analyses have another shape and are dropped
-        const j = await load<Trade[]>('journal', []); if (Array.isArray(j)) { _jr(j); jrRef.current = j; }
+        const j0 = await load<Trade[]>('journal', []); if (Array.isArray(j0)) { const j = dedupeTrades(j0); _jr(j); jrRef.current = j; if (j.length !== j0.length) AsyncStorage.setItem('journal', JSON.stringify(j)).catch(() => {}); } // twins written by two sessions are removed once
         const sg = await load<Signal[]>('signals', []); if (Array.isArray(sg)) { const clean = reconcile(sg); _sg(clean); sgRef.current = clean; if (clean.length !== sg.length) AsyncStorage.setItem('signals', JSON.stringify(clean)).catch(() => {}); }
         const ps = await load<Position[]>('positions', []); if (Array.isArray(ps)) { const ok = ps.filter((x) => x && typeof x.id === 'string' && isFinite(x.open) && x.lots > 0); posRef.current = ok; _pos(ok); }
         const nt = await load<Note[]>('notes', []); if (Array.isArray(nt)) { const ok = nt.filter((x) => x && typeof x.text === 'string').slice(0, 60); notesRef.current = ok; _notes(ok); }
@@ -383,7 +383,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
       const fresh = !jrRef.current.length && !sgRef.current.length && !histRef.current.length && !(deskRef.current.balance > 0);
       if (d && typeof d === 'object') {
         const union = <T extends { id: string }>(local: T[], remote: any): T[] => { const m = new Map<string, T>(local.map((x) => [x.id, x])); (Array.isArray(remote) ? remote : []).forEach((x: any) => { if (x && typeof x.id === 'string' && !m.has(x.id)) m.set(x.id, x); }); return [...m.values()]; };
-        const jr = union<Trade>(jrRef.current, d.journal).sort((a, b) => b.date - a.date);
+        const jr = dedupeTrades(union<Trade>(jrRef.current, d.journal).sort((a, b) => b.date - a.date));
         if (jr.length !== jrRef.current.length) saveJr(jr);
         const sg = reconcile(union<Signal>(sgRef.current, d.signals)).sort((a, b) => b.date - a.date);
         if (sg.length !== sgRef.current.length) saveSg(sg);
@@ -412,7 +412,8 @@ export function Provider({ children }: { children: React.ReactNode }) {
   const clearHistory = () => saveHist([]);
 
   const saveJr = (j: Trade[]) => { jrRef.current = j; _jr(j); AsyncStorage.setItem('journal', JSON.stringify(j)).catch(() => {}); schedulePush(); };
-  const addTrade = (x: Omit<Trade, 'id' | 'date'>) => saveJr([{ ...x, id: String(Date.now()) + Math.floor(Math.random() * 1000), date: Date.now() }, ...jrRef.current]);
+  // `id` is fixed for a trade that closes from a signal (see toJournal), so a second session closing the same signal writes the SAME row, not a twin.
+  const addTrade = (x: Omit<Trade, 'id' | 'date'>, id?: string) => { if (id && jrRef.current.some((j) => j.id === id)) return; saveJr(dedupeTrades([{ ...x, id: id ?? String(Date.now()) + Math.floor(Math.random() * 1000), date: Date.now() }, ...jrRef.current])); };
   const removeTrade = (id: string) => saveJr(jrRef.current.filter((x) => x.id !== id));
   const updateTrade = (id: string, p: Partial<Trade>) => saveJr(jrRef.current.map((x) => (x.id === id ? { ...x, ...p } : x)));
 
@@ -482,6 +483,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
   const takeSignal = (id: string, mode: 'market' | 'limit', price: number | undefined, lots: number, perPt: number, setup?: CloseSetup) => {
     const list = sgRef.current, s = list.find((x) => x.id === id);
     if (!s || s.status !== 'signal') return 'Already handled';
+    const running = liveSame(list, s.symId, s.side); if (running) return `You already have a ${s.side.toUpperCase()} ${running.status === 'open' ? 'running' : 'order waiting'} on ${s.name}.`; // never a second copy of the same trade
     if (!isFinite(lots) || lots <= 0 || !isFinite(perPt) || perPt <= 0) return 'Enter how many lots you want to trade first.';
     const opp = liveOpposite(list, s.symId, s.side);
     if (opp) return `You already have a ${opp.side.toUpperCase()} ${opp.status === 'open' ? 'running' : 'order waiting'} on ${s.name}. Close or cancel it first.`;
@@ -540,7 +542,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
     symbol: s.name, side: s.side, entry: s.fill as number, exit: c.exit, size: c.size, pnl: c.pnl, note: s.note ?? '',
     r: c.r, source: s.source, grade: s.grade, tf: s.tf, openedAt: s.filledAt, hits: s.hits, risk: s.risk, lots: s.lots, mfe: s.mfe, mae: s.mae, why: c.reason, dec: s.dec,
     symId: s.symId, sl: s.sl, tps: s.tps, stopEnd: s.stop, score: s.score, zone: s.zone, level: s.level, reasons: s.why,
-  });
+  }, 'j' + s.id);
   const closeSignal = (id: string, price: number) => {
     const s = sgRef.current.find((x) => x.id === id);
     if (!s) return;
