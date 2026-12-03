@@ -197,6 +197,21 @@ export function setWatch(key: string, ids: string[]) {
   });
 }
 
+// Refresh button of the Live Trades panel: pulls a fresh price for everything a screen is watching, right now. The Binance and Yahoo pollers run at once
+// instead of waiting for their timer, and every Deriv tick stream is closed and opened again, so a stuck or stale stream starts over.
+export function refreshWatch() {
+  if (bnWanted.length && bnTimer) { clearTimeout(bnTimer); bnTimer = null; bnLoop(); } // a fetch already running (no timer set) is left alone
+  if (yWanted.length && yTimer) { clearTimeout(yTimer); yTimer = null; yLoop(); }
+  [...tickReq.entries()].forEach(([id, rid]) => {
+    hs.delete(rid); tickReq.delete(id);
+    const sub = tickSub.get(id); tickSub.delete(id);
+    if (sub) forget(sub);
+  });
+  const first = [...watchers.entries()][0];
+  if (first) setWatch(first[0], first[1]); // works out what is wanted from every watcher and opens the streams again
+  notify();
+}
+
 // ---- pairs Deriv does not list (DXY): price from the Yahoo source every 15 s ----
 let yWanted: string[] = [], yTimer: any = null, yBusy = false;
 const yLoop = async () => {

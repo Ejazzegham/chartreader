@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, TextInput } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useApp, Trade } from './store';
@@ -6,7 +6,7 @@ import { Icon, confirmAction } from './ui';
 import { Coin } from './MarketWidgets';
 import GuardBanner from './Guard';
 import { MiniRing } from './MethodArt';
-import { quotes, setWatch, symOf, chg } from './markets';
+import { quotes, setWatch, symOf, chg, refreshWatch } from './markets';
 import { useRealWindow } from './win';
 import { usePal, Panel, Btn } from './DesktopHome.web';
 import { Signal, totalR, floatR, money, fmtR, setupOf, methodLabel, todayPnl, stopAtBE } from './trades';
@@ -274,6 +274,16 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
   const [limit, setLimit] = useState(8);
   useEffect(() => { setLimit(8); }, [view, side, q, range, strat, tfF, order]);
 
+  // ---- Refresh button of the Live Trades panel: asks for fresh prices and redraws the table; "Updated" shows when it last happened
+  const [spin, setSpin] = useState(false), [updated, setUpdated] = useState(() => Date.now());
+  const spinT = useRef<any>(null);
+  useEffect(() => () => clearTimeout(spinT.current), []);
+  const refreshLive = () => {
+    if (spin) return;
+    setSpin(true); refreshWatch();
+    spinT.current = setTimeout(() => { setUpdated(Date.now()); setSpin(false); }, 900); // gives the new prices a moment to arrive
+  };
+
   // ---- tabs
   const TABS: [View4, string, string, number][] = [['signals', 'Signals', 'radio-outline', sigs.length], ['open', 'Live', 'pulse-outline', live.length], ['closed', 'Closed', 'checkmark-done-outline', n], ['insights', 'Insights', 'analytics-outline', 0]];
   const tabs = (
@@ -460,7 +470,7 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
   const main = (
     <Panel style={{ padding: 20, gap: 14, zIndex: 5 }}>
       {view === 'signals' && <Head icon="radio-outline" title="Recent Signals" sub={`${shownSigs.length} signals`} right={clear || undefined} />}
-      {view === 'open' && <Head icon="pulse-outline" title="Live Trades" sub={`${live.length} active · ${running.length} running · ${live.length - running.length} pending`} />}
+      {view === 'open' && <Head icon="pulse-outline" title="Live Trades" sub={`${live.length} active · ${running.length} running · ${live.length - running.length} pending`} right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Text style={{ color: P.body, fontSize: 11.5 }}>{`Updated ${new Date(updated).toLocaleTimeString('en-GB')}`}</Text><Btn2 label={spin ? 'Refreshing…' : 'Refresh'} icon="refresh" disabled={spin} onPress={refreshLive} /></View>} />}
       {view === 'closed' && <Head icon="checkmark-done-outline" title="Closed Trades" sub={`${shownClosed.length} of ${n}${avgR === null ? '' : ` · Average R ${fmtR(avgR)}`}`} right={<View style={{ flexDirection: 'row', gap: 8 }}><Btn2 label="Trade history" icon="receipt-outline" onPress={() => setHistOpen(true)} />{n > 0 && <Btn2 label="Export CSV" icon="share-outline" onPress={exportCsv} />}</View>} />}
       {view === 'insights' && <Head icon="analytics-outline" title="Insights & Analytics" />}
       {filters}

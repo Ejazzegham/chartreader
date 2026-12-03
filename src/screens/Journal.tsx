@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, TextInput } from 'react-native';
 import { shareText } from '../dialog';
 import Modal from '../Modal';
@@ -11,7 +11,7 @@ import PremiumBtn from '../PremiumBtn';
 import { Fineprint } from '../Note';
 import { useLayout } from '../win';
 import GuardBanner from '../Guard';
-import { useFeed, setWatch, quotes } from '../markets';
+import { useFeed, setWatch, quotes, refreshWatch } from '../markets';
 import { riskFor, fmtIn } from '../news';
 import { TradeSheet } from '../TradeSheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -412,6 +412,10 @@ export default function Journal({ embedded = false, active: activeProp }: { embe
   const sigs = signals.filter((x) => x.status === 'signal'), live = signals.filter((x) => x.status !== 'signal');
   const running = live.filter((x) => x.status === 'open');
   const px = (id: string) => quotes[id]?.price;
+  const [spin, setSpin] = useState(false);
+  const spinT = useRef<any>(null);
+  useEffect(() => () => clearTimeout(spinT.current), []);
+  const refreshLive = () => { if (spin) return; setSpin(true); refreshWatch(); spinT.current = setTimeout(() => setSpin(false), 900); }; // Refresh button of the Live tab
   const floating = running.reduce((a, x) => (px(x.symId) ? a + totalR(x, px(x.symId)!) * x.risk : a + x.banked * x.risk), 0);
   const closedPnl = journal.reduce((a, j) => a + j.pnl, 0), equity = desk.balance + closedPnl + floating;
   const ready = deskReady(desk), today = todayPnl(journal), limit = (desk.balance * desk.dailyLossPct) / 100, used = limit > 0 ? Math.max(0, Math.min(1, -today / limit)) : 0;
@@ -627,6 +631,7 @@ export default function Journal({ embedded = false, active: activeProp }: { embe
 
         {view === 'open' && (
           <>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}><View><Btn ghost label={spin ? 'Refreshing…' : 'Refresh'} icon="refresh" disabled={spin} onPress={refreshLive} /></View></View>
             {live.length === 0 && <Empty icon="pulse-outline" title="No live trades" text="When you take a signal it shows here with the live result, take-profit progress and a break-even stop." />}
             {live.map((x) => <OpenCard key={x.id} s={x} price={px(x.symId)} onManage={() => setManaging(x.id)} onClose={() => closeSignal(x.id, px(x.symId)!)} onBE={() => { const e = breakEven(x.id, px(x.symId)); if (e) toast(e, 'bad'); }} onCancel={() => skipSetup(x)} />)}
           </>
