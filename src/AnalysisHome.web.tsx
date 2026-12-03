@@ -143,6 +143,12 @@ export function Honeycomb({ items, onOpen, current, compact }: { items: MDef[]; 
   const rows: MDef[][] = [];
   for (let i = 0, r = 0; i < items.length; r++) { const c = r % 2 ? n - 1 : n; rows.push(items.slice(i, i + c)); i += c; }
   const x0 = (bw - (n * hw + (n - 1) * gap)) / 2;
+  useEffect(() => {
+    if (typeof document === 'undefined' || document.getElementById('pr-hexring-css')) return;
+    const el = document.createElement('style'); el.id = 'pr-hexring-css';
+    el.textContent = '@keyframes pr-hexring{0%{background-position:0% 50%}100%{background-position:300% 50%}}@media (prefers-reduced-motion:reduce){[style*="pr-hexring"]{animation:none!important}}';
+    document.head.appendChild(el);
+  }, []);
   return (
     <View onLayout={(e) => setBw(Math.floor(e.nativeEvent.layout.width))} style={{ width: '100%', height: bw && rows.length ? (rows.length - 1) * step + hh : 0 }}>
       {bw > 0 && rows.map((row, r) => row.map((d, c) => {
@@ -150,7 +156,7 @@ export function Honeycomb({ items, onOpen, current, compact }: { items: MDef[]; 
         const left = x0 + c * (hw + gap) + (r % 2 ? (hw + gap) / 2 : 0), top = r * step;
         return (
           <React.Fragment key={d.k}>
-          {d.k === current && <View pointerEvents="none" style={{ position: 'absolute', left: left - 5, top: top - 5.8, width: hw + 10, height: hh + 11.6, clipPath: HEX_CLIP, backgroundColor: P.head, zIndex: 0 } as any} />}
+          {d.k === current && <View pointerEvents="none" style={{ position: 'absolute', left: left - 3, top: top - 3.5, width: hw + 6, height: hh + 7, clipPath: HEX_CLIP, backgroundImage: 'linear-gradient(120deg,#22D3EE,#3B82F6,#8B5CF6,#EC4899,#F59E0B,#10B981,#22D3EE)', backgroundSize: '300% 300%', animation: 'pr-hexring 4s linear infinite', zIndex: 0 } as any} />}
           <Pressable accessibilityRole="button" accessibilityState={{ selected: d.k === current }} accessibilityLabel={`${d.label}. ${d.desc}`} onPress={() => onOpen(d)} ref={((el: any) => el?.setAttribute?.('title', `${d.label}: ${d.desc}`)) as any}
             style={((st: any) => ({ position: 'absolute', left, top, width: hw, height: hh, alignItems: 'center', justifyContent: 'center', clipPath: HEX_CLIP, backgroundImage: `linear-gradient(135deg, ${g[0]}, ${g[1]})`, transform: [{ scale: st.hovered ? 1.07 : 1 }], filter: st.hovered ? 'brightness(1.1)' : undefined, zIndex: st.hovered ? 2 : 1, cursor: 'pointer' })) as any}>
             <Text style={{ color: g[2], fontSize: Math.max(13, Math.round(19 * sc)), fontWeight: '800', letterSpacing: 0.3 }}>{HEX_CODE[d.k] ?? d.k.toUpperCase()}</Text>
