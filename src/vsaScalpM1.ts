@@ -40,13 +40,29 @@ export interface ScalpParams {
 
 export const defaultScalpParams = (over: Partial<ScalpParams> = {}): ScalpParams => ({
   swingN: 3, structLookback: 120, useHtfTrend: true, htfMinutes: 10,
-  sessionOnly: true, sessionStartUtc: 13, sessionEndUtc: 21, dataUtcOffset: 0,
+  sessionOnly: false, sessionStartUtc: 13, sessionEndUtc: 21, dataUtcOffset: 0, // all sessions (the session filter stays in the engine but is off)
   maxRetrBars: 90, bigMustBeSell: true, momentumBodyRatio: 0.6, momentumBodyAtr: 0.5,
-  lowVolRatio: 1.0, useEma: false, emaPeriod: 5,
+  lowVolRatio: 1.0, useEma: true, emaPeriod: 9, // the close must be on the right side of the EMA (compulsory)
   slBufferAtr: 0.15, slBufferAbs: 0.0, minRiskAtr: 0.5, maxRiskAtr: 10.0, spread: 0.0,
   exitMode: "be_rr", beAtR: 1.0, rr: 2.0, allowOverlap: true,
   ...over,
 });
+
+/**
+ * Automatic per-timeframe profile for VSA MS: the higher timeframe whose structure must agree (about 8-12x the working
+ * timeframe) and the EMA the closing candle must be on the right side of (buy: close above, sell: close below).
+ * key = working candle length in seconds.
+ */
+export const MS_PROFILE: Record<number, { htfMinutes: number; emaPeriod: number }> = {
+  60: { htfMinutes: 10, emaPeriod: 9 },     // M1  -> M10 trend
+  180: { htfMinutes: 30, emaPeriod: 9 },    // M3  -> M30 trend
+  300: { htfMinutes: 60, emaPeriod: 13 },   // M5  -> H1 trend
+  900: { htfMinutes: 120, emaPeriod: 13 },  // M15 -> H2 trend
+  1800: { htfMinutes: 240, emaPeriod: 21 }, // M30 -> H4 trend
+  3600: { htfMinutes: 480, emaPeriod: 21 }, // H1  -> H8 trend
+};
+export const msProfile = (gran: number) => MS_PROFILE[gran] ?? MS_PROFILE[60];
+export const minutesLabel = (m: number) => (m % 60 === 0 ? `H${m / 60}` : `M${m}`);
 
 export interface ScalpTrade {
   entryTime: number;

@@ -27,11 +27,11 @@ const TAB = 12;
 const GROUPS = [{ k: 'favs', label: 'Watchlist' }, { k: 'forex', label: 'Forex' }, { k: 'crypto', label: 'Crypto' }, { k: 'deriv', label: 'Synthetic' }];
 // The methods the person can tick. `name` is the MethodSetup.method it produces.
 // Top-Down has its own engine and always reads 4H, 1H and 15m, whatever timeframe is chosen above.
-// The two VSA methods also read their own timeframes (VSA Zone: H1 zones + M5 trigger, VSA 1-Min Scalp: M1) on the newest 1000 candles, and need real volume.
+// The two VSA methods also read their own timeframes (VSA ZS: H1 zones + M5 trigger, VSA MS: M1) on the newest 1000 candles, and need real volume.
 const METHODS = [
   { k: 'ict', label: 'ICT', name: 'ICT' }, { k: 'smc', label: 'SMC', name: 'SMC' }, { k: 'pat', label: 'Chart pattern', name: 'Pattern' },
   { k: 'topdown', label: 'Top-Down', name: 'TopDown' }, { k: 'candle', label: 'Candlestick', name: 'Candle' },
-  { k: 'vsazone', label: 'VSA Zone', name: 'VSA Zone' }, { k: 'vsam1', label: 'VSA 1-Min Scalp', name: 'VSA 1-Min' },
+  { k: 'vsazone', label: 'VSA ZS', name: 'VSA ZS' }, { k: 'vsam1', label: 'VSA MS', name: 'VSA MS' },
   { k: 'pr', label: 'PR (PoiReader)', name: 'PR' }, { k: 'liq', label: 'Liquidity Map', name: 'Liquidity' }, { k: 'mom', label: 'Momentum & Volume', name: 'Momentum' },
 ] as const;
 type MKey = typeof METHODS[number]['k'];
@@ -156,7 +156,7 @@ export default function Scanner({ embedded, on, onOpen, group: groupProp, cfg }:
           if (x) extra = [x];
           if (td.ok) tdTrend = td.h4.trend;
         }
-        // VSA Zone (M5) and VSA 1-Min Scalp (M1): own candles with real volume. Only a signal that just formed is returned (see src/vsaLive.ts).
+        // VSA ZS (M5) and VSA MS (M1): own candles with real volume. Only a signal that just formed is returned (see src/vsaLive.ts).
         if (sel.includes('vsazone') || sel.includes('vsam1')) {
           const [cz, cm] = await Promise.all([sel.includes('vsazone') ? candlesOnce(id, VSA_ZONE_GRAN, VSA_COUNT) : Promise.resolve([] as Candle[]), sel.includes('vsam1') ? candlesOnce(id, VSA_SCALP_GRAN, VSA_COUNT) : Promise.resolve([] as Candle[])]);
           const zs = sel.includes('vsazone') ? vsaZoneSetup(cz, VSA_ZONE_GRAN, floor) : null, ms1 = sel.includes('vsam1') ? vsaScalpSetup(cm, floor) : null;

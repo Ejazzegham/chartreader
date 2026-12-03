@@ -2,18 +2,23 @@ import type { Candle } from './markets';
 import type { MethodSetup } from './methodSetups';
 import { hasRealVolume, closedCandles } from './volume';
 import { Bar, defaultParams, resample, runBacktest } from './vsaStrategy';
-import { defaultScalpParams, runScalp } from './vsaScalpM1';
+import { defaultScalpParams, runScalp, msProfile, minutesLabel } from './vsaScalpM1';
 import { nowSrv } from './clock';
 
 // =====================================================================================
-// The two VSA methods as LIVE signals (Scanner and the VSA pages). No back-test is shown: the rules run on the newest candles and only a
+// The two VSA methods (VSA ZS and VSA MS) as LIVE signals (Scanner and the VSA pages). No back-test is shown: the rules run on the newest candles and only a
 // signal that has JUST formed (entry within the last 3 closed candles, trade still running, price not yet at stop or first target) is returned.
-//   VSA Zone  = H1 zone (FVG on an ultra-volume candle / order block on a no-supply candle) + M5 VSA / no-supply / CISD confirmation (vsaStrategy.ts)
-//   VSA 1-Min = 1-minute retracement scalp (vsaScalpM1.ts)
+//   VSA ZS = higher-timeframe zone (FVG on an ultra-volume candle / order block on a no-supply candle) + VSA / no-supply / CISD confirmation, any timeframe, both sides (vsaStrategy.ts)
+//   VSA MS = retracement scalp, any timeframe, all sessions, automatic trend timeframe + compulsory EMA (vsaScalpM1.ts)
 // Both need real volume. Candles older than the volume feed reaches are cut off (volumeTail) instead of making the whole read "no volume".
 // =====================================================================================
 export const VSA_COUNT = 1000, VSA_MIN_BARS = 120, VSA_FRESH = 3;
 export const VSA_ZONE_GRAN = 300, VSA_SCALP_GRAN = 60;
+
+// VSA ZS works on every timeframe: the zones come from a higher timeframe chosen automatically (key = working candle length in seconds).
+export const ZS_HTF_SEC: Record<number, number> = { 60: 900, 180: 1800, 300: 3600, 900: 14400, 1800: 14400, 3600: 14400 }; // M1->M15, M3->M30, M5->H1, M15->H4, M30->H4, H1->H4
+export const zsHtfSec = (gran: number) => ZS_HTF_SEC[gran] ?? 3600;
+export const tfLabel = (sec: number) => (sec >= 3600 ? `H${sec / 3600}` : `M${sec / 60}`);
 
 export const toBars = (c: Candle[]): Bar[] => c.map((x) => ({ time: x.t * 1000, open: x.o, high: x.h, low: x.l, close: x.c, volume: x.v ?? 0 }));
 
@@ -71,34 +76,38 @@ function toSetup(method: MethodSetup['method'], r: Raw, c: Candle[], min: number
 const closedOnly = (c: Candle[]) => closedCandles(c, nowSrv());
 const livePx = (c: Candle[]) => (c.length ? c[c.length - 1].c : undefined);
 
-export function vsaZoneSetup(candles: Candle[], gran = VSA_ZONE_GRAN, min = 70, opts: { useBias?: boolean } = {}): MethodSetup | null {
+// VSA ZS: both directions on every timeframe, never filtered by the higher-timeframe bias (the bias only changes the score and the notes).
+export function vsaZoneSetup(candles: Candle[], gran = VSA_ZONE_GRAN, min = 70): MethodSetup | null {
   const c = volumeTail(closedOnly(candles));
   if (c.length < VSA_MIN_BARS || !hasRealVolume(c)) return null;
-  const bars = toBars(c);
-  let trades; try { trades = runBacktest(resample(bars), bars, defaultParams({ exitMode: 'partial', useBias: opts.useBias !== false })); } catch { return null; }
+  const bars = toBars(c), htfSec = zsHtfSec(gran), H = tfLabel(htfSec), L = tfLabel(gran);
+  let trades; try { trades = runBacktest(resample(bars, htfSec * 1000), bars, defaultParams({ exitMode: 'partial', useBias: false })); } catch { return null; }
   const last = bars[bars.length - 1].time;
   const x = trades.filter((t) => t.status === 'open' && t.entryTime >= last - VSA_FRESH * gran * 1000).pop();
   if (!x) return null;
-  const buy = (x.side ?? 'BUY') === 'BUY', aligned = x.bias === (buy ? 'bull' : 'bear');
-  return toSetup('VSA Zone', {
+  const buy = (x.side ?? 'BUY') === 'BUY', aligned = x.bias === (buy ? 'bull' : 'bear'), against = x.bias === (buy ? 'bear' : 'bull');
+  return toSetup('VSA ZS', {
     side: buy ? 'buy' : 'sell', entry: x.entry, sl: x.sl, tp1: x.tp1, target: x.target, zone: [x.zoneLow ?? x.entry, x.zoneHigh ?? x.sl],
-    label: `${x.mode ?? 'VSA'} confirmation in an ${x.zone ?? 'H1'} zone`, bonus: aligned ? 8 : 0,
-    why: [`H1 zone: ${x.zone ?? 'VSA zone'}`, `Confirmed on M5 by ${x.mode ?? 'VSA'} with real volume`, aligned ? 'Trade is with the H1 structure bias' : 'H1 bias is neutral', 'TP1 = 1:2 (half off, stop to breakeven), TP2 = H1 structure target'],
+    label: `${x.mode ?? 'VSA'} confirmation in the ${H} zone`, bonus: aligned ? 8 : 0,
+    why: [`${H} zone: ${x.zone ?? 'VSA zone'}`, `Confirmed on ${L} by ${x.mode ?? 'VSA'} with real volume`, aligned ? `Trade is with the ${H} structure bias` : against ? `Against the ${H} structure bias (counter-trend: manage it tighter)` : `${H} bias is neutral`, `TP1 = 1:2 (half off, stop to breakeven), TP2 = ${H} structure target`],
   }, c, min, livePx(candles));
 }
 
-export function vsaScalpSetup(candles: Candle[], min = 70, opts: { sessionOnly?: boolean; useHtfTrend?: boolean; useEma?: boolean } = {}): MethodSetup | null {
+// VSA MS: all sessions, every timeframe. The trend timeframe and the EMA are chosen automatically for the working timeframe (msProfile),
+// and both filters are compulsory: the higher-timeframe structure must agree and the signal candle must close on the right side of the EMA.
+export function vsaScalpSetup(candles: Candle[], min = 70, opts: { gran?: number } = {}): MethodSetup | null {
+  const gran = opts.gran ?? VSA_SCALP_GRAN, prof = msProfile(gran);
   const c = volumeTail(closedOnly(candles));
   if (c.length < VSA_MIN_BARS || !hasRealVolume(c)) return null;
   const bars = toBars(c);
-  let trades; try { trades = runScalp(bars, defaultScalpParams({ exitMode: 'be_rr', sessionOnly: opts.sessionOnly !== false, useHtfTrend: opts.useHtfTrend !== false, useEma: !!opts.useEma, spread: 0, allowOverlap: false })); } catch { return null; }
+  let trades; try { trades = runScalp(bars, defaultScalpParams({ exitMode: 'be_rr', sessionOnly: false, useHtfTrend: true, htfMinutes: prof.htfMinutes, useEma: true, emaPeriod: prof.emaPeriod, spread: 0, allowOverlap: false })); } catch { return null; }
   const last = bars[bars.length - 1].time;
-  const x = trades.filter((t) => t.exitReason === 'open' && t.entryTime >= last - VSA_FRESH * VSA_SCALP_GRAN * 1000).pop();
+  const x = trades.filter((t) => t.exitReason === 'open' && t.entryTime >= last - VSA_FRESH * gran * 1000).pop();
   if (!x) return null;
   const buy = x.side === 'BUY', risk = Math.abs(x.entry - x.sl);
-  return toSetup('VSA 1-Min', {
+  return toSetup('VSA MS', {
     side: buy ? 'buy' : 'sell', entry: x.entry, sl: x.sl, tp1: buy ? x.entry + risk : x.entry - risk, target: x.tp, zone: [x.entry, x.sl],
-    label: 'Retracement scalp: low-volume momentum candle', bonus: 0,
-    why: ['Structure with a protected low / high, then a pullback', 'Biggest-volume candle of the pullback went against the trend', 'Low-volume momentum candle closed back through the pullback candle', 'TP1 = 1R (move stop to breakeven), TP2 = 1:2'],
+    label: `Retracement: low-volume momentum candle (${tfLabel(gran)})`, bonus: 0,
+    why: ['Structure with a protected low / high, then a pullback', `${minutesLabel(prof.htfMinutes)} trend agrees (set automatically for ${tfLabel(gran)})`, `Signal candle closed ${buy ? 'above' : 'below'} the EMA ${prof.emaPeriod}`, 'Biggest-volume candle of the pullback went against the trend', 'Low-volume momentum candle closed back through the pullback candle', 'TP1 = 1R (move stop to breakeven), TP2 = 1:2'],
   }, c, min, livePx(candles));
 }

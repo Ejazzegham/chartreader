@@ -33,7 +33,7 @@ ok(transferError('withdraw', null, acct, 1300, 1300) !== '', 'no amount -> messa
 
 // ---- Setup / Method columns of the live trades table
 ok(setupOf('Scanner · ICT') === 'Scanner' && methodLabel('Scanner · ICT') === 'ICT', 'Scanner · ICT -> Setup Scanner, Method ICT');
-ok(methodLabel('Scanner · SMC') === 'SMC' && methodLabel('Scanner · VSA Zone') === 'VSA Zone' && methodLabel('Scanner · VSA 1-Min') === 'VSA 1-Min', 'SMC and VSA methods');
+ok(methodLabel('Scanner · SMC') === 'SMC' && methodLabel('Scanner · VSA ZS') === 'VSA ZS' && methodLabel('Scanner · VSA MS') === 'VSA MS' && methodLabel('Scanner · VSA Zone') === 'VSA ZS', 'SMC and VSA methods');
 ok(methodLabel('Scanner · Pattern') === 'Chart Pattern' && methodLabel('Scanner · Candle') === 'Candlestick' && methodLabel('Scanner · Scalp') === 'Scalping', 'Pattern, Candle and Scalp get readable names');
 ok(methodLabel('Scanner · Combined') === 'Combined' && methodLabel('Scanner') === 'Combined' && methodLabel('Scanner · TopDown') === 'Top-Down', 'Combined, bare Scanner and Top-Down');
 ok(setupOf('Top-Down') === 'Top-Down' && methodLabel('Top-Down') === 'Top-Down' && methodLabel('ICT') === 'ICT' && methodLabel('SMC') === 'SMC', 'trades logged from an analysis page keep their method');

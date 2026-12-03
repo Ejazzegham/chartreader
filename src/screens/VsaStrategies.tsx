@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, Switch } from 'react-native';
+import { View, Text } from 'react-native';
 import { useWindowDimensions } from '../win';
 import { useApp } from '../store';
 import { Card, Dim, Body, Btn, Badge, SectionTitle, TimeframeBar } from '../ui';
@@ -8,28 +8,27 @@ import { BodyProps } from '../embed';
 import { symOf, watchCandles, quotes, Candle, sourceLabel, fxWeekendClosed } from '../markets';
 import { tickAgeSec, clockSkewMs, nowSrv } from '../clock';
 import { hasRealVolume, volMissingNote, volLabel } from '../volume';
-import { VSA_COUNT, VSA_MIN_BARS, volumeTail, vsaZoneSetup, vsaScalpSetup, VSA_SCALP_GRAN } from '../vsaLive';
+import { VSA_COUNT, VSA_MIN_BARS, volumeTail, vsaZoneSetup, vsaScalpSetup, zsHtfSec, tfLabel } from '../vsaLive';
+import { msProfile, minutesLabel } from '../vsaScalpM1';
 
 // Two volume-spread-analysis methods, shown LIVE on the pair chosen on the Analysis page (the same two methods are in the Scanner):
-//   vsazone = VSA Zone: H1 zone (FVG on an ultra-volume candle / order block on a no-supply candle) + lower-timeframe confirmation (src/vsaStrategy.ts)
-//   vsam1   = VSA 1-Minute Scalp: 1-minute retracement scalp (src/vsaScalpM1.ts)
+//   vsazone = VSA ZS: higher-timeframe zone (FVG on an ultra-volume candle / order block on a no-supply candle) + lower-timeframe confirmation, every timeframe, both sides (src/vsaStrategy.ts)
+//   vsam1   = VSA MS: retracement scalp on every timeframe and session, trend timeframe and EMA set automatically (src/vsaScalpM1.ts)
 // No back-test and no CSV: the page shows the signal that has just formed (if any), with entry, stop and targets. Educational tool, not financial advice.
-const ZONE_TFS = [{ k: '60', label: 'M1' }, { k: '180', label: 'M3' }, { k: '300', label: 'M5' }];
+const VSA_TFS = [{ k: '60', label: 'M1' }, { k: '180', label: 'M3' }, { k: '300', label: 'M5' }, { k: '900', label: 'M15' }, { k: '1800', label: 'M30' }, { k: '3600', label: 'H1' }];
 
 export default function VsaStrategies({ on, symId = 'frxEURUSD', method = 'vsazone' }: BodyProps) {
   const { th } = useApp();
   const { width } = useWindowDimensions();
   const m1 = method === 'vsam1';
-  const [tf, setTf] = useState('300');
+  const [tfZ, setTfZ] = useState('300'), [tfM, setTfM] = useState('60'); // each method keeps its own timeframe
   const [data, setData] = useState<Candle[]>([]);
   const [err, setErr] = useState('');
   const [nonce, setNonce] = useState(0);
-  const [noBias, setNoBias] = useState(false);
-  const [sess, setSess] = useState(true), [htf, setHtf] = useState(true), [ema, setEma] = useState(false);
   const [src, setSrc] = useState(''), [, clockTick] = useState(0);
   useEffect(() => { if (!on) return; const i = setInterval(() => clockTick((n) => n + 1), 1000); return () => clearInterval(i); }, [on]);
 
-  const gran = m1 ? VSA_SCALP_GRAN : Number(tf);
+  const gran = Number(m1 ? tfM : tfZ);
 
   // live candles only while this method is open; a new pair, timeframe or method restarts the stream (the volume feed merges volume into them)
   useEffect(() => {
@@ -43,8 +42,8 @@ export default function VsaStrategies({ on, symId = 'frxEURUSD', method = 'vsazo
   const volOk = used.length >= VSA_MIN_BARS && hasRealVolume(used);
   const setup = useMemo(() => {
     if (!on || !volOk) return null;
-    return m1 ? vsaScalpSetup(data, 0, { sessionOnly: sess, useHtfTrend: htf, useEma: ema }) : vsaZoneSetup(data, gran, 0, { useBias: !noBias });
-  }, [on, volOk, data, m1, gran, noBias, sess, htf, ema]);
+    return m1 ? vsaScalpSetup(data, 0, { gran }) : vsaZoneSetup(data, gran, 0);
+  }, [on, volOk, data, m1, gran]);
 
   const sym = symOf(symId);
   const dec = quotes[symId]?.dec ?? (data.length && data[data.length - 1].c >= 100 ? 2 : 5);
@@ -58,10 +57,11 @@ export default function VsaStrategies({ on, symId = 'frxEURUSD', method = 'vsazo
   const slow = !closedMkt && src === 'deriv' && age !== undefined && age > 20;
   const srcName = sourceLabel(symId, src);
 
-  const title = m1 ? 'VSA 1-Minute Scalp' : 'VSA Zone + lower-timeframe confirmation';
+  const title = m1 ? 'VSA MS' : 'VSA ZS';
+  const L = tfLabel(gran), H = tfLabel(zsHtfSec(gran)), prof = msProfile(gran), T = minutesLabel(prof.htfMinutes);
   const how = m1
-    ? 'Bullish structure with a protected low. Price pulls back (a body close under the last buy candle low). The biggest-volume candle of the pullback must be a sell candle. Then a low-volume momentum candle closes above its high. Stop under the pullback low. The mirror image gives sells.'
-    : 'The H1 structure gives the bias. H1 zones: a fair value gap touched by an ultra-high-volume candle, or an order block on a no-supply candle. Wait for price to return into the zone, then confirm on the lower timeframe (VSA break, no-supply sweep or CISD).';
+    ? 'Bullish structure with a protected low. Price pulls back (a body close under the last buy candle low). The biggest-volume candle of the pullback must be a sell candle. Then a low-volume momentum candle closes above its high and above the EMA. Stop under the pullback low. The mirror image gives sells. Works on every timeframe and in every session.'
+    : 'Higher-timeframe zones: a fair value gap touched by an ultra-high-volume candle, or an order block on a no-supply candle (buy zones for buys, mirrored for sells). Wait for price to return into the zone, then confirm on the working timeframe (VSA break, no-supply sweep or CISD). Both directions are always traded.';
 
   const toggle = (label: string, v: boolean, set: (b: boolean) => void) => (
     <View key={label} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingVertical: 6 }}>
@@ -77,7 +77,7 @@ export default function VsaStrategies({ on, symId = 'frxEURUSD', method = 'vsazo
         <Dim>{how}</Dim>
       </Card>
 
-      {!m1 && <TimeframeBar value={tf} options={ZONE_TFS} onChange={setTf} />}
+      <TimeframeBar value={m1 ? tfM : tfZ} options={VSA_TFS} onChange={m1 ? setTfM : setTfZ} />
 
       {isFinite(live) && (
         <Card style={{ gap: 4 }}>
@@ -93,14 +93,19 @@ export default function VsaStrategies({ on, symId = 'frxEURUSD', method = 'vsazo
       )}
 
       <Card style={{ gap: 4 }}>
-        <SectionTitle icon="options-outline">Filters</SectionTitle>
+        <SectionTitle icon="options-outline">Rules (set automatically for {L})</SectionTitle>
         {m1 ? (
           <>
-            {toggle('New York session only (13:00-21:00 UTC)', sess, setSess)}
-            {toggle('Require 10-minute trend', htf, setHtf)}
-            {toggle('Require close above EMA', ema, setEma)}
+            <Dim>{`• Trend filter (always on): the ${T} structure must agree. It follows the timeframe you pick.`}</Dim>
+            <Dim>{`• EMA filter (always on): the signal candle must close above the EMA ${prof.emaPeriod} for buys, below it for sells.`}</Dim>
+            <Dim>• All sessions: no session filter.</Dim>
           </>
-        ) : toggle('Trade both directions regardless of H1 bias', noBias, setNoBias)}
+        ) : (
+          <>
+            <Dim>{`• Zones come from ${H} candles (automatic for ${L}), confirmation on ${L}.`}</Dim>
+            <Dim>{`• Buys and sells are both traded. The ${H} bias is not a filter: a trade with it scores higher, a trade against it is marked counter-trend.`}</Dim>
+          </>
+        )}
       </Card>
 
       <Card style={{ padding: 8, direction: 'ltr', overflow: 'hidden' }}>

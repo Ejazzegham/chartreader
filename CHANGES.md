@@ -1,3 +1,9 @@
+## VSA ZS and VSA MS (renamed, every timeframe, no manual filters)
+
+- **VSA Zone Strategy is now VSA ZS.** The "Trade both directions regardless of H1 bias" switch is gone: both directions are always traded and the bias only changes the score (with it = higher score, against it = marked counter-trend). Works on M1, M3, M5, M15, M30 and H1; the zone timeframe is automatic (M1>M15, M3>M30, M5>H1, M15>H4, M30>H4, H1>H4). See `ZS_HTF_SEC` in `src/vsaLive.ts`.
+- **VSA 1-Minute Scalp is now VSA MS.** The New York session filter is gone (all sessions). The trend filter is always on and its timeframe is automatic per working timeframe (M1>M10, M3>M30, M5>H1, M15>H2, M30>H4, H1>H8). The EMA filter is compulsory (close above for buys, below for sells) with an automatic period (M1/M3 = 9, M5/M15 = 13, M30/H1 = 21). Both tables are in `MS_PROFILE` in `src/vsaScalpM1.ts`. The page now has a timeframe bar.
+- Old saved trades named "VSA Zone" / "VSA 1-Min" show as VSA ZS / VSA MS.
+
 ## Paper Account inside Paper Trade, tidy live-trades table, Method column
 
 - **One page, no separate account page.** The Paper Account is a section of the Paper Trade page. Buttons above the account numbers (Deposit, Withdraw, Risk & Robot, Manage account) open the matching tab and scroll to it. The old "Paper Account" menu entry is gone; its slot (tab 23) is kept hidden and forwards to Paper Trade (`GoPaper` in `App.tsx`), so old links still work. Narrow windows get the same account in a pop-up (wallet icon in the terminal's top bar, `src/PaperAccountSheet.tsx`).

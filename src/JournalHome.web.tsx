@@ -28,7 +28,7 @@ const tfName = (k: string) => { const n = Number(k); return !isFinite(n) || k.in
 const dur = (a?: number, b?: number) => { if (!a || !b) return '—'; const m = Math.max(1, Math.round((b - a) / 60000)); return m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${(m / 1440).toFixed(1)}d`; };
 // Setup = where the trade came from (Scanner, Top-Down ...); method = the analysis that picked it (ICT, SMC, VSA, Chart Pattern ...). The Strategy filter and "Performance by Strategy" use the method.
 const methodOf = (src?: string) => methodLabel(src);
-const METHOD_COLORS: Record<string, string> = { ICT: '#3B82F6', SMC: '#8B5CF6', 'VSA Zone': '#14B8A6', 'VSA 1-Min': '#14B8A6', PoiReader: '#22D3EE', 'Liquidity Map': '#19D3C0', 'Momentum & Volume': '#FF5C7A', 'Chart Pattern': '#F59E0B', Candlestick: '#F97316', Scalping: '#EC4899', CRT: '#EC4899', 'Top-Down': '#06B6D4', Combined: '#64748B', 'RSI Divergence': '#A855F7', Manual: '#94A3B8' };
+const METHOD_COLORS: Record<string, string> = { ICT: '#3B82F6', SMC: '#8B5CF6', 'VSA ZS': '#14B8A6', 'VSA MS': '#14B8A6', 'VSA Zone': '#14B8A6', 'VSA 1-Min': '#14B8A6', PoiReader: '#22D3EE', 'Liquidity Map': '#19D3C0', 'Momentum & Volume': '#FF5C7A', 'Chart Pattern': '#F59E0B', Candlestick: '#F97316', Scalping: '#EC4899', CRT: '#EC4899', 'Top-Down': '#06B6D4', Combined: '#64748B', 'RSI Divergence': '#A855F7', Manual: '#94A3B8' };
 const methodColor = (m: string) => METHOD_COLORS[m] ?? (m.startsWith('Scalping') ? '#EC4899' : '#64748B');
 const RANGES: [string, string][] = [['all', 'All time'], ['today', 'Today'], ['week', 'Last 7 days'], ['month', 'Last 30 days']];
 

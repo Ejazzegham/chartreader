@@ -20,7 +20,7 @@ if (t) {
 }
 // VSA 1-Min: every signal found while sliding the end of the data is well formed; without volume there is never a signal
 for (let k = 0; k < 300; k++) {
-  const s = vsaScalpSetup(m1.slice(0, m1.length - k * 7), 0, { sessionOnly: false });
+  const s = vsaScalpSetup(m1.slice(0, m1.length - k * 7), 0);
   if (s && (s.side === 'buy' ? !(s.sl < s.entry && s.tps[0] > s.entry) : !(s.sl > s.entry && s.tps[0] < s.entry))) { console.log('FAIL scalp: wrong side'); process.exit(1); }
 }
 if (vsaScalpSetup(m1.map((x) => ({ ...x, v: 0 })), 0) || vsaZoneSetup(m5.map((x) => ({ ...x, v: 0 })), 300, 0)) { console.log('FAIL: signal without volume'); process.exit(1); }

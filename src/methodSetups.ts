@@ -19,7 +19,7 @@ import type { TopDown } from './topdown';
 export const SETUP_MIN = 70;
 
 export type MethodSetup = {
-  method: 'Combined' | 'ICT' | 'SMC' | 'Pattern' | 'Candle' | 'Scalp' | 'TopDown' | 'VSA Zone' | 'VSA 1-Min' | 'PR' | 'Liquidity' | 'Momentum';
+  method: 'Combined' | 'ICT' | 'SMC' | 'Pattern' | 'Candle' | 'Scalp' | 'TopDown' | 'VSA ZS' | 'VSA MS' | 'PR' | 'Liquidity' | 'Momentum';
   label: string;                         // what the method saw, for example "Order block + FVG" or "Head and Shoulders (breakout)"
   side: 'buy' | 'sell'; entry: number; sl: number; tps: [number, number, number]; rr: [number, number, number];
   score: number; grade: 'A+' | 'A' | 'B' | 'C'; zone: [number, number];   // zone = [bottom, top]
