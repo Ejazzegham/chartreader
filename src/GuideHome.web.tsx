@@ -10,6 +10,8 @@ import { useRealWindow, SITE_MAX } from './win';
 import { usePal, Footer, useGo } from './DesktopHome.web';
 import { Notices } from './Desktop.web';
 import { SUPPORT_EMAIL } from './license';
+import { LANGS } from './i18n';
+import { guideStr } from './guideWebStrings';
 
 // The website's "How to Use PoiReader" page, designed like the mockup: hero, intro strip, then three groups of step cards
 // (Getting Started, Market Analysis Tools, Trading & Execution) and a Support & Help panel. Every card opens the page it explains.
@@ -151,7 +153,7 @@ function Art({ kind }: { kind: Kind }) {
 }
 
 
-function StepCard({ s, i, width, onOpen }: { s: Step; i: number; width: number | string; onOpen: () => void }) {
+function StepCard({ s, i, width, onOpen, rtl }: { s: Step; i: number; width: number | string; onOpen: () => void; rtl?: boolean }) {
   const P = usePal(), th = P.th;
   return (
     <Pressable accessibilityRole="link" accessibilityLabel={`${i + 1}. ${s.title}`} onPress={onOpen}
@@ -162,9 +164,9 @@ function StepCard({ s, i, width, onOpen }: { s: Step; i: number; width: number |
           <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: P.soft, alignItems: 'center', justifyContent: 'center' }}><Icon name={s.icon} size={18} color={P.blue} /></View>
           <Text accessibilityRole="header" style={{ flex: 1, color: P.head, fontSize: 15.5, fontWeight: '800' }}>{i + 1}. {s.title}</Text>
         </View>
-        <Text style={{ color: P.body, fontSize: 13, lineHeight: 20, paddingRight: 28, minHeight: 40 }}>{s.body}</Text>
+        <Text style={{ color: P.body, fontSize: 13, lineHeight: 20, paddingEnd: 28, minHeight: 40 }}>{s.body}</Text>
         <View style={{ alignItems: 'flex-end', marginTop: 'auto' } as any}>
-          <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: P.blue, alignItems: 'center', justifyContent: 'center' }}><Icon name="arrow-forward" size={14} color={th.onAccent} /></View>
+          <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: P.blue, alignItems: 'center', justifyContent: 'center' }}><Icon name={rtl ? 'arrow-back' : 'arrow-forward'} size={14} color={th.onAccent} /></View>
         </View>
       </View>
     </Pressable>
@@ -194,7 +196,9 @@ function GroupHead({ g, count, unit }: { g: { n: number; title: string; sub: str
 
 export default function GuideHome({ active }: Props) {
   const P = usePal(), th = P.th, go = useGo();
-  const { setHelpOpen } = useApp();
+  const { setHelpOpen, settings, setSettings, rtl } = useApp();
+  const L = guideStr(settings.lang), dir = { direction: rtl ? 'rtl' : 'ltr' } as any;
+  const groups: Group[] = GROUPS.map((g, gi) => ({ ...g, title: L.groups[gi].title, sub: L.groups[gi].sub, steps: g.steps.map((st, si) => ({ ...st, title: L.groups[gi].steps[si].title, body: L.groups[gi].steps[si].body })) }));
   const w = useRealWindow().width;
   const pad = w >= 700 ? 32 : 16;
   const cols3 = w >= 900 ? 3 : w >= 600 ? 2 : 1, cols4 = w >= 1180 ? 4 : w >= 600 ? 2 : 1;
@@ -202,46 +206,66 @@ export default function GuideHome({ active }: Props) {
   const open = (s: Step) => go(s.tab, s.extra);
   const mail = () => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('PoiReader support')}`).catch(() => setHelpOpen(true));
 
-  const hero = [
-    { icon: 'locate', t: 'Easy to Follow', s: 'Step-by-step guide' },
-    { icon: 'shield-checkmark', t: 'Build Your Skills', s: 'Learn at your own pace' },
-    { icon: 'shield-half', t: 'Trade Smarter', s: 'Use the right tools' },
-    { icon: 'headset', t: 'Get Support', s: "We're here to help" },
+  const hero = [{ icon: 'locate' }, { icon: 'shield-checkmark' }, { icon: 'shield-half' }, { icon: 'headset' }].map((h, k) => ({ ...h, t: L.features[k].t, s: L.features[k].s }));
+  const helpBase: { icon: string; onPress: () => void }[] = [
+    { icon: 'mail-outline', onPress: mail },
+    { icon: 'chatbubbles-outline', onPress: () => setHelpOpen(true) },
+    { icon: 'information-circle-outline', onPress: () => go(15) },
   ];
-  const help: { icon: string; title: string; body: string; onPress: () => void }[] = [
-    { icon: 'mail-outline', title: 'Contact Us', body: 'Send us an email and we will reply as soon as we can.', onPress: mail },
-    { icon: 'chatbubbles-outline', title: 'Help Chat', body: 'Write to us in the app. Replies arrive here and as a notification.', onPress: () => setHelpOpen(true) },
-    { icon: 'information-circle-outline', title: 'About & Disclaimer', body: 'What PoiReader is, who makes it and what it cannot promise.', onPress: () => go(15) },
-  ];
+  const help = helpBase.map((h, k) => ({ ...h, title: L.help[k].title, body: L.help[k].body }));
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: P.alt, display: active ? 'flex' : 'none' } as any} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       {/* hero: same banner as every other page */}
-      <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: pad, paddingTop: 24 }}>
-        <HeroBanner fx="guide" icon="book-outline" tag="Guide & Tutorials" title="How to Use PoiReader" subtitle="Follow this step-by-step guide to learn how to use the platform, find the right tools, and make the most of your trading experience."
+      <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: pad, paddingTop: 24, ...dir }}>
+        <HeroBanner fx="guide" icon="book-outline" tag={L.heroTag} title={L.heroTitle} subtitle={L.heroSub}
           features={hero.map((h) => ({ icon: h.icon, title: h.t, sub: h.s }))} />
       </View>
 
-      <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: pad, paddingTop: 24, paddingBottom: 34, gap: 34 }}>
+      <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: pad, paddingTop: 24, paddingBottom: 34, gap: 34, ...dir }}>
         <Notices flush />
+
+        {/* language panel: the six languages of the site, one tap changes the whole site */}
+        <View style={[{ gap: 12, padding: 16, marginBottom: -6 }, noteSurface(th, P.blue)]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: P.blue, alignItems: 'center', justifyContent: 'center' }}><Icon name="language-outline" size={20} color={th.onAccent} /></View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text accessibilityRole="header" style={{ color: P.head, fontSize: 14, fontWeight: '800' }}>{L.langTitle}</Text>
+              <Text style={{ color: P.body, fontSize: 13, lineHeight: 19 }}>{L.langSub}</Text>
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {LANGS.map((l) => {
+              const on = settings.lang === l.code;
+              return (
+                <Pressable key={l.code} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={l.name} onPress={() => setSettings({ lang: l.code })}
+                  style={((st: any) => ({ flexBasis: w >= 700 ? '15%' : '30%', flexGrow: 1, minWidth: 96, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 11, paddingHorizontal: 10, borderRadius: 6, borderWidth: on ? 2 : 1, borderColor: on ? P.blue : st.hovered ? P.blue + '88' : P.border, backgroundColor: on ? P.soft : P.card, cursor: 'pointer' })) as any}>
+                  <Text style={{ color: P.blue, fontWeight: '900', fontSize: 12 }}>{l.code.toUpperCase()}</Text>
+                  <Text style={{ color: P.head, fontWeight: on ? '900' : '700', fontSize: 14 }}>{l.name}</Text>
+                  {on && <Icon name="checkmark-circle" size={16} color={P.blue} />}
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
 
         {/* intro strip */}
         <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, marginBottom: -6 }, noteSurface(th, P.blue)]}>
           <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: P.blue, alignItems: 'center', justifyContent: 'center' }}><Icon name="information" size={20} color={th.onAccent} /></View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: P.head, fontSize: 14, fontWeight: '800' }}>Start your journey</Text>
-            <Text style={{ color: P.body, fontSize: 13, lineHeight: 19 }}>Explore the platform step by step and learn how to use the key features, from market analysis to trade planning.</Text>
+            <Text style={{ color: P.head, fontSize: 14, fontWeight: '800' }}>{L.introTitle}</Text>
+            <Text style={{ color: P.body, fontSize: 13, lineHeight: 19 }}>{L.introBody}</Text>
           </View>
-          {w >= 900 && <Text style={{ color: P.blue, fontSize: 15, fontWeight: '700', letterSpacing: 0.2 }}>Better Tools. Smarter Trading.</Text>}
+          {w >= 900 && <Text style={{ color: P.blue, fontSize: 15, fontWeight: '700', letterSpacing: 0.2 }}>{L.introTag}</Text>}
         </View>
 
-        {GROUPS.map((g) => {
+        {groups.map((g, gi) => {
           const cols = g.steps.length === 3 ? cols3 : cols4;
           return (
             <View key={g.n} style={{ gap: 16 }}>
-              <GroupHead g={g} count={g.steps.length} unit="Steps" />
+              <GroupHead g={g} count={g.steps.length} unit={L.stepsUnit} />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20 }}>
-                {g.steps.map((s, i) => <StepCard key={s.title} s={s} i={i} width={basis(cols) as any} onOpen={() => open(s)} />)}
+                {g.steps.map((s, i) => <StepCard key={gi + '-' + i} s={s} i={i} width={basis(cols) as any} onOpen={() => open(s)} rtl={rtl} />)}
               </View>
             </View>
           );
@@ -249,7 +273,7 @@ export default function GuideHome({ active }: Props) {
 
         {/* support & help */}
         <View style={{ borderRadius: 6, borderWidth: 1, borderColor: P.blue + '22', backgroundColor: P.dark ? th.panel : th.accent2 + '0D', padding: 20, gap: 16 }}>
-          <GroupHead g={{ n: 4, title: 'Support & Help', sub: "Need assistance? We're here to help you 24/7." }} count={help.length} unit="Options" />
+          <GroupHead g={{ n: 4, title: L.supportTitle, sub: L.supportSub }} count={help.length} unit={L.optionsUnit} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
             {help.map((h) => (
               <Pressable key={h.title} accessibilityRole="button" onPress={h.onPress}
@@ -259,13 +283,13 @@ export default function GuideHome({ active }: Props) {
                   <Text style={{ color: P.head, fontSize: 15, fontWeight: '800' }}>{h.title}</Text>
                   <Text style={{ color: P.body, fontSize: 12.5, lineHeight: 18 }}>{h.body}</Text>
                 </View>
-                <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: P.blue, alignItems: 'center', justifyContent: 'center' }}><Icon name="arrow-forward" size={14} color={th.onAccent} /></View>
+                <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: P.blue, alignItems: 'center', justifyContent: 'center' }}><Icon name={rtl ? 'arrow-back' : 'arrow-forward'} size={14} color={th.onAccent} /></View>
               </Pressable>
             ))}
           </View>
         </View>
 
-        <Fineprint>PoiReader is an educational tool. It is not financial advice and it cannot promise profit. Trading is risky. Test on a demo account first and never risk money you cannot afford to lose.</Fineprint>
+        <Fineprint>{L.fineprint}</Fineprint>
       </View>
       <Footer w={w} go={go} />
     </ScrollView>
