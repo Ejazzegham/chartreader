@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text } from 'react-native';
+import { View, Text, Switch } from 'react-native';
 import { useWindowDimensions } from '../win';
 import { useApp } from '../store';
 import { Card, Dim, Body, Btn, Badge, SectionTitle, TimeframeBar } from '../ui';

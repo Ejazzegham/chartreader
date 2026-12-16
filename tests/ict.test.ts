@@ -1,5 +1,7 @@
 import { ictAnalyze, killzoneAt, nextKillzone, killzonesFor, nyOffsetHours, ICT_STEPS, mergeIct } from '../src/ict';
 import type { Candle } from '../src/markets';
+import { setupProblems } from '../src/setupGuard';
+import { atr as atrOf } from '../src/ta';
 
 let fails = 0;
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
@@ -84,6 +86,67 @@ ok(!r3.setup || !r3.setup.ready, 'before the sweep: not ready');
 // news flag fails the last check
 const r4 = ictAnalyze(c, now, { htf: h1, news: 'US CPI in 20 min' });
 ok(r4.setup && !r4.setup.ready && /news/i.test(r4.setup.missing.join(' ')), 'major news blocks the trade');
+
+// ---------- regression: the swept extreme is the sweep's OWN wick, and a sweep that price takes out again is void ----------
+ok(r.sweep && Math.abs(r.sweep.extreme - 101.84) < 1e-9, `the swept extreme is the wick of the sweep itself, 101.84 (got ${r.sweep?.extreme})`);
+{
+  const c3 = c.map((x) => ({ ...x })); c3[s0 + 8] = { ...c3[s0 + 8], l: 101.99 };                 // a normal pullback that stays above the wick
+  const r6 = ictAnalyze(c3, now, { htf: h1 });
+  ok(r6.sweep && /Asian low/.test(r6.sweep.label) && Math.abs(r6.sweep.extreme - 101.84) < 1e-9, 'a normal pullback does not move the stop reference (extreme stays 101.84)');
+}
+
+// property test: on random markets every reported sweep's extreme is the wick of the sweep itself (the old code ran the extreme to the newest candle: wrong in about half of all sweeps)
+{
+  let sd0 = 11; const rnd = () => { sd0 = (sd0 * 16807) % 2147483647; return sd0 / 2147483647; };
+  let checked = 0, bad = 0;
+  for (let seed = 1; seed <= 70; seed++) {
+    let p = 100, dir = 1, leg = 0; const vol = 0.4, cs: Candle[] = [];
+    for (let i = 0; i < 560; i++) { if (leg <= 0) { dir = rnd() < 0.5 ? dir : -dir; leg = 8 + Math.floor(rnd() * 30); } leg--; const o = p; p += dir * vol * (0.2 + rnd() * 0.6) + (rnd() - 0.5) * vol; cs.push({ t: Date.UTC(2026, 9, 5) / 1000 + i * 900, o, c: p, h: Math.max(o, p) + rnd() * vol * 0.6, l: Math.min(o, p) - rnd() * vol * 0.6 }); }
+    for (let n = 300; n <= 560; n += 5) {
+      const rr = ictAnalyze(cs.slice(0, n), new Date(cs[n - 1].t * 1000 + 900_000)), sw = rr.sweep; if (!sw || sw.i == null) continue;
+      const seg = cs.slice(sw.i, sw.confirmI + 1), own = sw.side === 'SSL' ? Math.min(...seg.map((x) => x.l)) : Math.max(...seg.map((x) => x.h));
+      checked++; if (Math.abs(own - sw.extreme) > 1e-9) bad++;
+    }
+  }
+  ok(checked > 100 && bad === 0, `on random markets every reported sweep's extreme is its own wick (${checked} sweeps checked, ${bad} wrong)`);
+}
+
+// ---------- regression: previous day high/low on a Monday (forex Sunday evening is part of MONDAY, crypto keeps Sunday) ----------
+{
+  const U = (d: number, h: number, m = 0) => Date.UTC(2026, 9, d, h, m) / 1000;                     // October 2026: New York = UTC - 4
+  const build = (closedWeekend: boolean, untilDay: number): Candle[] => {
+    let sd = 5; const rr = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }; const out: Candle[] = [];
+    for (let t = U(8, 0), k = 0; t <= U(untilDay, 12); t += 900, k++) {
+      if (closedWeekend && t >= U(9, 21) && t < U(11, 21)) continue;                                 // Friday 5 PM NY to Sunday 5 PM NY: closed
+      const m = 100 + Math.sin(k / 11) * 0.5 + Math.sin(k / 37) * 0.4, o = m - 0.03, cl = m + 0.03 * (rr() - 0.4);
+      out.push({ t, o, c: cl, h: Math.max(o, cl) + 0.05 * rr(), l: Math.min(o, cl) - 0.05 * rr() });
+    }
+    const set = (t: number, h?: number, l?: number) => { const x = out.find((q) => q.t === t); if (x) { if (h !== undefined) x.h = h; if (l !== undefined) x.l = l; } };
+    set(U(9, 14), 105, undefined); set(U(9, 10), undefined, 95);                                      // Friday's high and low (a full trading day)
+    set(U(11, 23), 103, undefined); set(U(11, 22, 30), undefined, 97.5);                              // Sunday evening: a 7-hour session after the weekend gap, 6 to 8 PM NY
+    return out;
+  };
+  const lv = (cs: Candle[], key: string) => ictAnalyze(cs, new Date(cs[cs.length - 1].t * 1000 + 900_000)).levels?.find((l: any) => l.key === key)?.price;
+  const fx = build(true, 12), cr = build(false, 12), fxTue = build(true, 13);
+  ok(lv(fx, 'PDH') === 105 && lv(fx, 'PDL') === 95, `forex Monday: previous day is FRIDAY (high 105, low 95), not Sunday evening (got ${lv(fx, 'PDH')} / ${lv(fx, 'PDL')})`);
+  ok(lv(fxTue, 'PDH') === 103 && lv(fxTue, 'PDL') === 97.5, `forex Tuesday: previous day is Monday including the Sunday-evening hours (high 103, low 97.5; got ${lv(fxTue, 'PDH')} / ${lv(fxTue, 'PDL')})`);
+  ok(lv(cr, 'PDH') === 103 && lv(cr, 'PDL') === 97.5, `crypto (open on Saturday): Sunday is a full day and is Monday's previous day (got ${lv(cr, 'PDH')} / ${lv(cr, 'PDL')})`);
+}
+
+// ---------- regression: a setup is VOID when price is already past target 1 and has not come back to the zone ----------
+{
+  const ran = ictAnalyze(c.slice(0, c.length - 2), now, { htf: h1 }), half = ictAnalyze(c.slice(0, c.length - 1), now, { htf: h1 });
+  ok(!!ran.setup && !ran.setup.ready && ran.verdict === 'no-trade' && /Void/.test(ran.setup.missing.join(' ')), `price ${c[c.length - 3].c.toFixed(2)} is past target 1 (${ran.setup?.tps[0].toFixed(2)}): the setup is void, not ready (the old code said ready)`);
+  ok(!!half.setup && !half.setup.ready && half.verdict === 'no-trade', `price ${c[c.length - 2].c.toFixed(2)} is still past target 1: still void`);
+  ok(!!r.setup && r.setup.ready && r.verdict === 'trade', `once price has pulled back below target 1 (${c[c.length - 1].c.toFixed(2)}) the same setup is ready again`);
+  // property: on every cut of this scenario, a READY setup has valid levels by the independent guard (stop side, target order, risk:reward, entry in its zone, price not past stop or target 1)
+  let readyCuts = 0, badCuts = 0;
+  for (let k = 120; k <= c.length; k++) {
+    const q = ictAnalyze(c.slice(0, k), now, { htf: h1 }); const st = q.setup; if (!st || !st.ready) continue; readyCuts++;
+    if (setupProblems({ side: st.side, entry: st.entry, sl: st.sl, tps: st.tps, rr: st.rr, zoneTop: st.zoneTop, zoneBottom: st.zoneBottom, ready: true }, { price: c[k - 1].c, atr: atrOf(c.slice(0, k)) }).length) badCuts++;
+  }
+  ok(readyCuts > 0 && badCuts === 0, `every READY setup on every cut has valid levels (${readyCuts} ready cuts checked, ${badCuts} invalid)`);
+}
 
 // ---------- fuzz: random markets never crash and every setup is internally consistent ----------
 let setups = 0, readyN = 0;

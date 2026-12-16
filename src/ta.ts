@@ -72,6 +72,20 @@ export const atr = (c: Candle[], n = 14): number => {
   return a;
 };
 
+// Causal ATR: out[i] is the ATR as it was known at the close of candle i (it never reads candles after i).
+// The last value equals atr(c). Use it to judge a PAST candle against the volatility of its own time; judging it against atr(c)
+// of the whole array makes old signals appear and disappear as volatility changes (look-ahead / repainting).
+export const atrSeries = (c: Candle[], n = 14): number[] => {
+  const out: number[] = new Array(c.length).fill(NaN); if (c.length < 3) return out;
+  const tr = c.map((x, i) => (i === 0 ? x.h - x.l : Math.max(x.h - x.l, Math.abs(x.h - c[i - 1].c), Math.abs(x.l - c[i - 1].c))));
+  const m = Math.min(n, tr.length - 1); let sum = 0, a = NaN;
+  for (let i = 1; i < tr.length; i++) {
+    if (i <= m) { sum += tr[i]; a = sum / i; } else a = (a * (m - 1) + tr[i]) / m;
+    out[i] = a;
+  }
+  return out;
+};
+
 export type Pivot = { i: number; p: number };
 // Confirmed swing highs / lows: a candle whose high (low) beats the k candles on each side.
 export function pivots(c: Candle[], k = 3): { hi: Pivot[]; lo: Pivot[] } {

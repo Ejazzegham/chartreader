@@ -1,5 +1,6 @@
 import type { Candle } from './markets';
-import { atr, pivots, ladder, zoneSpent } from './ta';
+import { atr, atrSeries, pivots, ladder, zoneSpent } from './ta';
+import { setupProblems } from './setupGuard';
 
 // =====================================================================================
 // ICT / Smart Money engine (runs on the phone and, built by worker/scripts/build-analysis.js, on the server scanner).
@@ -151,6 +152,15 @@ function refLevels(c: Candle[], a: number): RefLevel[] {
     if (!e) days.set(d, { hi: x.h, lo: x.l, hiI: i, loI: i, first: i, last: i });
     else { if (x.h > e.hi) { e.hi = x.h; e.hiI = i; } if (x.l < e.lo) { e.lo = x.l; e.loI = i; } e.last = i; }
   });
+  // A market that is closed all of Saturday (forex, metals, index CFDs) reopens on Sunday evening. Those few hours belong to MONDAY's trading day.
+  // Left as their own "Sunday", they became Monday's previous day and its high/low (a 7-hour range instead of Friday's full day). 24/7 markets (crypto) keep Sunday.
+  for (const d of [...days.keys()]) {
+    if ((d + 4) % 7 === 0 && !days.has(d - 1) && days.has(d + 1)) { // New York Sunday, no Saturday candles, and a Monday follows
+      const sun = days.get(d)!, mon = days.get(d + 1)!;
+      if (sun.hi > mon.hi) { mon.hi = sun.hi; mon.hiI = sun.hiI; } if (sun.lo < mon.lo) { mon.lo = sun.lo; mon.loI = sun.loI; } mon.first = Math.min(mon.first, sun.first);
+      days.delete(d);
+    }
+  }
   const sweptHi = (p: number, from: number) => c.slice(from + 1).some((x) => x.h > p + 0.02 * a), sweptLo = (p: number, from: number) => c.slice(from + 1).some((x) => x.l < p - 0.02 * a);
   // previous trading day (weekends have no candles, so the last earlier day that has some)
   const before = [...days.keys()].filter((d) => d < dayL).sort((x, y) => y - x)[0];
@@ -185,7 +195,7 @@ function refLevels(c: Candle[], a: number): RefLevel[] {
 function base(c: Candle[], P: IctParams, levelsFrom?: Candle[]): Base | { fail: string; price: number; a: number } {
   const n = c.length, price = c[n - 1]?.c ?? 0;
   if (n < 40) return { fail: 'Need at least 40 candles.', price, a: NaN };
-  const a = atr(c);
+  const a = atr(c), atrS = atrSeries(c); // atrS[i] = ATR known at candle i: a past candle is judged against ITS volatility, not the latest (no look-ahead)
   if (!isFinite(a) || a <= 0) return { fail: 'No volatility data.', price, a: NaN };
   const N = P.swingN;
   const { hi, lo } = pivots(c, N);
@@ -199,10 +209,12 @@ function base(c: Candle[], P: IctParams, levelsFrom?: Candle[]): Base | { fail: 
     if (rng <= 0) return null;
     let s = 0, m = 0; for (let k = Math.max(0, i - 20); k < i; k++) { s += bodies[k]; m++; }
     const avg = m ? s / m : 0;
-    if (bodies[i] < P.dispMult * avg || bodies[i] < 0.8 * a) return null;
+    if (bodies[i] < P.dispMult * avg || bodies[i] < 0.8 * (isFinite(atrS[i]) ? atrS[i] : a)) return null;
     const up = x.c > x.o, pos = up ? (x.c - x.l) / rng : (x.h - x.c) / rng;
     if (pos < P.dispClose) return null;
-    if (i < n - 1 && !(up ? c[i + 1].l > c[i - 1].h : c[i + 1].h < c[i - 1].l)) return null; // it must leave a gap (needs the next candle)
+    // It must leave a gap, which needs the NEXT candle. The newest candle therefore cannot be a displacement yet: accepting it provisionally and revoking it one
+    // candle later (the old behaviour) made order blocks, breaks and entries appear and then vanish (repainting). A signal now arrives one candle later and stays.
+    if (i >= n - 1 || !(up ? c[i + 1].l > c[i - 1].h : c[i + 1].h < c[i - 1].l)) return null;
     return up ? 'bullish' : 'bearish';
   });
 
@@ -257,7 +269,10 @@ function base(c: Candle[], P: IctParams, levelsFrom?: Candle[]): Base | { fail: 
     let cf = -1;
     for (let k = j; k < Math.min(n, j + P.sweepWindow); k++) { if (buySide ? c[k].c < m.price : c[k].c > m.price) { cf = k; break; } }
     if (cf < 0) continue;
-    const extreme = buySide ? Math.max(...c.slice(j).map((x) => x.h)) : Math.min(...c.slice(j).map((x) => x.l));
+    // The extreme is the wick of the sweep itself (from the first trade beyond the level to the candle that closed back inside). It used to run to the latest candle,
+    // so a later pullback moved the stop. If price later trades beyond that wick, the sweep failed (a stop beyond it would be hit): it is not a valid sweep any more.
+    const seg = c.slice(j, cf + 1), extreme = buySide ? Math.max(...seg.map((x) => x.h)) : Math.min(...seg.map((x) => x.l));
+    if (c.slice(cf + 1).some((x) => (buySide ? x.h > extreme + 0.02 * a : x.l < extreme - 0.02 * a))) continue;
     ranked.push({ s: { side: m.side, price: m.price, i: j, confirmI: cf, extreme, label: m.label }, rank: m.rank });
   }
   ranked.sort((x, y) => y.s.confirmI - x.s.confirmI || y.rank - x.rank);
@@ -434,6 +449,10 @@ export function ictAnalyze(c: Candle[], now = new Date(), opts: IctOpts = {}): I
   const tps = ladder(entry, sl, liqTargets, buy ? Math.max(B.range.high, leg.high) : Math.min(B.range.low, leg.low));
   const risk = Math.abs(entry - sl);
   const rr = tps.map((p) => Math.abs(p - entry) / risk) as [number, number, number];
+  // A setup is VOID when price is ALREADY beyond the first target and has not come back to the zone: the move ran without us, and chasing it is not the model.
+  // (A target inside the displacement leg is passed on the way and the pullback then returns below it: that is a valid entry. Before this rule, 48 % of the setups
+  // marked ready on two years of EURUSD had price already past target 1, some of them 8 ATR away from their zone.)
+  const taken = buy ? price >= tps[0] : price <= tps[0];
 
   // ---- the 8 pre-trade questions (guide section 9) and the quality checks (guide step 6: OTE, fresh zone, more than one tool)
   const kzOk = isEntryWindow(kz);
@@ -445,7 +464,7 @@ export function ictAnalyze(c: Candle[], now = new Date(), opts: IctOpts = {}): I
     { text: sweepOk && sweep ? `${sweep.label} swept at ${sweep.price.toFixed(5)}, price closed back` : `No ${buy ? 'sell-side' : 'buy-side'} liquidity sweep against the bias yet`, ok: sweepOk },
     { text: mss ? (mss.displaced ? `MSS ${mss.dir} with displacement above ${mss.level.toFixed(5)}` : `Structure broke without displacement: weak, not valid`) : 'No market structure shift after the sweep yet', ok: !!mss && mss.displaced },
     { text: `${best.kind === 'FVG' ? 'Fair value gap' : best.kind === 'OB' ? 'Order block' : 'Breaker block'} ${best.bottom.toFixed(5)} - ${best.top.toFixed(5)}, stop ${viaSweep ? 'beyond the swept extreme' : 'beyond the zone'} ${sl.toFixed(5)}`, ok: true },
-    { text: `Target 2 gives 1:${rr[1].toFixed(1)} (minimum 1:${P.minRR})`, ok: rr[1] >= P.minRR },
+    { text: taken ? `Void: price is already past target 1 (${tps[0].toFixed(5)}) and has not come back to the zone. Do not chase; wait for a new sweep and MSS` : `Target 2 gives 1:${rr[1].toFixed(1)} (minimum 1:${P.minRR})`, ok: !taken && rr[1] >= P.minRR },
     { text: opts.news ? `Major news: ${opts.news}` : risk > P.maxRiskAtr * a ? `Stop is ${(risk / a).toFixed(1)} ATR wide: reduce the size or skip` : 'Stop distance is reasonable and no major news is flagged', ok: !opts.news && risk <= P.maxRiskAtr * a },
   ];
   const quality: { text: string; ok: boolean }[] = [
@@ -457,25 +476,30 @@ export function ictAnalyze(c: Candle[], now = new Date(), opts: IctOpts = {}): I
   const all = [...core, ...quality];
   const score = Math.round(all.reduce((s, x, i) => s + (x.ok ? pts[i] : 0), 0));
   const grade: 'A+' | 'A' | 'B' | 'C' = score >= 85 ? 'A+' : score >= 70 ? 'A' : score >= 50 ? 'B' : 'C';
-  const ready = core.every((x) => x.ok);
+  // Safety net: a setup with invalid levels can never be ready. It only blocks; it never changes a level.
+  const guardBad = setupProblems({ side, entry, sl, tps, rr, zoneTop: best.top, zoneBottom: best.bottom, ready: true }, { price, atr: a, minRiskAtr: 0.4, maxRiskAtr: P.maxRiskAtr, mainRR: P.minRR });
+  const ready = core.every((x) => x.ok) && guardBad.length === 0;
   const missing = core.map((x, i) => (x.ok ? '' : `${ICT_STEPS[i]}: ${x.text}`)).filter(Boolean);
+  if (guardBad.length && core.every((x) => x.ok)) missing.push(`Invalid levels: ${guardBad[0]}`);
 
   const inSilver = !!kz && (kz.key === 'silver' || kz.key === 'sbL' || kz.key === 'sbP');
   const asiaSweep = !!sweep && /^Asian/.test(sweep.label) && !!kz && (kz.key === 'london' || kz.key === 'nyam');
+  const fvgFromMove = best.kind === 'FVG' && !!sweep && best.i >= sweep.i - 1; // the gap belongs to the displacement that followed the sweep
   const model = best.unicorn ? 'Unicorn: breaker block + fair value gap'
-    : sweepOk && mss ? (inSilver && best.kind === 'FVG' ? 'Silver Bullet: sweep, MSS, fair value gap'
+    : sweepOk && mss ? (inSilver && fvgFromMove ? 'Silver Bullet: sweep, MSS, fair value gap'
       : asiaSweep ? 'Judas swing: Asian range sweep + MSS'
-      : best.kind === 'FVG' ? 'Liquidity sweep + MSS + fair value gap (ICT 2022 model)' : best.kind === 'BRK' ? 'Breaker block entry after sweep + MSS' : 'Order block entry after sweep + MSS')
+      : best.kind === 'FVG' ? (fvgFromMove ? 'Liquidity sweep + MSS + fair value gap (ICT 2022 model)' : 'Liquidity sweep + MSS + older fair value gap') : best.kind === 'BRK' ? 'Breaker block entry after sweep + MSS' : 'Order block entry after sweep + MSS')
     : `${best.kind === 'FVG' ? 'Fair value gap' : best.kind === 'OB' ? 'Order block' : 'Breaker'} in OTE (forming, not confirmed)`;
 
   out.setup = { side, model, entry, sl, tps, rr, invalidation: sl, confluence: all, score, grade, zoneTop: best.top, zoneBottom: best.bottom, zoneI: best.i, ready, missing, aggressive, slBasis: viaSweep ? 'sweep' : 'zone', zoneKind: best.kind, unicorn: !!best.unicorn };
-  out.verdict = ready ? 'trade' : core.filter((x) => x.ok).length >= 5 ? 'wait' : 'no-trade';
+  out.verdict = ready ? 'trade' : taken || (guardBad.length && core.every((x) => x.ok)) ? 'no-trade' : core.filter((x) => x.ok).length >= 5 ? 'wait' : 'no-trade';
   const firstBad = core.findIndex((x) => !x.ok);
   out.next = ready ? 'All 8 checks pass. Enter on the pullback into the zone, risk a small fixed percent and manage the trade.'
     : firstBad === 2 ? 'Wait for a killzone (London 2 to 5 AM, New York AM 7 to 10 AM, New York PM 1:30 to 4 PM, New York time).'
     : firstBad === 3 ? `Wait for ${buy ? 'sell-side' : 'buy-side'} liquidity to be swept: price takes the stops ${buy ? 'below a low' : 'above a high'} and closes back inside.`
     : firstBad === 4 ? 'Wait for a market structure shift with displacement after the sweep. No MSS, no trade.'
     : firstBad === 1 ? `The entry is in ${buy ? 'premium' : 'discount'}. Wait for price to pull back into ${buy ? 'discount' : 'premium'} (OTE).`
-    : firstBad === 6 ? `There is not enough room to the target for 1:${P.minRR}. Skip this one.` : 'The risk check failed. Reduce the size or skip.';
+    : firstBad === 6 ? (taken ? 'Price is already past the first target and has not come back to the zone: this setup is void. Wait for a new liquidity sweep and structure shift.' : `There is not enough room to the target for 1:${P.minRR}. Skip this one.`)
+      : firstBad < 0 && guardBad.length ? `Invalid levels: ${guardBad[0]}. Skip this one.` : 'The risk check failed. Reduce the size or skip.';
   return out;
 }

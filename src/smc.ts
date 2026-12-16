@@ -1,6 +1,7 @@
 import type { Candle } from './markets';
 import { QUALITY } from './quality';
-import { atr, pivots, ladder, zoneSpent } from './ta';
+import { atr, atrSeries, pivots, ladder, zoneSpent } from './ta';
+import { setupProblems } from './setupGuard';
 
 // =====================================================================================
 // SMC - Smart Money Concepts. Follows "Smart Money Concepts (SMC): The Complete A to Z Guide" step by step:
@@ -82,12 +83,23 @@ export type SMC = {
 // ---------------------------------------------------------------------------------------------------------
 type Piv = { i: number; p: number };
 
+// Higher timeframe built from the chart candles when no real one is supplied. Buckets follow the CLOCK (f candle lengths long, starting at a multiple of their length, like H4 at 00:00, 04:00 ...)
+// and only COMPLETE buckets are returned, so a higher-timeframe candle that already exists never changes when new candles arrive. (It used to group from the END of the series,
+// which moved every boundary with each new candle and made the built bias jump.)
 function aggregate(c: Candle[], f: number): Candle[] {
-  const out: Candle[] = [];
-  for (let s = c.length % f; s + f <= c.length; s += f) {
-    const g = c.slice(s, s + f);
-    out.push({ t: g[0].t, o: g[0].o, c: g[g.length - 1].c, h: Math.max(...g.map((x) => x.h)), l: Math.min(...g.map((x) => x.l)) });
+  const diffs: number[] = [];
+  for (let i = 1; i < c.length && diffs.length < 60; i++) { const d = c[i].t - c[i - 1].t; if (d > 0) diffs.push(d); }
+  if (!diffs.length) return [];
+  diffs.sort((x, y) => x - y);
+  const hg = diffs[Math.floor(diffs.length / 2)] * f, out: Candle[] = [];
+  let cur: Candle | null = null, bucket = -1, cnt = 0;
+  const flush = () => { if (cur && cnt === f) out.push(cur); cur = null; cnt = 0; };
+  for (const x of c) {
+    const bk = Math.floor(x.t / hg);
+    if (bk !== bucket) { flush(); bucket = bk; cur = { t: bk * hg, o: x.o, h: x.h, l: x.l, c: x.c }; cnt = 1; }
+    else if (cur) { cur.h = Math.max(cur.h, x.h); cur.l = Math.min(cur.l, x.l); cur.c = x.c; cnt++; }
   }
+  flush();
   return out;
 }
 
@@ -125,7 +137,10 @@ function structure(c: Candle[], k: number, dispAt: (j: number, d: Side) => boole
 
 // everything that can be read from one set of candles: structure, liquidity, sweeps, FVGs, order blocks, breakers, bases
 function core(c: Candle[], P: SmcParams, kS: number, kI: number) {
-  const n = c.length, a = atr(c);
+  const n = c.length, a = atr(c), atrS = atrSeries(c);
+  // The ATR as it was at candle j. Everything that classifies a PAST candle or gap (minimum gap size, equal-level tolerance, supply/demand bases) uses this, not today's ATR:
+  // with today's ATR an old zone appeared and disappeared whenever volatility changed (56.8 % of the bases did on two years of EURUSD).
+  const aAt = (j: number) => (isFinite(atrS[j]) ? atrS[j] : a);
   const bodies = c.map((x) => Math.abs(x.c - x.o));
   const avgB = (j: number) => { const s = Math.max(0, j - 20); let t = 0, m = 0; for (let q = s; q < j; q++) { t += bodies[q]; m++; } return m ? t / m : bodies[j]; };
   // displacement: a big body (vs the average body) that closes near its extreme
@@ -135,7 +150,7 @@ function core(c: Candle[], P: SmcParams, kS: number, kI: number) {
     const bull = d === 'bullish';
     if (bull ? x.c <= x.o : x.c >= x.o) return false;
     const loc = bull ? (x.c - x.l) / rng : (x.h - x.c) / rng;
-    return bodies[j] >= P.dispMult * avgB(j) && bodies[j] >= 0.5 * a && loc >= P.dispClose;
+    return bodies[j] >= P.dispMult * avgB(j) && bodies[j] >= 0.5 * (isFinite(atrS[j]) ? atrS[j] : a) && loc >= P.dispClose;
   };
   const sw = structure(c, kS, dispAt), it = structure(c, kI, dispAt);
   const allBreaks = [...sw.breaks, ...it.breaks];
@@ -153,22 +168,29 @@ function core(c: Candle[], P: SmcParams, kS: number, kI: number) {
   sw.lo.forEach((p) => pools.push({ side: 'SSL', price: p.p, i: p.i, from: p.i + 1, kind: 'swing', label: 'Swing low', swept: false, external: false }));
   const eq = (arr: Piv[], side: 'BSL' | 'SSL') => {
     for (let q = 1; q < arr.length; q++) for (let r = Math.max(0, q - 6); r < q; r++) {
-      if (arr[q].i - arr[r].i < 3 || Math.abs(arr[q].p - arr[r].p) > P.eqTol * a) continue;
+      if (arr[q].i - arr[r].i < 3 || Math.abs(arr[q].p - arr[r].p) > P.eqTol * aAt(arr[q].i)) continue;
       const price = side === 'BSL' ? Math.max(arr[q].p, arr[r].p) : Math.min(arr[q].p, arr[r].p);
-      if (!pools.some((x) => x.kind === 'EQ' && x.side === side && Math.abs(x.price - price) <= 0.05 * a)) pools.push({ side, price, i: arr[q].i, from: arr[q].i + 1, kind: 'EQ', label: side === 'BSL' ? 'EQH' : 'EQL', swept: false, external: false });
+      if (!pools.some((x) => x.kind === 'EQ' && x.side === side && Math.abs(x.price - price) <= 0.05 * aAt(arr[q].i))) pools.push({ side, price, i: arr[q].i, from: arr[q].i + 1, kind: 'EQ', label: side === 'BSL' ? 'EQH' : 'EQL', swept: false, external: false });
     }
   };
   eq(it.hi, 'BSL'); eq(it.lo, 'SSL');
   if (n > 2 && c[0].t > 0) {                              // previous day / week high and low (UTC days; weeks start Monday)
-    const day = (t: number) => Math.floor(t / 86400), wk = (t: number) => Math.floor((day(t) + 3) / 7);
+    // A market that is closed all of Saturday (forex, metals, index CFDs) reopens on Sunday evening. Those few hours belong to MONDAY and to the NEW week, not to a "Sunday"
+    // that became Monday's previous day (a 2-hour range instead of Friday's trading day) and added 2 hours of the new week to the old one. 24/7 markets (crypto) keep Sunday.
+    const have = new Set(c.map((x) => Math.floor(x.t / 86400))), lastDay = Math.floor(c[n - 1].t / 86400);
+    const day = (t: number) => { const d = Math.floor(t / 86400); return (d + 4) % 7 === 0 && !have.has(d - 1) && (have.has(d + 1) || d === lastDay) ? d + 1 : d; };
+    const wk = (t: number) => Math.floor((day(t) + 3) / 7);
     const add = (key: (t: number) => number, spanSec: number, startOffset: number, kind: 'PD' | 'PW', hiL: string, loL: string) => {
-      const cur = key(c[n - 1].t), prevStart = (cur - 1) * spanSec - startOffset;
+      const cur = key(c[n - 1].t); let prev = -Infinity;     // the previous trading period that has candles (Friday for a Monday)
+      for (const x of c) { const k = key(x.t); if (k < cur && k > prev) prev = k; }
+      if (!isFinite(prev)) return;
+      const prevStart = prev * spanSec - startOffset;
       if (c[0].t > prevStart + 7200) return;              // the data does not cover the whole previous period
       let h = -Infinity, l = Infinity, hi = -1, li = -1, first = -1, cnt = 0;
       for (let j = 0; j < n; j++) {
         const k = key(c[j].t);
         if (k === cur && first < 0) first = j;
-        if (k === cur - 1) { cnt++; if (c[j].h > h) { h = c[j].h; hi = j; } if (c[j].l < l) { l = c[j].l; li = j; } }
+        if (k === prev) { cnt++; if (c[j].h > h) { h = c[j].h; hi = j; } if (c[j].l < l) { l = c[j].l; li = j; } }
       }
       if (cnt < 4 || first < 0) return;
       pools.push({ side: 'BSL', price: h, i: hi, from: first, kind, label: hiL, swept: false, external: true });
@@ -204,8 +226,8 @@ function core(c: Candle[], P: SmcParams, kS: number, kI: number) {
   for (let i = Math.max(1, n - 120); i < n - 1; i++) {
     const p = c[i - 1], q = c[i + 1];
     let side: Side | null = null, bottom = 0, top = 0;
-    if (p.h < q.l && q.l - p.h >= 0.1 * a) { side = 'bullish'; bottom = p.h; top = q.l; }
-    else if (p.l > q.h && p.l - q.h >= 0.1 * a) { side = 'bearish'; bottom = q.h; top = p.l; }
+    if (p.h < q.l && q.l - p.h >= 0.1 * aAt(i + 1)) { side = 'bullish'; bottom = p.h; top = q.l; }
+    else if (p.l > q.h && p.l - q.h >= 0.1 * aAt(i + 1)) { side = 'bearish'; bottom = q.h; top = p.l; }
     if (!side) continue;
     const bull = side === 'bullish', after = c.slice(i + 2), mean = (top + bottom) / 2;
     const thru = after.findIndex((x) => (bull ? x.c < bottom : x.c > top));
@@ -264,19 +286,19 @@ function core(c: Candle[], P: SmcParams, kS: number, kI: number) {
   // ---- supply / demand bases: 1-3 small candles, then a displacement candle. DBR / RBD reverse, RBR / DBD continue.
   for (let i = 4; i < n - 1; i++) {
     const d = c[i];
-    if (bodies[i] < 1.2 * a) continue;
+    if (bodies[i] < 1.2 * aAt(i)) continue;
     const up = d.c > d.o;
     let j = i - 1, cnt = 0;
-    while (j >= 0 && cnt < 3 && bodies[j] < 0.6 * a) { j--; cnt++; }
+    while (j >= 0 && cnt < 3 && bodies[j] < 0.6 * aAt(j)) { j--; cnt++; }
     if (cnt === 0) continue;
     const base = c.slice(j + 1, i);
     const top = Math.max(...base.map((x) => x.h)), bottom = Math.min(...base.map((x) => x.l));
-    if (top - bottom > 1.6 * a) continue;
+    if (top - bottom > 1.6 * aAt(i)) continue;
     const after = c.slice(i + 1), side: Side = up ? 'bullish' : 'bearish';
     if (up ? after.some((x) => x.c < bottom) : after.some((x) => x.c > top)) continue;
     if (zones.some((z) => (z.kind === 'OB' || z.kind === 'BRK' || z.kind === 'MIT') && z.side === side && Math.min(z.top, top) - Math.max(z.bottom, bottom) > 0.5 * (top - bottom))) continue; // an order block is the narrow version of the same zone
     const s = j + 1, legIn = c[s - 1].c - c[Math.max(0, s - 4)].c;
-    const pattern = up ? (legIn < -0.8 * a ? 'DBR' : legIn > 0.8 * a ? 'RBR' : '') : (legIn > 0.8 * a ? 'RBD' : legIn < -0.8 * a ? 'DBD' : '');
+    const pattern = up ? (legIn < -0.8 * aAt(i) ? 'DBR' : legIn > 0.8 * aAt(i) ? 'RBR' : '') : (legIn > 0.8 * aAt(i) ? 'RBD' : legIn < -0.8 * aAt(i) ? 'DBD' : '');
     zones.push({ kind: 'BASE', side, top, bottom, mean: (top + bottom) / 2, i: s, fresh: !after.some((x) => (up ? x.l <= top : x.h >= bottom)), decisional: false, pattern: pattern || undefined, label: `${up ? 'Demand' : 'Supply'} base${pattern ? ` (${pattern})` : ''}`, org: j, broke: allBreaks.some((b) => b.dir === side && b.i >= i && b.i <= i + 8), disp: dispAt(i, side), took: sweepNear(up ? 'SSL' : 'BSL', j - 5, i) });
   }
 
@@ -441,6 +463,8 @@ export function smcAnalyze(c: Candle[], opts: { htf?: Candle[]; params?: Partial
   const extreme = useEv && ev ? (buy ? Math.max(ev.hi, range.high) : Math.min(ev.lo, range.low)) : buy ? range.high : range.low;
   const tps = ladder(entry, sl, [...poolsBeyond(entry), ...htfOpp], extreme);
   const rr = tps.map((p) => Math.abs(p - entry) / risk) as [number, number, number];
+  // A setup is VOID when price is ALREADY beyond the first target and has not come back to the POI: the move ran without us, and chasing it is not the model.
+  const taken = buy ? price >= tps[0] : price <= tps[0];
 
   // ---- the pre-trade checklist (guide 12)
   const model = reversal ? 'Sweep + CHoCH + POI retest'
@@ -463,10 +487,13 @@ export function smcAnalyze(c: Candle[], opts: { htf?: Candle[]; params?: Partial
     { key: 'idm', text: out.idm ? (out.idm.taken ? 'Inducement already swept, the trap is done' : 'Inducement not swept yet: wait for it before entering') : 'No clear inducement before the POI', ok: idmOk },
     { key: 'shift', text: useEv ? 'Range edge swept and price closed through the midpoint' : fav ? `${fav.kind} ${fav.dir} ${n - 1 - fav.i} candles ago, ${fav.disp ? 'with displacement' : 'without displacement (weak)'}` : 'No structure break in the trade direction yet', ok: shiftOk },
     { key: 'stop', text: `Stop ${slBasis === 'sweep' ? 'beyond the swept extreme' : 'beyond the far side of the POI'}, ${(risk / a).toFixed(1)} ATR${risk > P.maxRiskAtr * a ? ' (too wide)' : ''}`, ok: stopOk },
-    { key: 'rr', text: `Main target (TP2) risk:reward 1:${rr[1].toFixed(1)}; needs 1:${P.minRR.toFixed(0)}`, ok: rrOk },
+    { key: 'rr', text: taken ? `Void: price is already past target 1 (${fmt(tps[0])}) and has not come back to the POI. Do not chase; wait for a new setup` : `Main target (TP2) risk:reward 1:${rr[1].toFixed(1)}; needs 1:${P.minRR.toFixed(0)}`, ok: !taken && rrOk },
   ];
+  // Safety net: a setup with invalid levels can never be ready. It only blocks; it never changes a level.
+  const guardBad = setupProblems({ side: buy ? 'buy' : 'sell', entry, sl, tps, rr, zoneTop: best.top, zoneBottom: best.bottom, ready: true }, { price, atr: a, minRiskAtr: 0.3, maxRiskAtr: P.maxRiskAtr, mainRR: P.minRR });
   const missing = conf.filter((x) => !x.ok).map((x) => x.text);
-  const ready = conf.every((x) => x.ok);
+  if (guardBad.length && conf.every((x) => x.ok)) missing.push(`Invalid levels: ${guardBad[0]}`);
+  const ready = conf.every((x) => x.ok) && guardBad.length === 0;
   const raw = Math.round((100 * poi.score) / 8);
   const score = ready ? raw : Math.min(raw, 69);   // "If any answer is no, there is no trade"
   const grade = score >= 85 ? 'A+' : score >= 70 ? 'A' : score >= 50 ? 'B' : 'C';
@@ -481,3 +508,6 @@ export function smcAnalyze(c: Candle[], opts: { htf?: Candle[]; params?: Partial
   out.setup = { side: buy ? 'buy' : 'sell', entry, sl, tps, rr, score, grade, zone: best, confluence: conf, model, ready, missing, poiScore: poi.score, poiChecks: poi.checks, aggressive, slBasis, htfBuilt: !realHtf };
   return out;
 }
+
+// Test hook (no behaviour change): the complete facts of the engine (every zone, pool and sweep), not only the shortlist shown on screen.
+export const smcCore = (c: Candle[], p?: Partial<SmcParams>) => { const P = mergeSmc(p); return core(c, P, P.swingN, P.internalN); };
