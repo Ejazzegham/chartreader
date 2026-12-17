@@ -34,7 +34,7 @@ export function Footer({ w, go }: { w: number; go: (t: number, market?: string) 
               {social.map((n) => <View key={n} style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: '#FFFFFF1F', alignItems: 'center', justifyContent: 'center' }}><Icon name={n} size={14} color="#FFFFFF" /></View>)}
             </View>
           </View>
-          {col('Quick Links', [['Home', () => go(0)], ['Learn', () => Linking.openURL('/learn')], ['Articles', () => Linking.openURL('/articles')], ['Analysis', () => go(1)], ['TradingView', () => go(22)], ['Paper Trade', () => go(16)], ['Risk & TP Planner', () => go(4)], ['Tools', () => go(9)]])}
+          {col('Quick Links', [['Home', () => go(0)], ['Learn', () => window.location.assign('/learn')], ['Articles', () => window.location.assign('/articles')], ['Analysis', () => go(1)], ['TradingView', () => go(22)], ['Paper Trade', () => go(16)], ['Risk & TP Planner', () => go(4)], ['Tools', () => go(9)]])}
           {col('Markets', [['Forex', () => go(22)], ['Crypto', () => go(22)], ['Metals', () => go(22)], ['Deriv', () => go(22)], ['Candles', () => go(1, 'candle')], ['Top-Down', () => go(1, 'topdown')]])}
           {col('Support', [['Help Center', () => setHelpOpen(true)], ['Contact Us', () => setHelpOpen(true)], ['Terms of Service', () => Linking.openURL('/terms.html')], ['Privacy Policy', () => Linking.openURL('/privacy.html')], ['Disclaimer', () => Linking.openURL('/disclaimer.html')]])}
           <View style={{ width: w >= 900 ? 230 : '100%', gap: 10 }}>

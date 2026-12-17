@@ -1,15 +1,11 @@
+# The website is a Next.js app now (see NEXTJS.md). The old "send every address to /index.html" rule is gone on purpose:
+# it made /learn and /articles open the old single-page app, which showed the Home page.
 [build]
-  command = "npx expo export --platform web"
-  publish = "dist"
+  command = "npm run build"
 
-# Account emails go through the Netlify function below (see WEB.md). The API itself is the Cloudflare Worker, called directly.
+# Account emails go through the Netlify function (see WEB.md). The API itself is the Cloudflare Worker, called directly.
 [[redirects]]
   from = "/mailer"
   to = "https://genuine-pika-2ac700.netlify.app/.netlify/functions/auth-mail"
   status = 200
   force = true
-
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200

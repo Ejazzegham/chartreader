@@ -1,11 +1,3 @@
 {
-  "buildCommand": "npx expo export --platform web",
-  "outputDirectory": "dist",
-  "functions": {
-    "api/auth-mail.js": { "includeFiles": "mail/**" }
-  },
-  "rewrites": [
-    { "source": "/mailer", "destination": "/api/auth-mail" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
-  ]
+  "framework": "nextjs"
 }

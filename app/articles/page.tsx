@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { listArticles, imgUrl, fmtDate } from '../../site/cms';
 import { Header, Footer } from '../../components/cms/Chrome';
 import Grid, { Cover } from '../../components/cms/Grid';
+import PageHero from '../../components/cms/PageHero';
 
 export const revalidate = 30; // articles written in the admin panel show up within about a minute
 export const metadata: Metadata = {
@@ -17,12 +18,15 @@ export default async function ArticlesPage() {
   return (
     <div className="cms">
       <Header active="articles" />
-      <main className="in">
+      <PageHero kind="news">
         <section className="listhero">
           <span className="eyebrow">Articles</span>
           <h1>Market insights and trading ideas to study</h1>
           <p>Articles on the markets, trading routines, risk and how to get more from your charts. Educational only: there are no signals and no promises here.</p>
+          <div className="stats"><span><b>{items.length}</b> {items.length === 1 ? 'article' : 'articles'}</span><span><b>Forex · Gold · Crypto · Deriv</b></span><span><b>Free</b> to read</span></div>
         </section>
+      </PageHero>
+      <main className="in">
         {lead ? (
           <>
             <Link href={'/articles/' + lead.slug} className="lead">

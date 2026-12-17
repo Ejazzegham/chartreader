@@ -27,12 +27,20 @@ export type Detail = { item: Item; related: Card[]; prev: Card | null; next: Car
 const BUILD = process.env.NEXT_PHASE === 'phase-production-build'; // while building, a sleeping server must not stop the deploy
 
 // null = the server says there is no such page. A network problem throws (so a good cached page is kept and a missing page is not cached as 404).
+// One quick retry first: a sleeping / cold-starting server often answers on the second try.
 async function get<T>(path: string): Promise<T | null> {
-  let r: Response;
-  try { r = await fetch(API + path, { next: { revalidate: 30 } }); } catch (e) { if (BUILD) return null; throw e; }
-  if (r.status === 404) return null;
-  if (!r.ok) { if (BUILD) return null; throw new Error('Content server answered ' + r.status); }
-  return r.json() as Promise<T>;
+  let last: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await fetch(API + path, { next: { revalidate: 30 }, signal: AbortSignal.timeout(5000) });
+      if (r.status === 404) return null;
+      if (r.ok) return (await r.json()) as T;
+      last = new Error('Content server answered ' + r.status);
+    } catch (e) { last = e; }
+    if (attempt === 0) await new Promise((res) => setTimeout(res, 400));
+  }
+  if (BUILD) return null;
+  throw last;
 }
 const safeList = async (kind: 'learn' | 'articles'): Promise<Card[]> => { try { return (await get<{ items: Card[] }>('/public/cms/' + kind))?.items ?? []; } catch { return []; } };
 
@@ -61,11 +69,13 @@ export async function listLessons(): Promise<Card[]> {
 export const listArticles = (): Promise<Card[]> => safeList('articles');
 
 export async function getLesson(slug: string): Promise<Detail | null> {
-  const d = await get<Detail>('/public/cms/learn/' + encodeURIComponent(slug));
-  if (d) return d;
+  let d: Detail | null = null, down = false;
   const i = BUILT_IN.findIndex((b) => b.slug === slug);
+  try { d = await get<Detail>('/public/cms/learn/' + encodeURIComponent(slug)); }
+  catch (e) { if (i < 0) throw e; down = true; } // the content server is down: a built-in lesson must still open (a lesson that only lives on the server keeps its cached page)
+  if (d) return d;
   if (i < 0) return null;
-  const all = await listLessons(), at = all.findIndex((c) => c.slug === slug), me = BUILT_IN[i];
+  const all = down ? BUILT_IN.map(cardOf) : await listLessons(), at = all.findIndex((c) => c.slug === slug), me = BUILT_IN[i];
   const rel = (ARTICLES[i].related.map((s) => all.find((c) => c.slug === s)).filter(Boolean) as Card[]).slice(0, 3);
   return { item: me, related: rel, prev: all[at - 1] ?? null, next: all[at + 1] ?? null };
 }

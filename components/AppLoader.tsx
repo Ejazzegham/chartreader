@@ -10,6 +10,7 @@ export default function AppLoader({ children }: { children: ReactNode }) {
   const [up, setUp] = useState(false);
   useEffect(() => { setMounted(true); }, []);
   useEffect(() => { document.documentElement.classList.toggle('app-on', up); }, [up]);
+  useEffect(() => () => document.documentElement.classList.remove('app-on'), []); // leaving the app for /learn or /articles: give the page its scrolling back
   return (
     <>
       {!up && children}
