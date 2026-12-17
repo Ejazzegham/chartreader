@@ -17,6 +17,7 @@ import ToolsOrbit, { OrbitItem } from './ToolsOrbit.web';
 export const useDesktop = () => useLayout().mode === 'desktop';
 
 const LINKS: [string, number, string][] = [['Home', 0, 'home-outline'], ['Analysis', 1, 'analytics-outline'], ['TradingView', 22, 'stats-chart-outline'], ['News', 13, 'newspaper-outline'], ['Market Hours', 8, 'globe-outline'], ['Community', 20, 'people-outline'], ['Paper Trade', 16, 'swap-vertical'], ['How to Use', 14, 'help-circle-outline']]; // 16 = Paper Trade (tabManual), which also holds the Journal; Risk & TP Planner (4) is the first entry of the Tools menu
+const SITE_PAGES: [string, string, string][] = [['Learn', '/learn', 'school-outline'], ['Articles', '/articles', 'newspaper-outline']]; // the Learning and Articles pages of the website (written in Admin > Content); they are separate web pages, so they open by address
 const TOOLS: [number, string][] = [[4, 'calculator'], [17, 'briefcase'], [18, 'business'], [19, 'logo-bitcoin'], [9, 'stats-chart'], [5, 'time'], [15, 'information-circle'], [6, 'settings']]; // Market Hours (8) and How to Use (14) now sit in the bar itself (LINKS)
 
 const TOOL_GROUPS: [string, (number | string)[]][] = [['TRADE', [4, 9, 5]], ['MARKETS', [19, 18, 17]], ['SUPPORT', [15, 6, 'help']]]; // tab numbers from NAV; 'help' opens Help chat
@@ -138,6 +139,7 @@ function TopNav() {
           {!compact && (
           <View ref={midRef} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: slim ? 2 : 6 }}>
           {LINKS.map(([label, i]) => link(label, tab === i, () => { setMenu(''); setTab(i); }))}
+          {SITE_PAGES.map(([label, path]) => link(label, false, () => { window.location.assign(path); }))}
           <View>
             {link('Tools', menu === 'tools' || toolTabs.includes(tab), () => setMenu(menu === 'tools' ? '' : 'tools'), true)}
           </View>
@@ -207,6 +209,7 @@ function TopNav() {
           <View style={{ ...dropBox, left: 0, right: 0, top: navH + 10, maxHeight: Math.max(240, H - navH - 40) }}>
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               {LINKS.map(([label, i, icon], n) => item(icon, label, () => setTab(i), 0, tab === i, false, n))}
+              {SITE_PAGES.map(([label, path, icon], n) => item(icon, label, () => { window.location.assign(path); }, 0, false, false, n))}
               {lic.admin && item('shield-checkmark-outline', 'Admin panel', () => setAdminOpen(true), count, false, false, 1)}
               {sep}
               <Text style={{ color: mute, fontSize: 11, fontWeight: '700', letterSpacing: 1.4, paddingHorizontal: 12, paddingVertical: 4 }}>TOOLS</Text>
