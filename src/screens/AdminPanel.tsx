@@ -7,11 +7,12 @@ import { Card, Field, Dim, Btn, Segment, Icon, Badge, StatTile } from '../ui';
 import { adminStats, adminGrant, saveServerKey, adminPayDecide, adminChats, adminChat, adminChatReply, uploadChatMedia, AdminStats, AdminUser, AdminPay, ChatThread, ChatMsg } from '../license';
 import { useChatTr, TrBar, TrCompose, TR_LANGS, itemKey } from '../ChatTranslate';
 import { Avatar, Bubble, Composer, DayDivider, dayKey, useAttach } from '../ChatUI';
+import ContentManager from '../ContentManager'; // Learning + Articles (website: the editor; phone: a short note)
 
 const date = (ms: number) => (ms ? new Date(ms).toLocaleDateString() : '-');
 const dateTime = (ms: number) => (ms ? new Date(ms).toLocaleString() : '-');
 
-type Tab = 'overview' | 'subs' | 'pays' | 'chats' | 'tools' | 'setup';
+type Tab = 'overview' | 'subs' | 'pays' | 'chats' | 'content' | 'tools' | 'setup';
 
 const when = (at: number) => { const d = new Date(at), n = new Date(); return d.toDateString() === n.toDateString() ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(); };
 
@@ -203,6 +204,7 @@ export default function AdminPanel({ visible, onClose }: { visible: boolean; onC
         { k: 'subs', label: 'Users' },
         { k: 'pays', label: stats?.pending ? `Pay ${stats.pending}` : 'Pay' },
         { k: 'chats', label: stats?.chats ? `Chats ${stats.chats}` : 'Chats' },
+        { k: 'content', label: 'Content' },
         { k: 'tools', label: 'Grant' },
         { k: 'setup', label: 'Setup' },
       ]} />
@@ -316,6 +318,8 @@ export default function AdminPanel({ visible, onClose }: { visible: boolean; onC
               </Pressable>
             )} />
         ))}
+
+        {tab === 'content' && <View style={{ flex: 1, minHeight: 0 }}><ContentManager /></View>}
 
         {tab === 'setup' && (
           <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">

@@ -10,3 +10,6 @@ __pycache__/
 /server/
 db.json*
 .DS_Store
+
+.next
+next-env.d.ts

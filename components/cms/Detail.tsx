@@ -1,0 +1,81 @@
+import Link from 'next/link';
+import { imgUrl, fmtDate, headings, type Detail as D } from '../../site/cms';
+import { SITE_URL, SITE_NAME } from '../../site/routes';
+import { LEARN_DISCLAIMER } from '../../site/articles';
+import Blocks, { Img } from './Blocks';
+import { Header, Footer } from './Chrome';
+import { ItemCard } from './Grid';
+import { Inline } from './Rich';
+import Zoom from './Zoom';
+import Enhance from './Enhance';
+
+// One reading page, for a lesson (/learn/<name>) and for an article (/articles/<name>).
+export default function Detail({ kind, d }: { kind: 'learn' | 'articles'; d: D }) {
+  const { item, related, prev, next } = d;
+  const lesson = kind === 'learn', toc = headings(item.blocks).filter((h) => h.level === 2);
+  const url = `${SITE_URL}/${kind}/${item.slug}`;
+  const ld = [
+    {
+      '@context': 'https://schema.org', '@type': 'Article', headline: item.title, description: item.summary, mainEntityOfPage: url,
+      ...(item.cover ? { image: [imgUrl(item.cover.img)] } : {}),
+      ...(item.publishedAt ? { datePublished: new Date(item.publishedAt).toISOString() } : {}), dateModified: new Date(item.updatedAt || item.publishedAt || Date.now()).toISOString(),
+      author: lesson ? { '@type': 'Organization', name: 'Bahu Technology' } : { '@type': 'Person', name: item.author || 'PoiReader Team' },
+      publisher: { '@type': 'Organization', name: 'Bahu Technology', logo: { '@type': 'ImageObject', url: SITE_URL + '/icon-512.png' } },
+    },
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: SITE_NAME, item: SITE_URL }, { '@type': 'ListItem', position: 2, name: lesson ? 'Learn' : 'Articles', item: `${SITE_URL}/${kind}` }, { '@type': 'ListItem', position: 3, name: item.title, item: url }] },
+  ];
+  return (
+    <div className="cms">
+      {/* "<" is escaped so that text inside a page can never close the script tag */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
+      <Header active={kind} />
+      <div className="cms-progress" aria-hidden="true"><i /></div>
+      <main>
+        <article className="in detail">
+          <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><Link href={'/' + kind}>{lesson ? 'Learn' : 'Articles'}</Link><span>/</span><b>{item.category}</b></nav>
+          <header className="hero">
+            <div className="cmeta"><span className="chip">{item.category}</span>{item.level && <span className={'lvl ' + item.level.toLowerCase()}>{item.level}</span>}</div>
+            <h1>{item.title}</h1>
+            {item.summary && <p className="lede">{item.summary}</p>}
+            <div className="byline">
+              {!lesson && <span><b>{item.author || 'PoiReader Team'}</b></span>}
+              {item.publishedAt > 0 && <time dateTime={new Date(item.publishedAt).toISOString()}>{fmtDate(item.publishedAt)}</time>}
+              <span>{item.minutes} min read</span>
+              {lesson && item.updatedAt > 0 && !item.builtIn && <span>Updated {fmtDate(item.updatedAt)}</span>}
+            </div>
+          </header>
+          {item.cover && <figure className="cover-lg"><Img p={{ ...item.cover, caption: '' }} alt={item.title} eager /></figure>}
+          <div className="layout">
+            <div className="cms-prose">
+              <Blocks blocks={item.blocks} />
+              {!!item.takeaways?.length && (
+                <section className="take"><h2>Key takeaways</h2><ul>{item.takeaways.map((t) => <li key={t}><Inline text={t} /></li>)}</ul></section>
+              )}
+              {item.tags.length > 0 && <div className="tags">{item.tags.map((t) => <span key={t}>#{t}</span>)}</div>}
+              <p className="note">{LEARN_DISCLAIMER}</p>
+            </div>
+            <aside className="side">
+              {toc.length > 1 && (
+                <nav className="cms-toc" aria-label="On this page"><b>On this page</b>{toc.map((h) => <a key={h.id} href={'#' + h.id}>{h.text}</a>)}</nav>
+              )}
+              <div className="cta"><b>Practise it on a live chart</b><p>Run the analysis on forex, crypto or Deriv, and rehearse on a demo account first.</p><Link href="/analysis" className="btn">Open PoiReader</Link></div>
+            </aside>
+          </div>
+          {lesson && (prev || next) && (
+            <nav className="pn" aria-label="Lessons">
+              {prev ? <Link href={'/learn/' + prev.slug} className="prev"><small>← Previous lesson</small><span>{prev.title}</span></Link> : <i />}
+              {next ? <Link href={'/learn/' + next.slug} className="next"><small>Next lesson →</small><span>{next.title}</span></Link> : <i />}
+            </nav>
+          )}
+          {related.length > 0 && (
+            <section className="more"><h2>{lesson ? 'Keep learning' : 'More to read'}</h2><div className="grid">{related.map((r) => <ItemCard key={r.slug} c={r} />)}</div></section>
+          )}
+        </article>
+      </main>
+      <Footer />
+      <Enhance />
+      <Zoom />
+    </div>
+  );
+}

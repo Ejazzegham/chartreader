@@ -159,6 +159,7 @@ const payments = require('./payments')({ db, save, lookup: lookupTx, notify: not
 // Ad credits (credits.js): 3 rewarded ads = 1 credit = one analysis or one scanner run, for people without a running trial / paid plan.
 const credits = require('./credits')({ db, save, isLive: (s) => !!s.admin || lic(s.pid, s.admin, s.token, s.email).entitled });
 const media = require('./media')({ db, save, dir: DBF + '.media' }); // photo / video attachments of the support chat, see media.js
+const content = require('./content')({ file: DBF + '.content.json', dir: DBF + '.media/cms' }); // Learning lessons + Articles written in the admin panel, with their pictures, see content.js
 const support = require('./support')({ db, save, notifyAdmins, notifyUser, media });
 // Community (server/community.js): posts, trade ideas, comments, likes, reports. Own file, so it never slows the main database down.
 const community = require('./community')({
@@ -185,6 +186,15 @@ http.createServer(async (req, res) => {
   if (req.method === 'POST' && req.url === '/support/upload') {
     const s = session(req, null); if (!s) { req.resume(); return send(401, kickedBody(req, null) || { error: 'Session expired, please log in again' }); }
     try { return send(200, await media.upload(req, s)); } catch (e) { return send(e.status || 400, { error: e.message }); }
+  }
+  // Learning + Articles (content.js): public pages are read without a login; a picture is uploaded as raw bytes by an admin.
+  if ((req.method === 'GET' || req.method === 'HEAD') && req.url.startsWith('/cms/img/')) return content.serveImage(req, res, req.url.slice(9).split('?')[0]);
+  if (req.method === 'GET' && req.url.startsWith('/public/cms/')) return content.reply(res, content.publicGet(req.url.split('?')[0]));
+  if (req.method === 'POST' && req.url === '/admin/cms/upload') {
+    const s = session(req, null);
+    if (!s) { req.resume(); return send(401, kickedBody(req, null) || { error: 'Session expired, please log in again' }); }
+    if (!s.admin) { req.resume(); return send(403, { error: 'Admin only' }); }
+    try { return send(200, await content.upload(req, s)); } catch (e) { return send(e.status || 400, { error: e.message }); }
   }
   const chunks = []; let size = 0;
   try { for await (const c of req) { size += c.length; if (size > MAX_BODY) { send(413, { error: 'Image too large' }); return req.destroy(); } chunks.push(c); } } catch { return send(400, { error: 'Bad request' }); }
@@ -228,6 +238,7 @@ http.createServer(async (req, res) => {
       save(); return send(200, { ok: true });
     }
     if (u.startsWith('/admin/') && !s.admin) return send(403, { error: 'Admin only' });
+    if (u.startsWith('/admin/cms/')) { const r = content.admin(u, b); if (r) return send(r.status, r.body); }
     if (u === '/admin/badge') return send(200, { chats: support.unreadTotal(), pays: payments.pendingCount() });
     if (u === '/admin/pay/decide') return send(200, await payments.decide(s.email, b));
     if (u === '/admin/support/list') return send(200, support.adminList());

@@ -4,14 +4,14 @@
   "main": "index.ts",
   "private": true,
   "scripts": {
-    "start": "expo start",
-    "android": "expo start --android",
-    "fix": "expo install --fix",
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "expo:start": "expo start",
+    "expo:android": "expo start --android",
     "build:server": "node worker/scripts/build-analysis.js",
-    "backtest": "node worker/scripts/backtest.js",
-    "web": "expo start --web",
-    "build:web": "expo export --platform web",
-    "serve:web": "npx serve dist -s"
+    "backtest": "node worker/scripts/backtest.js"
   },
   "dependencies": {
     "@expo/metro-runtime": "~57.0.16",
@@ -31,13 +31,15 @@
     "expo-status-bar": "~58.0.4",
     "expo-updates": "~57.0.26",
     "firebase": "^9.14.0",
+    "next": "^16.5.2",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.86.3",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-svg": "~15.16.0",
     "react-native-web": "~0.21.0",
-    "react-native-webview": "~14.0.1"
+    "react-native-webview": "~14.0.1",
+    "webpack": "^5.113.0"
   },
   "devDependencies": {
     "@types/react": "*",

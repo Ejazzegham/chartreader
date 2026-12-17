@@ -20,6 +20,7 @@ import { Position, Closed, openPosition as newPosition, closeLots, setLevels as 
 import { NAV } from './nav';
 import { useCreditEngine, CreditsApi } from './creditsEngine';
 import { Vibration, AppState, Platform } from 'react-native';
+import { tabForPath, pathForTab } from '../site/routes';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, sendPasswordResetEmail, reauthenticateWithCredential, EmailAuthProvider, updatePassword, verifyBeforeUpdateEmail, deleteUser, sendEmailVerification, GoogleAuthProvider, signInWithCredential, getAdditionalUserInfo } from 'firebase/auth';
 import { googleIdToken } from './google';
 import type { User } from 'firebase/auth';
@@ -146,7 +147,20 @@ export function Provider({ children }: { children: React.ReactNode }) {
   const [covered, setCovered] = useState(false); // PIN screen laid OVER the running app (after a while in the background), so charts and forms keep their state
   const [emailVerified, setEmailVerified] = useState(true); // true until we know better, so the reminder never flashes up
   const [ready, setReady] = useState(false);
-  const [tab, setTab] = useState(0);
+  // Website: every page has its own address (/markets, /about ...). The tab number and the address of the browser stay in step (back / forward buttons work too).
+  const [tab, setTabRaw] = useState(() => (Platform.OS === 'web' && typeof window !== 'undefined') ? tabForPath(window.location.pathname) : 0);
+  const setTab = (i: number) => {
+    setTabRaw(i);
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const p = pathForTab(i);
+    if (p && window.location.pathname !== p) window.history.pushState({}, '', p);
+  };
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onPop = () => setTabRaw(tabForPath(window.location.pathname));
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
   const [authOpen, setAuthOpen] = useState<'' | 'login' | 'signup'>('');
   useEffect(() => { if (loggedIn) setAuthOpen(''); }, [loggedIn]); // signed in: close the log in / sign up screen and stay on the page the person was on
   const [menu, setMenu] = useState(false);

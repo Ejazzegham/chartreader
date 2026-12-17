@@ -1,3 +1,10 @@
+## Learning and Articles managed from the admin panel
+
+- **New Content tab in the Admin panel** (website): write, preview, publish, unpublish, reorder and delete lessons and articles. The body is made of blocks (heading, text, picture, gallery, list, callout, quote); any number of pictures can go anywhere, uploaded many at a time or dropped on the page. Pictures are shrunk and cleaned in the browser. See `CONTENT.md`.
+- **Premium public pages**: `/learn` redesigned and new `/articles`, with search and filters, cover pictures, a contents list, reading progress, a picture viewer, related pages and Google data. The 8 built-in guides are shown in the same design. Pages refresh about every 30 seconds, no deploy needed.
+- **Worker**: `worker/src/server/content.js` (storage, checks, public and admin routes, picture upload and serving), edge cache for public pages and pictures in `worker/src/index.js`. New tests: `tests/content.test.js`, `worker/test/cms.js`.
+- Sitemap now lists the lessons and articles written in the admin panel. Menu and footer link to Articles.
+
 ## ICT and SMC: void setups and a setup guard (audit follow-up)
 
 - **A setup is void when price is already past its first target and has not come back to the zone.** Before, such setups were marked READY: on two years of EURUSD, 81 of the 169 ICT ready setups and 62 % of the SMC ones had price already past target 1, some with the zone 8 ATR away. The reward:risk item of the 8-question checklist now fails with "Void: price is already past target 1 ... Do not chase; wait for a new sweep and MSS" and the ICT verdict is `no-trade`. A pullback that has returned below the target is still a valid entry.

@@ -1,0 +1,36 @@
+/* Same reset the Expo index.html had, plus the styles of the text page that crawlers (and slow connections) see first. */
+:root { --cr-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif; }
+html, body { margin: 0; font-family: var(--cr-sans); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; -webkit-text-size-adjust: 100%; background: #05070F; color: #EAF0FA; }
+::selection { background: rgba(37, 99, 235, 0.22); }
+img, svg, video, canvas { max-width: 100%; }
+
+/* the app (react-native-web) fills the whole window */
+#root { position: fixed; inset: 0; z-index: 1; display: flex; box-sizing: border-box; font-variant-numeric: tabular-nums;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+#root *:not([style*="font-family"]) { font-family: var(--cr-sans); }
+html.app-on, html.app-on body { height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+@media (max-width: 1024px) { #root input, #root textarea, #root select { font-size: 16px !important; } }
+
+/* the text page */
+.seo { max-width: 980px; margin: 0 auto; padding: 20px 20px 60px; line-height: 1.7; font-size: 16px; }
+.seo a { color: #8DAEF0; }
+.seo nav { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 12px 0 18px; border-bottom: 1px solid #26324A; font-size: 14px; }
+.seo h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; letter-spacing: -0.8px; margin: 34px 0 12px; }
+.seo h2 { font-size: 22px; margin: 32px 0 8px; }
+.seo h3 { font-size: 17px; margin: 18px 0 4px; }
+.seo p { color: #C8D3E8; margin: 0 0 14px; }
+.seo ul { color: #C8D3E8; padding-left: 20px; }
+.seo footer { margin-top: 50px; padding-top: 18px; border-top: 1px solid #26324A; font-size: 13px; color: #9AA7BF; }
+.seo footer a { margin-right: 14px; }
+
+/* Learning pages */
+.seo .tag { font-size: 12.5px; letter-spacing: .3px; color: #D3B574; margin: 0 0 8px; display: block; }
+.seo .lead { font-size: 18px; color: #EAF0FA; }
+.seo .crumbs { font-size: 14px; margin: 24px 0 0; color: #9AA7BF; }
+.seo .note { font-size: 13.5px; color: #9AA7BF; border-left: 3px solid #D3B574; padding: 4px 0 4px 12px; margin: 26px 0; }
+.seo .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin: 22px 0; }
+.seo a.card { display: block; background: #141C30; border: 1px solid #26324A; border-radius: 8px; padding: 16px 18px; text-decoration: none; color: inherit; }
+.seo a.card:hover { border-color: #D3B574; }
+.seo a.card h2, .seo a.card h3 { font-size: 18px; margin: 4px 0 8px; color: #EAF0FA; }
+.seo a.card p { font-size: 14.5px; margin: 0; }
+.seo section { margin-bottom: 8px; }

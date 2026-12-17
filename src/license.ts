@@ -209,6 +209,27 @@ export const adminChat = (token: string, key: string): Promise<{ key: string; em
 export const adminChatReply = (token: string, key: string, text: string, media = ''): Promise<{ message: ChatMsg }> => post('/admin/support/reply', { key, text, media }, token);
 export const saveServerKey = (token: string, key: string, model = '') => post('/admin/key', { key, model }, token);
 
+// ---- Content manager: Learning lessons + Articles (worker/src/server/content.js). Admin only; the website reads the same pages. ----
+export const cmsCall = (token: string, action: 'list' | 'get' | 'save' | 'status' | 'delete' | 'reorder', body: any): Promise<any> => post('/admin/cms/' + action, body, token);
+export const cmsImgUrl = (id: string) => `${base}/cms/img/${id}`;
+export type CmsUpload = { id: string; mime: string; size: number; w: number; h: number };
+// A picture is sent as raw bytes (not base64 inside JSON). The browser has already made it smaller (src/cms/upload.ts).
+export async function uploadCmsImage(token: string, blob: Blob): Promise<CmsUpload> {
+  if (base.includes('YOUR-SERVER-URL')) throw new Error('License server is not set up yet. Set the server address in Settings.');
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 120000);
+  try {
+    const r = await fetch(base + '/admin/cms/upload', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/octet-stream', Authorization: 'Bearer ' + token }, body: blob });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 404 && j.error === 'Not found') throw new Error('The server is out of date and does not have the content manager yet. Deploy the Worker (npx wrangler deploy), then try again.');
+    if (!r.ok) throw new Error(j.error || (r.status >= 500 ? 'The server is having a problem. Try again in a minute.' : 'Upload failed'));
+    return j.image;
+  } catch (e: any) {
+    if (e?.name === 'AbortError') throw new Error('The upload took too long. Check your connection and try again.');
+    if (e instanceof TypeError) throw new Error('Cannot reach the server. Check your internet connection and try again.');
+    throw e;
+  } finally { clearTimeout(to); }
+}
+
 
 // ---- cloud backup + profile (stored on the server, tied to the person, so it survives an uninstall) ----
 export type CloudGet = { data: any | null; updatedAt: number; profile: { name: string; phone: string } };
