@@ -18,14 +18,13 @@ export default async function ArticlesPage() {
   return (
     <div className="cms">
       <Header active="articles" />
-      <PageHero kind="news">
-        <section className="listhero">
-          <span className="eyebrow">Articles</span>
-          <h1>Market insights and trading ideas to study</h1>
-          <p>Articles on the markets, trading routines, risk and how to get more from your charts. Educational only: there are no signals and no promises here.</p>
-          <div className="stats"><span><b>{items.length}</b> {items.length === 1 ? 'article' : 'articles'}</span><span><b>Forex · Gold · Crypto · Deriv</b></span><span><b>Free</b> to read</span></div>
-        </section>
-      </PageHero>
+      <PageHero kind="news" tag="Articles" title="Market insights and trading ideas to study"
+        subtitle="Articles on the markets, trading routines, risk and how to get more from your charts. Educational only: there are no signals and no promises here."
+        points={[
+          { icon: 'news', title: items.length ? items.length + (items.length === 1 ? ' article' : ' articles') : 'New articles', sub: items.length ? 'Written by the PoiReader team' : 'Added regularly' },
+          { icon: 'trend', title: 'Forex, gold, crypto, Deriv', sub: 'Markets and routines' },
+          { icon: 'gift', title: 'Free to read', sub: 'No account needed' },
+        ]} />
       <main className="in">
         {lead ? (
           <>

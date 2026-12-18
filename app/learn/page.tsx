@@ -17,14 +17,13 @@ export default async function LearnPage() {
   return (
     <div className="cms">
       <Header active="learn" />
-      <PageHero kind="guide">
-        <section className="listhero">
-          <span className="eyebrow">Learning centre</span>
-          <h1>Learn to read the market, step by step</h1>
-          <p>Plain-English lessons with chart pictures for every method in PoiReader. New to trading? Start with top-down analysis and risk management, then pick the method you want to study.</p>
-          <div className="stats"><span><b>{items.length}</b> lessons</span><span><b>{new Set(items.map((x) => x.category)).size}</b> topics</span><span><b>Free</b> to read</span></div>
-        </section>
-      </PageHero>
+      <PageHero kind="guide" tag="Learning centre" title="Learn to read the market, step by step"
+        subtitle="Plain-English lessons with chart pictures for every method in PoiReader. New to trading? Start with top-down analysis and risk management, then pick the method you want to study."
+        points={[
+          { icon: 'book', title: items.length + (items.length === 1 ? ' lesson' : ' lessons'), sub: 'Step-by-step guides' },
+          { icon: 'layers', title: new Set(items.map((x) => x.category)).size + ' topics', sub: 'ICT, SMC, VSA, risk and more' },
+          { icon: 'gift', title: 'Free to read', sub: 'No account needed' },
+        ]} />
       <main className="in">
         <Grid items={items} noun="lessons" />
         <p className="note">{LEARN_DISCLAIMER}</p>
