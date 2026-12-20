@@ -4,7 +4,7 @@
 import { ARTICLES, type Article } from './articles';
 
 export const API = (process.env.NEXT_PUBLIC_API_URL || process.env.EXPO_PUBLIC_API_URL || 'https://poireader-api.chartreader.workers.dev').replace(/\/$/, '');
-export const imgUrl = (id: string) => `${API}/cms/img/${id}`;
+export const imgUrl = (id: string) => (id.startsWith('/') ? id : `${API}/cms/img/${id}`); // a path like /lesson-images/x.webp is a picture that ships with the website
 
 export type Pic = { img: string; alt: string; caption: string; w?: number; h?: number };
 export type Block =
@@ -47,7 +47,7 @@ const safeList = async (kind: 'learn' | 'articles'): Promise<Card[]> => { try { 
 // ---- the guides that ship with the website (site/articles.ts) are shown as lessons too, in the same design ----
 const BASE = Date.UTC(2026, 10, 1);
 const toItem = (a: Article, i: number): Item => ({
-  id: 'builtin-' + a.slug, kind: 'learn', slug: a.slug, title: a.title, summary: a.description, category: a.method, tags: [], minutes: a.minutes, cover: null, featured: false,
+  id: 'builtin-' + a.slug, kind: 'learn', slug: a.slug, title: a.title, summary: a.description, category: a.method, tags: [], minutes: a.minutes, cover: a.cover ? { img: a.cover.src, alt: a.cover.alt, w: a.cover.w, h: a.cover.h } : null, featured: false,
   publishedAt: BASE, updatedAt: BASE, level: a.level, order: 1000 + i, builtIn: true, takeaways: a.takeaways,
   blocks: [
     { id: 'intro', type: 'p', text: a.intro },
@@ -55,6 +55,13 @@ const toItem = (a: Article, i: number): Item => ({
       { id: 's' + n, type: 'h2', text: s.h },
       ...(s.p ?? []).map((t, k): Block => ({ id: `s${n}p${k}`, type: 'p', text: t })),
       ...(s.list ? [{ id: `s${n}l`, type: 'list', style: 'bullet', items: s.list } as Block] : []),
+      ...(s.parts ?? []).flatMap((pt, k): Block[] => [
+        ...(pt.h3 ? [{ id: `s${n}q${k}h`, type: 'h3', text: pt.h3 } as Block] : []),
+        ...(pt.p ?? []).map((t, m): Block => ({ id: `s${n}q${k}p${m}`, type: 'p', text: t })),
+        ...(pt.list ? [{ id: `s${n}q${k}l`, type: 'list', style: 'bullet', items: pt.list } as Block] : []),
+        ...(pt.img ? [{ id: `s${n}q${k}i`, type: 'image', img: pt.img.src, alt: pt.img.alt, caption: pt.img.caption, w: pt.img.w, h: pt.img.h } as Block] : []),
+        ...(pt.callout ? [{ id: `s${n}q${k}c`, type: 'callout', tone: pt.callout.tone, title: pt.callout.title, text: pt.callout.text } as Block] : []),
+      ]),
     ]),
   ],
 });

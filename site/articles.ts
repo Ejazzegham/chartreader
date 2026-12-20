@@ -1,14 +1,20 @@
 // Learning articles: one per trading method in PoiReader. Own wording, educational only.
 // To add an article: add one object to ARTICLES. The page, the Learning list, the sitemap and the related links update by themselves.
-export type Section = { h: string; p?: string[]; list?: string[] };
+import { INTRO_MARKETS } from './intro-markets';
+
+// A lesson can also hold pictures, small headings and callouts: put them in `parts`, they are drawn in order after the section's own text.
+export type Img = { src: string; alt: string; caption: string; w: number; h: number };
+export type Part = { h3?: string; p?: string[]; list?: string[]; img?: Img; callout?: { tone: 'tip' | 'warning' | 'note'; title: string; text: string } };
+export type Section = { h: string; p?: string[]; list?: string[]; parts?: Part[] };
 export type Article = {
-  slug: string; title: string; method: string; level: 'Beginner' | 'Intermediate'; minutes: number;
+  slug: string; title: string; method: string; level: 'Beginner' | 'Intermediate'; minutes: number; cover?: { src: string; alt: string; w: number; h: number };
   description: string; intro: string; sections: Section[]; takeaways: string[]; related: string[];
 };
 
 export const LEARN_DISCLAIMER = 'Educational content only. This is not financial advice and it cannot promise profit. Trading carries a high risk of loss, and most retail traders lose money. Practise on a demo account first and never risk money you cannot afford to lose.';
 
 export const ARTICLES: Article[] = [
+  INTRO_MARKETS, // the first lesson: start here
   {
     slug: 'ict-trading-concepts', title: 'ICT Trading Concepts: Liquidity, Order Blocks and Fair Value Gaps', method: 'ICT', level: 'Intermediate', minutes: 7,
     description: 'A plain-English guide to ICT (Inner Circle Trader) concepts: liquidity sweeps, order blocks, fair value gaps, killzones and a simple step-by-step routine.',

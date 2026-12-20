@@ -17,7 +17,7 @@ export default function Detail({ kind, d }: { kind: 'learn' | 'articles'; d: D }
   const ld = [
     {
       '@context': 'https://schema.org', '@type': 'Article', headline: item.title, description: item.summary, mainEntityOfPage: url,
-      ...(item.cover ? { image: [imgUrl(item.cover.img)] } : {}),
+      ...(item.cover ? { image: [imgUrl(item.cover.img).startsWith('/') ? SITE_URL + imgUrl(item.cover.img) : imgUrl(item.cover.img)] } : {}),
       ...(item.publishedAt ? { datePublished: new Date(item.publishedAt).toISOString() } : {}), dateModified: new Date(item.updatedAt || item.publishedAt || Date.now()).toISOString(),
       author: lesson ? { '@type': 'Organization', name: 'Bahu Technology' } : { '@type': 'Person', name: item.author || 'PoiReader Team' },
       publisher: { '@type': 'Organization', name: 'Bahu Technology', logo: { '@type': 'ImageObject', url: SITE_URL + '/icon-512.png' } },
