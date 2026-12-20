@@ -4,6 +4,7 @@ import { INTRO_FOREX } from './intro-forex';
 import { INTRO_CRYPTO } from './intro-crypto';
 import { INTRO_DERIV } from './intro-deriv';
 import { INTRO_INDICES } from './intro-indices';
+import { ICT_COURSE } from './ict-course';
 
 // A lesson can also hold pictures, small headings and callouts: put them in `parts`, they are drawn in order after the section's own text.
 export type Img = { src: string; alt: string; caption: string; w: number; h: number };
@@ -21,6 +22,7 @@ export const ARTICLES: Article[] = [
   INTRO_CRYPTO,
   INTRO_DERIV,
   INTRO_INDICES,
+  ...ICT_COURSE, // ICT A to Z: 12 lessons, each with its own page
   {
     slug: 'ict-trading-concepts', title: 'ICT Trading Concepts: Liquidity, Order Blocks and Fair Value Gaps', method: 'ICT', level: 'Intermediate', minutes: 7,
     description: 'A plain-English guide to ICT (Inner Circle Trader) concepts: liquidity sweeps, order blocks, fair value gaps, killzones and a simple step-by-step routine.',
