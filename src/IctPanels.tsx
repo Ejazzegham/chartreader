@@ -6,6 +6,8 @@ import { Card, Dim, Body, SectionTitle, Row, Badge, Icon, Btn } from './ui';
 import { ScoreRing } from './ProUI';
 import { ICT, ICT_STEPS, ICT_DEFAULTS, IctParams, mergeIct, nextKillzone, nyClock, isEntryWindow } from './ict';
 import { ICT_LESSONS, ICT_GLOSSARY, ICT_GUIDE_INTRO } from './ictGuide';
+import { SMC_LESSONS, SMC_GLOSSARY, SMC_GUIDE_INTRO } from './smcGuide';
+import { SmcArt } from './SmcArt';
 
 // Panels of the ICT method. They show the "ICT Trading: A to Z" process (src/ict.ts) step by step.
 
@@ -272,6 +274,76 @@ export function IctGuide() {
             )}
           </Card>
           <Dim>ICT is a method taught by Michael J. Huddleston (Inner Circle Trader). This guide is a short summary in our own words. His paid courses are his work: learn from him directly.</Dim>
+        </View>
+      )}
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------- the SMC A to Z course (18 lessons with pictures)
+export function SmcGuide() {
+  const { th } = useApp();
+  const [open, setOpen] = useState(false);
+  const [lesson, setLesson] = useState<string>('');
+  const [gloss, setGloss] = useState(false);
+  return (
+    <View>
+      <Pressable onPress={() => setOpen(!open)}>
+        <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <SectionTitle icon="school-outline">SMC course: A to Z (18 lessons)</SectionTitle>
+          <Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} color={th.dim} />
+        </Card>
+      </Pressable>
+      {open && (
+        <View style={{ marginTop: 8, gap: 8 }}>
+          <Card style={{ borderColor: th.gold + '66' }}><Text style={{ color: th.dim, fontSize: 12.5, lineHeight: 19 }}>{SMC_GUIDE_INTRO}</Text></Card>
+          {SMC_LESSONS.map((l) => {
+            const on = lesson === l.id;
+            return (
+              <Card key={l.id} style={{ padding: 0 }}>
+                <Pressable onPress={() => setLesson(on ? '' : l.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 }}>
+                  <View style={{ width: 30, height: 30, borderRadius: 6, backgroundColor: th.accent + '22', alignItems: 'center', justifyContent: 'center' }}><Icon name={l.icon} size={16} color={th.accent} /></View>
+                  <Text style={{ flex: 1, color: th.text, fontWeight: '800', fontSize: 14 }}>{l.title}</Text>
+                  <Icon name={on ? 'chevron-up' : 'chevron-down'} size={18} color={th.dim} />
+                </Pressable>
+                {on && (
+                  <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 10 }}>
+                    <SmcArt art={l.art} />
+                    <Text style={{ color: th.dim, fontSize: 12, lineHeight: 18, fontStyle: 'italic' }}>{l.cap}</Text>
+                    {l.blocks.map((b, i) => (
+                      <View key={i} style={{ gap: 5 }}>
+                        {!!b.h && <Text style={{ color: th.accent, fontWeight: '800', fontSize: 13.5 }}>{b.h}</Text>}
+                        {!!b.p && <Text style={{ color: th.text, fontSize: 13, lineHeight: 21 }}>{b.p}</Text>}
+                        {b.list?.map((x, k) => (
+                          <View key={k} style={{ flexDirection: 'row', gap: 8 }}>
+                            <Text style={{ color: th.accent, fontWeight: '900' }}>•</Text>
+                            <Text style={{ flex: 1, color: th.text, fontSize: 13, lineHeight: 21 }}>{x}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </Card>
+            );
+          })}
+          <Card style={{ padding: 0 }}>
+            <Pressable onPress={() => setGloss(!gloss)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 }}>
+              <View style={{ width: 30, height: 30, borderRadius: 6, backgroundColor: th.accent + '22', alignItems: 'center', justifyContent: 'center' }}><Icon name="book-outline" size={16} color={th.accent} /></View>
+              <Text style={{ flex: 1, color: th.text, fontWeight: '800', fontSize: 14 }}>19. A to Z glossary</Text>
+              <Icon name={gloss ? 'chevron-up' : 'chevron-down'} size={18} color={th.dim} />
+            </Pressable>
+            {gloss && (
+              <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 8 }}>
+                {SMC_GLOSSARY.map(([k, d]) => (
+                  <View key={k}>
+                    <Text style={{ color: th.text, fontSize: 13, lineHeight: 19 }}><Text style={{ fontWeight: '800', color: th.accent }}>{k}</Text>  {d}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+          </Card>
+          <Dim>SMC is a set of ideas shared by many educators (Dow, Wyckoff, supply and demand, ICT and others). This course is written in our own words. Learn from the original teachers too.</Dim>
         </View>
       )}
     </View>

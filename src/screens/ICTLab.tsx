@@ -21,7 +21,7 @@ import { LANGS } from '../i18n';
 import { Candle, SYMBOLS, TFS, symOf, isBad, useFeed, watchCandles, quotes } from '../markets';
 import { ictAnalyze, ICT_HTF } from '../ict';
 import { smcAnalyze } from '../smc';
-import { IctVerdict, IctSteps, IctBiasCard, IctTime, IctLevels, IctSettings, IctGuide, useIctParams } from '../IctPanels';
+import { IctVerdict, IctSteps, IctBiasCard, IctTime, IctLevels, IctSettings, IctGuide, SmcGuide, useIctParams } from '../IctPanels';
 import { useNews, newsRisk, currenciesOf, fmtIn } from '../news';
 
 export default function ICTLab({ embedded, on, symId: symProp, setSymId: setSymProp, method: methodProp }: BodyProps = {}) {
@@ -284,6 +284,7 @@ export default function ICTLab({ embedded, on, symId: symProp, setSymId: setSymP
                 {smcX.range && <Row k="EQ 50%" v={f(smcX.range.eq)} color={th.accent2} />}
               </Card>
             )}
+            <SmcGuide />
           </>
         )}
 
