@@ -6,6 +6,7 @@ import { INTRO_DERIV } from './intro-deriv';
 import { INTRO_INDICES } from './intro-indices';
 import { ICT_COURSE } from './ict-course';
 import { SMC_COURSE, SMC_FIRST_SLUG } from './smc-course';
+import { PA_COURSE } from './pa-course';
 
 // A lesson can also hold pictures, small headings and callouts: put them in `parts`, they are drawn in order after the section's own text.
 export type Img = { src: string; alt: string; caption: string; w: number; h: number };
@@ -24,6 +25,7 @@ export const ARTICLES: Article[] = [
   INTRO_DERIV,
   INTRO_INDICES,
   ...ICT_COURSE, // ICT A to Z: 12 lessons, each with its own page
+  ...PA_COURSE, // Price Action: 12 lessons, one pattern per lesson, 700+ words each
   ...SMC_COURSE, // SMC A to Z: 18 lessons + glossary (text comes from src/smcGuide*.ts, the same course as in the app)
   {
     slug: 'ict-trading-concepts', title: 'ICT Trading Concepts: Liquidity, Order Blocks and Fair Value Gaps', method: 'ICT', level: 'Intermediate', minutes: 7,
