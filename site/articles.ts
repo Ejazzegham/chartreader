@@ -5,6 +5,7 @@ import { INTRO_CRYPTO } from './intro-crypto';
 import { INTRO_DERIV } from './intro-deriv';
 import { INTRO_INDICES } from './intro-indices';
 import { ICT_COURSE } from './ict-course';
+import { SMC_COURSE, SMC_FIRST_SLUG } from './smc-course';
 
 // A lesson can also hold pictures, small headings and callouts: put them in `parts`, they are drawn in order after the section's own text.
 export type Img = { src: string; alt: string; caption: string; w: number; h: number };
@@ -23,6 +24,7 @@ export const ARTICLES: Article[] = [
   INTRO_DERIV,
   INTRO_INDICES,
   ...ICT_COURSE, // ICT A to Z: 12 lessons, each with its own page
+  ...SMC_COURSE, // SMC A to Z: 18 lessons + glossary (text comes from src/smcGuide*.ts, the same course as in the app)
   {
     slug: 'ict-trading-concepts', title: 'ICT Trading Concepts: Liquidity, Order Blocks and Fair Value Gaps', method: 'ICT', level: 'Intermediate', minutes: 7,
     description: 'A plain-English guide to ICT (Inner Circle Trader) concepts: liquidity sweeps, order blocks, fair value gaps, killzones and a simple step-by-step routine.',
@@ -50,7 +52,7 @@ export const ARTICLES: Article[] = [
       { h: 'Putting it together', list: ['Mark the structure on the higher timeframe and decide the direction.', 'Find a fresh zone in the right half of the range.', 'Drop to a lower timeframe and wait for a change of character inside the zone.', 'Enter with the stop beyond the zone.', 'Aim for the next opposite swing, and move the stop to break-even once the trade has paid its risk.'] },
     ],
     takeaways: ['Structure decides the direction; zones decide the entry.', 'A change of character is a warning, not a signal to trade by itself.', 'Fresh zones in the right half of the range have the best odds on paper, but nothing is certain.'],
-    related: ['ict-trading-concepts', 'top-down-analysis', 'candlestick-patterns'],
+    related: [SMC_FIRST_SLUG, 'ict-trading-concepts', 'top-down-analysis'],
   },
   {
     slug: 'top-down-analysis', title: 'Top-Down Analysis: Reading the Market from Higher to Lower Timeframes', method: 'Top-Down', level: 'Beginner', minutes: 5,
