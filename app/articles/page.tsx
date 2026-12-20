@@ -4,6 +4,7 @@ import { listArticles, imgUrl, fmtDate } from '../../site/cms';
 import { Header, Footer } from '../../components/cms/Chrome';
 import Grid, { Cover } from '../../components/cms/Grid';
 import PageHero from '../../components/cms/PageHero';
+import { LangBar, T } from '../../components/cms/lang';
 
 export const revalidate = 30; // articles written in the admin panel show up within about a minute
 export const metadata: Metadata = {
@@ -21,20 +22,21 @@ export default async function ArticlesPage() {
       <PageHero kind="news" tag="Articles" title="Market insights and trading ideas to study"
         subtitle="Articles on the markets, trading routines, risk and how to get more from your charts. Educational only: there are no signals and no promises here."
         points={[
-          { icon: 'news', title: items.length ? items.length + (items.length === 1 ? ' article' : ' articles') : 'New articles', sub: items.length ? 'Written by the PoiReader team' : 'Added regularly' },
+          { icon: 'news', title: items.length ? (items.length === 1 ? '{n} article' : '{n} articles') : 'New articles', n: items.length, sub: items.length ? 'Written by the PoiReader team' : 'Added regularly' },
           { icon: 'trend', title: 'Forex, gold, crypto, Deriv', sub: 'Markets and routines' },
           { icon: 'gift', title: 'Free to read', sub: 'No account needed' },
         ]} />
       <main className="in">
+        <LangBar />
         {lead ? (
           <>
             <Link href={'/articles/' + lead.slug} className="lead">
               <Cover c={lead} sizes="(max-width: 900px) 100vw, 640px" />
               <div className="cbody">
-                <div className="cmeta"><span className="chip">{lead.category}</span>{lead.featured && <span className="star">Featured</span>}</div>
+                <div className="cmeta"><span className="chip">{lead.category}</span>{lead.featured && <span className="star"><T>Featured</T></span>}</div>
                 <h2>{lead.title}</h2>
                 <p>{lead.summary}</p>
-                <div className="cfoot"><span>{lead.author}</span><span>{fmtDate(lead.publishedAt)}</span><span>{lead.minutes} min read</span><span className="go">Read article <i aria-hidden="true">→</i></span></div>
+                <div className="cfoot"><span>{lead.author}</span><span>{fmtDate(lead.publishedAt)}</span><span><T n={lead.minutes}>{'{n} min read'}</T></span><span className="go"><T>Read article</T> <i aria-hidden="true">→</i></span></div>
               </div>
             </Link>
             {rest.length > 0 && <Grid items={rest} noun="articles" />}

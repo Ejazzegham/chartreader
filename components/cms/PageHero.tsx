@@ -1,12 +1,14 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { drawHero, heroKind, heroState } from '../../src/heroScenes';
+import { useT } from './lang';
 
 // The hero of the Learn and Articles pages = the HeroBanner of every other page of the website (src/ui.tsx):
 // same height (232 px), same 6 px corners, same deep-navy surface, brass tag line, title, one-line text and a row of key points at the foot,
 // with the page's own animated scene behind it (src/heroScenes.ts: "guide" for Learn, "news" for Articles).
 // The text is in the server HTML, so Google and AdSense read it. The canvas only draws while on screen, and stands still for "reduce motion".
-export type HeroPoint = { icon: 'book' | 'layers' | 'gift' | 'news' | 'trend'; title: string; sub: string };
+// title / sub / tag / subtitle are the English words; {n} in a title is replaced by n. The words are swapped for the visitor's language in the browser.
+export type HeroPoint = { icon: 'book' | 'layers' | 'gift' | 'news' | 'trend'; title: string; sub: string; n?: number };
 
 const ICON: Record<HeroPoint['icon'], string> = {
   book: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5zM19 19v2H6',
@@ -17,6 +19,7 @@ const ICON: Record<HeroPoint['icon'], string> = {
 };
 
 export default function PageHero({ kind, tag, title, subtitle, points }: { kind: string; tag: string; title: string; subtitle: string; points: HeroPoint[] }) {
+  const t = useT();
   const box = useRef<HTMLElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
 
@@ -53,15 +56,15 @@ export default function PageHero({ kind, tag, title, subtitle, points }: { kind:
       <section className="phero" ref={box} data-kind={kind}>
         <canvas ref={cv} aria-hidden="true" />
         <div className="phero-in">
-          <div className="ptag"><i /><span>{tag}</span></div>
-          <h1>{title}</h1>
-          <p>{subtitle}</p>
+          <div className="ptag"><i /><span>{t(tag)}</span></div>
+          <h1>{t(title)}</h1>
+          <p>{t(subtitle)}</p>
           {points.length > 0 && (
             <ul className="ppts">
               {points.map((p) => (
-                <li key={p.title}>
+                <li key={p.icon + p.sub}>
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICON[p.icon]} /></svg>
-                  <span><b>{p.title}</b><small>{p.sub}</small></span>
+                  <span><b>{t(p.title, p.n)}</b><small>{t(p.sub)}</small></span>
                 </li>
               ))}
             </ul>

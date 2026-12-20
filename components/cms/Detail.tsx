@@ -8,6 +8,7 @@ import { ItemCard } from './Grid';
 import { Inline } from './Rich';
 import Zoom from './Zoom';
 import Enhance from './Enhance';
+import { LangBar, T } from './lang';
 
 // One reading page, for a lesson (/learn/<name>) and for an article (/articles/<name>).
 export default function Detail({ kind, d }: { kind: 'learn' | 'articles'; d: D }) {
@@ -33,16 +34,17 @@ export default function Detail({ kind, d }: { kind: 'learn' | 'articles'; d: D }
       <div className="cms-progress" aria-hidden="true"><i /></div>
       <main>
         <article className="in detail">
-          <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><Link href={'/' + kind}>{lesson ? 'Learn' : 'Articles'}</Link><span>/</span><b>{item.category}</b></nav>
+          <LangBar />
+          <nav className="crumbs" aria-label="Breadcrumb"><Link href="/"><T>Home</T></Link><span>/</span><Link href={'/' + kind}><T>{lesson ? 'Learn' : 'Articles'}</T></Link><span>/</span><b>{item.category}</b></nav>
           <header className="hero">
-            <div className="cmeta"><span className="chip">{item.category}</span>{item.level && <span className={'lvl ' + item.level.toLowerCase()}>{item.level}</span>}</div>
+            <div className="cmeta"><span className="chip">{item.category}</span>{item.level && <span className={'lvl ' + item.level.toLowerCase()}><T>{item.level}</T></span>}</div>
             <h1>{item.title}</h1>
             {item.summary && <p className="lede">{item.summary}</p>}
             <div className="byline">
               {!lesson && <span><b>{item.author || 'PoiReader Team'}</b></span>}
               {item.publishedAt > 0 && <time dateTime={new Date(item.publishedAt).toISOString()}>{fmtDate(item.publishedAt)}</time>}
-              <span>{item.minutes} min read</span>
-              {lesson && item.updatedAt > 0 && !item.builtIn && <span>Updated {fmtDate(item.updatedAt)}</span>}
+              <span><T n={item.minutes}>{'{n} min read'}</T></span>
+              {lesson && item.updatedAt > 0 && !item.builtIn && <span><T>Updated</T> {fmtDate(item.updatedAt)}</span>}
             </div>
           </header>
           {item.cover && <figure className="cover-lg"><Img p={{ ...item.cover, caption: '' }} alt={item.title} eager /></figure>}
@@ -50,26 +52,26 @@ export default function Detail({ kind, d }: { kind: 'learn' | 'articles'; d: D }
             <div className="cms-prose">
               <Blocks blocks={item.blocks} />
               {!!item.takeaways?.length && (
-                <section className="take"><h2>Key takeaways</h2><ul>{item.takeaways.map((t) => <li key={t}><Inline text={t} /></li>)}</ul></section>
+                <section className="take"><h2><T>Key takeaways</T></h2><ul>{item.takeaways.map((t) => <li key={t}><Inline text={t} /></li>)}</ul></section>
               )}
               {item.tags.length > 0 && <div className="tags">{item.tags.map((t) => <span key={t}>#{t}</span>)}</div>}
               <p className="note">{LEARN_DISCLAIMER}</p>
             </div>
             <aside className="side">
               {toc.length > 1 && (
-                <nav className="cms-toc" aria-label="On this page"><b>On this page</b>{toc.map((h) => <a key={h.id} href={'#' + h.id}>{h.text}</a>)}</nav>
+                <nav className="cms-toc" aria-label="On this page"><b><T>On this page</T></b>{toc.map((h) => <a key={h.id} href={'#' + h.id}>{h.text}</a>)}</nav>
               )}
-              <div className="cta"><b>Practise it on a live chart</b><p>Run the analysis on forex, crypto or Deriv, and rehearse on a demo account first.</p><Link href="/analysis" className="btn">Open PoiReader</Link></div>
+              <div className="cta"><b><T>Practise it on a live chart</T></b><p><T>Run the analysis on forex, crypto or Deriv, and rehearse on a demo account first.</T></p><Link href="/analysis" className="btn"><T>Open PoiReader</T></Link></div>
             </aside>
           </div>
           {lesson && (prev || next) && (
             <nav className="pn" aria-label="Lessons">
-              {prev ? <Link href={'/learn/' + prev.slug} className="prev"><small>← Previous lesson</small><span>{prev.title}</span></Link> : <i />}
-              {next ? <Link href={'/learn/' + next.slug} className="next"><small>Next lesson →</small><span>{next.title}</span></Link> : <i />}
+              {prev ? <Link href={'/learn/' + prev.slug} className="prev"><small><T>← Previous lesson</T></small><span>{prev.title}</span></Link> : <i />}
+              {next ? <Link href={'/learn/' + next.slug} className="next"><small><T>Next lesson →</T></small><span>{next.title}</span></Link> : <i />}
             </nav>
           )}
           {related.length > 0 && (
-            <section className="more"><h2>{lesson ? 'Keep learning' : 'More to read'}</h2><div className="grid">{related.map((r) => <ItemCard key={r.slug} c={r} />)}</div></section>
+            <section className="more"><h2><T>{lesson ? 'Keep learning' : 'More to read'}</T></h2><div className="grid">{related.map((r) => <ItemCard key={r.slug} c={r} />)}</div></section>
           )}
         </article>
       </main>

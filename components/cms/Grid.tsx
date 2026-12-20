@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { Card } from '../../site/cms';
 import { imgUrl, fmtDate } from '../../site/cms';
+import { useT } from './lang';
 
 const hue = (s: string) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 
@@ -20,6 +21,7 @@ export function Cover({ c, sizes }: { c: Card; sizes?: string }) {
 }
 
 export function ItemCard({ c }: { c: Card }) {
+  const t = useT();
   const href = '/' + c.kind + '/' + c.slug;
   return (
     <Link href={href} className="ccard">
@@ -27,14 +29,14 @@ export function ItemCard({ c }: { c: Card }) {
       <div className="cbody">
         <div className="cmeta">
           <span className="chip">{c.category}</span>
-          {c.level && <span className={'lvl ' + c.level.toLowerCase()}>{c.level}</span>}
+          {c.level && <span className={'lvl ' + c.level.toLowerCase()}>{t(c.level)}</span>}
         </div>
         <h3>{c.title}</h3>
         <p>{c.summary}</p>
         <div className="cfoot">
-          <span>{c.minutes} min read</span>
+          <span>{t('{n} min read', c.minutes)}</span>
           {c.kind === 'articles' && c.publishedAt > 0 && <span>{fmtDate(c.publishedAt)}</span>}
-          <span className="go">Read <i aria-hidden="true">→</i></span>
+          <span className="go">{t('Read')} <i aria-hidden="true">→</i></span>
         </div>
       </div>
     </Link>
@@ -43,6 +45,7 @@ export function ItemCard({ c }: { c: Card }) {
 
 // Search + filters. Every card is in the server HTML (so search engines see them all); the filters only hide / show them in the browser.
 export default function Grid({ items, noun }: { items: Card[]; noun: string }) {
+  const t = useT(), searchText = t(noun === 'articles' ? 'Search articles…' : 'Search lessons…');
   const [q, setQ] = useState(''), [cat, setCat] = useState(''), [lvl, setLvl] = useState('');
   const cats = useMemo(() => { const m: Record<string, number> = {}; for (const x of items) m[x.category] = (m[x.category] || 0) + 1; return Object.entries(m).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); }, [items]);
   const levels = useMemo(() => ['Beginner', 'Intermediate', 'Advanced'].filter((l) => items.some((x) => x.level === l)), [items]);
@@ -53,17 +56,17 @@ export default function Grid({ items, noun }: { items: Card[]; noun: string }) {
     <section aria-label={'All ' + noun}>
       <div className="tools">
         <label className="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={'Search ' + noun + '…'} aria-label={'Search ' + noun} /></label>
-        {levels.length > 1 && <div className="chips" role="group" aria-label="Level">{['', ...levels].map((l) => <button key={l || 'all'} type="button" className={'pill' + (lvl === l ? ' on' : '')} onClick={() => setLvl(l)}>{l || 'Any level'}</button>)}</div>}
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchText} aria-label={searchText} /></label>
+        {levels.length > 1 && <div className="chips" role="group" aria-label={t('Level')}>{['', ...levels].map((l) => <button key={l || 'all'} type="button" className={'pill' + (lvl === l ? ' on' : '')} onClick={() => setLvl(l)}>{t(l || 'Any level')}</button>)}</div>}
       </div>
-      {cats.length > 1 && <div className="chips" role="group" aria-label="Category">
-        <button type="button" className={'pill' + (!cat ? ' on' : '')} onClick={() => setCat('')}>All <b>{items.length}</b></button>
+      {cats.length > 1 && <div className="chips" role="group" aria-label={t('Category')}>
+        <button type="button" className={'pill' + (!cat ? ' on' : '')} onClick={() => setCat('')}>{t('All')} <b>{items.length}</b></button>
         {cats.map(([n, k]) => <button key={n} type="button" className={'pill' + (cat === n ? ' on' : '')} onClick={() => setCat(cat === n ? '' : n)}>{n} <b>{k}</b></button>)}
       </div>}
       <div className="grid">
         {items.map((c) => <div key={c.kind + c.slug} hidden={!on(c)} className="cell"><ItemCard c={c} /></div>)}
       </div>
-      {shown === 0 && <p className="empty">Nothing matches your search. Try another word or clear the filters.</p>}
+      {shown === 0 && <p className="empty">{t('Nothing matches your search. Try another word or clear the filters.')}</p>}
     </section>
   );
 }

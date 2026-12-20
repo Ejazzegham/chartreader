@@ -4,6 +4,7 @@ import { LEARN_DISCLAIMER } from '../../site/articles';
 import { Header, Footer } from '../../components/cms/Chrome';
 import Grid from '../../components/cms/Grid';
 import PageHero from '../../components/cms/PageHero';
+import { LangBar } from '../../components/cms/lang';
 
 export const revalidate = 30; // lessons written in the admin panel show up within about a minute
 export const metadata: Metadata = {
@@ -20,11 +21,12 @@ export default async function LearnPage() {
       <PageHero kind="guide" tag="Learning centre" title="Learn to read the market, step by step"
         subtitle="Plain-English lessons with chart pictures for every method in PoiReader. New to trading? Start with top-down analysis and risk management, then pick the method you want to study."
         points={[
-          { icon: 'book', title: items.length + (items.length === 1 ? ' lesson' : ' lessons'), sub: 'Step-by-step guides' },
-          { icon: 'layers', title: new Set(items.map((x) => x.category)).size + ' topics', sub: 'ICT, SMC, VSA, risk and more' },
+          { icon: 'book', title: items.length === 1 ? '{n} lesson' : '{n} lessons', n: items.length, sub: 'Step-by-step guides' },
+          { icon: 'layers', title: '{n} topics', n: new Set(items.map((x) => x.category)).size, sub: 'ICT, SMC, VSA, risk and more' },
           { icon: 'gift', title: 'Free to read', sub: 'No account needed' },
         ]} />
       <main className="in">
+        <LangBar />
         <Grid items={items} noun="lessons" />
         <p className="note">{LEARN_DISCLAIMER}</p>
       </main>

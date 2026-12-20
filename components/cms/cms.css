@@ -234,5 +234,38 @@ main.in > :last-child { margin-bottom: 0; }
 .cms-foot .fbase a { color: rgba(220, 230, 255, .67); } .cms-foot .fbase b { color: #fff; font-weight: 700; }
 @media (max-width: 900px) { .cms-foot .fbrand, .cms-foot .fcta { width: 100%; } }
 
+/* ---------- language panel (same six languages as the How to Use page) ---------- */
+.langbar { display: flex; flex-direction: column; gap: 14px; padding: 16px; margin: 0 0 22px; background: var(--notebg); border: 1px solid var(--notebd); border-radius: var(--r); }
+.langbar .lbh { display: flex; align-items: center; gap: 12px; }
+.langbar .lbi { flex: none; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent); color: #fff; }
+.langbar h2 { margin: 0; font-size: 14px; font-weight: 800; line-height: 1.4; color: var(--text); }
+.langbar p { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: var(--body); }
+.langbar .lbl { display: flex; flex-wrap: wrap; gap: 10px; }
+.langbar .lb { flex: 1 1 15%; min-width: 120px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 10px; font: inherit; font-size: 14px; font-weight: 700; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; transition: border-color .15s, background .15s; }
+.langbar .lb i { font-style: normal; font-size: 12px; font-weight: 900; color: var(--accent); }
+.langbar .lb svg { color: var(--accent); }
+.langbar .lb:hover { border-color: var(--accent); }
+.langbar .lb.on { border: 2px solid var(--accent); padding: 10px 9px; font-weight: 900; background: rgba(37, 99, 235, .1); }
+.langbar .lb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cms .in.detail > .langbar { margin-top: 24px; }
+@media (max-width: 700px) { .langbar .lb { flex-basis: 30%; min-width: 96px; } }
+
+/* ---------- Urdu and Arabic: the page reads right to left. The lessons and articles themselves are English text, so cards and reading text keep their own direction. ---------- */
+.cms[dir="rtl"] .pill b { margin-left: 0; margin-right: 4px; }
+.cms[dir="rtl"] .phero .ppts li + li { padding-left: 0; margin-left: 0; border-left: 0; padding-right: 18px; margin-right: 18px; border-right: 1px solid rgba(255, 255, 255, .12); }
+.cms[dir="rtl"] .ccard, .cms[dir="rtl"] .lead, .cms[dir="rtl"] .cms-prose, .cms[dir="rtl"] .detail .hero, .cms[dir="rtl"] .cms-toc { direction: ltr; text-align: left; }
+@media (max-width: 640px) { .cms[dir="rtl"] .phero .ppts li + li { padding-right: 0; margin-right: 0; border-right: 0; } }
+
+/* Nastaleeq is tall: the hero title and text get more line height, and the hero grows instead of cutting the letters off. */
+html[lang="ur"] .cms { line-height: 1.9; }
+html[lang="ur"] .phero { height: auto; min-height: 232px; }
+html[lang="ur"] .phero h1 { line-height: 1.7; letter-spacing: 0; }
+html[lang="ur"] .phero p { line-height: 2.1; }
+html[lang="ur"] .phero .ppts b, html[lang="ur"] .phero .ppts small { line-height: 1.9; }
+html[lang="ur"] .cms-top .links > a, html[lang="ur"] .cms-top .tools-menu > button, html[lang="ur"] .pill { line-height: 1.9; }
+html[lang="ur"] .ccard h3, html[lang="ur"] .lead h2 { line-height: 1.8; letter-spacing: 0; }
+html[lang="ur"] .ccard p { line-height: 2; }
+html[lang="ur"] .langbar p, html[lang="ur"] .langbar h2 { line-height: 1.9; }
+
 @media print { .cms-top, .cms-progress, .side, .cms-foot, .pn, .more, .pagew { display: none !important; } .cms { background: #fff; color: #111; } .cms-prose, .cms-prose h2, .cms-prose h3, .hero h1 { color: #111; } .layout { display: block; } }
 @media (prefers-reduced-motion: reduce) { .cms * { transition: none !important; animation: none !important; } }
