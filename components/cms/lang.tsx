@@ -52,17 +52,17 @@ export function LangBar() {
   const lang = useLang(), t = useT();
   return (
     <section className="langbar" aria-label={t('Change language')}>
-      <div className="lbh">
-        <span className="lbi" aria-hidden="true">
+      <div className="lg-h">
+        <span className="lg-i" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9s1.3-6.3 3.9-9z" /></svg>
         </span>
         <div><h2>{t('Change language')}</h2><p>{t('Choose your language for this page and the whole site.')}</p></div>
       </div>
-      <div className="lbl" role="group" aria-label={t('Change language')}>
+      <div className="lg-l" role="group" aria-label={t('Change language')}>
         {CMS_LANGS.map((l) => {
           const on = lang === l.code;
           return (
-            <button key={l.code} type="button" className={'lb' + (on ? ' on' : '')} aria-pressed={on} onClick={() => setLang(l.code)}>
+            <button key={l.code} type="button" className={'lg-b' + (on ? ' on' : '')} aria-pressed={on} onClick={() => setLang(l.code)}>
               <i>{l.code.toUpperCase()}</i><span>{l.name}</span>
               {on && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
             </button>
