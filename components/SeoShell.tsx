@@ -8,6 +8,7 @@ export default function SeoShell({ route }: { route: SiteRoute }) {
   const en = CONTENT.en;
   return (
     <div className="seo" id="seo-shell">
+      <noscript><style>{'#seo-shell{position:static!important;width:auto!important;height:auto!important;margin:0 auto!important;padding:20px 20px 60px!important;overflow:visible!important;clip:auto!important;clip-path:none!important;white-space:normal!important}'}</style></noscript>
       <SiteNav />
       <main>
         <h1>{route.title}</h1>

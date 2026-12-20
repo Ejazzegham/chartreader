@@ -29,7 +29,7 @@ const GLYPH: Record<string, string> = { 'help-circle': 'play-circle', 'chatbubbl
 
 const CSS = `
 .tm{position:fixed;left:0;right:0;bottom:0;z-index:30;direction:ltr;overflow-y:auto;display:flex;justify-content:center;align-items:flex-start;padding:0 20px 28px;
-  font-family:Inter,Geist,'SF Pro Display',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;
+  font-family:Inter,'Jameel Noori Nastaleeq',Geist,'SF Pro Display',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;
   background:var(--scrim);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);animation:tm-fade .22s ease-out both}
 .tm *{box-sizing:border-box}
 @keyframes tm-fade{from{opacity:0}}

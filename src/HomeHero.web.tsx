@@ -20,7 +20,7 @@ const TAGS: { x: number; up: number; label: string; e: string; min: number }[] =
 ];
 
 const CSS = `
-.hh{position:relative;overflow:hidden;background:${NAVY};color:#fff;direction:ltr;text-align:left;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.hh{position:relative;overflow:hidden;background:${NAVY};color:#fff;direction:ltr;text-align:left;font-family:Inter,'Jameel Noori Nastaleeq',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 .hh *{box-sizing:border-box}
 .hh-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 80%,#1B2F5E 0%,#0A1530 55%,#060D20 100%)}
 .hh-sun{position:absolute;left:10%;width:80%;height:200px;background:radial-gradient(ellipse at 50% 100%,rgba(200,169,106,.5),rgba(200,169,106,0) 65%);animation:hh-breathe 6s ease-in-out infinite}

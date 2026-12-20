@@ -21,7 +21,7 @@ const RIGHT = Array.from({ length: 11 }, (_, i) => ({ x: 366 + i * 12.4, b: 258 
 const LEFT = Array.from({ length: 6 }, (_, i) => ({ x: 2 + i * 10.5, b: 214 - i * 7 + (i % 2) * 5, h: 12 + (i % 3) * 5, w: 5, wk: 8 }));
 
 const CSS = `
-.sp{position:absolute;inset:0;overflow:hidden;background:#02061A;color:#fff;direction:ltr;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.sp{position:absolute;inset:0;overflow:hidden;background:#02061A;color:#fff;direction:ltr;font-family:Inter,'Jameel Noori Nastaleeq',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 .sp *{box-sizing:border-box}
 .sp-bg{position:absolute;inset:0;background:radial-gradient(ellipse 75% 60% at 50% 86%,#0B2460 0%,#071641 32%,#040C2A 58%,#02061A 85%)}
 .sp-map{position:absolute;left:50%;top:43%;width:min(88vw,185vh);transform:translate(-50%,-50%);opacity:0;animation:sp-map 1.3s .1s ease-out forwards,sp-mapb 7s 1.4s ease-in-out infinite;-webkit-mask-image:radial-gradient(ellipse 62% 60% at 50% 52%,#000 45%,transparent 100%);mask-image:radial-gradient(ellipse 62% 60% at 50% 52%,#000 45%,transparent 100%)}

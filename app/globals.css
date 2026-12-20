@@ -1,5 +1,15 @@
+/* Urdu / Arabic-script text uses Jameel Noori Nastaleeq. The unicode-range means the 4.7 MB file is only downloaded when a page actually
+   contains Urdu letters; English visitors never fetch it, and Latin letters and digits keep using Inter. font-weight 100-900 tells the browser
+   this one file covers every weight, so it does not draw a smeared fake-bold Nastaleeq. */
+@font-face {
+  font-family: 'Jameel Noori Nastaleeq';
+  src: url('/fonts/jameel-noori-nastaleeq.woff2') format('woff2');
+  font-weight: 100 900; font-style: normal; font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F;
+}
+
 /* Same reset the Expo index.html had, plus the styles of the text page that crawlers (and slow connections) see first. */
-:root { --cr-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif; }
+:root { --cr-sans: 'Inter', 'Jameel Noori Nastaleeq', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif; }
 html, body { margin: 0; font-family: var(--cr-sans); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; -webkit-text-size-adjust: 100%; background: #05070F; color: #EAF0FA; }
 ::selection { background: rgba(37, 99, 235, 0.22); }
 img, svg, video, canvas { max-width: 100%; }
@@ -34,3 +44,14 @@ html.app-on, html.app-on body { height: 100%; overflow: hidden; overscroll-behav
 .seo a.card h2, .seo a.card h3 { font-size: 18px; margin: 4px 0 8px; color: #EAF0FA; }
 .seo a.card p { font-size: 14.5px; margin: 0; }
 .seo section { margin-bottom: 8px; }
+
+/* Nastaleeq letters are tall and stack diagonally, so they need more line height than Latin text or the dots and tails get clipped.
+   The app sets html[lang] to the chosen language (see store.tsx); !important is needed because the app writes lineHeight inline. */
+html[lang="ur"] body { line-height: 1.9; }
+html[lang="ur"] #root *:not([style*="font-family"]) { line-height: 1.85 !important; }
+html[lang="ur"] .seo p, html[lang="ur"] .seo li { line-height: 2.1; }
+
+/* The text page (#seo-shell) stays in the HTML for search engines and AdSense, but it is no longer drawn on screen before the splash.
+   This is the standard "visually hidden" pattern, so screen readers and crawlers still read it. The app removes it once it is up,
+   and a <noscript> rule in SeoShell.tsx shows it again for visitors who have JavaScript turned off. */
+#seo-shell { position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important; }
