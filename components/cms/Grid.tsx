@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import type { Card } from '../../site/cms';
 import { imgUrl, fmtDate } from '../../site/cms';
 import { useT } from './lang';
+import AdSlot from './AdSlot';
 
 const hue = (s: string) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 
@@ -43,7 +44,30 @@ export function ItemCard({ c }: { c: Card }) {
   );
 }
 
-// Search + filters. Every card is in the server HTML (so search engines see them all); the filters only hide / show them in the browser.
+// One lesson as a row of the list (Learn and Articles pages): small picture, category + level, title, summary, time and "Read".
+function ItemRow({ c }: { c: Card }) {
+  const t = useT();
+  return (
+    <Link href={'/' + c.kind + '/' + c.slug} className="rw">
+      <Cover c={c} sizes="140px" />
+      <div className="rb">
+        <div className="cmeta"><span className="chip">{c.category}</span>{c.level && <span className={'lvl ' + c.level.toLowerCase()}>{t(c.level)}</span>}</div>
+        <h3>{c.title}</h3>
+        <p>{c.summary}</p>
+      </div>
+      <div className="rm">
+        <span>{t('{n} min read', c.minutes)}</span>
+        {c.kind === 'articles' && c.publishedAt > 0 && <span>{fmtDate(c.publishedAt)}</span>}
+        <span className="go">{t('Read')} <i aria-hidden="true">→</i></span>
+      </div>
+    </Link>
+  );
+}
+
+const FEED_AD_AFTER = 6; // the one ad inside the list sits after the 6th lesson that is on screen, and only when the list is long enough
+
+// Sidebar layout: a sticky left column (search, categories with counts, level, one desktop ad) and a clean list on the right.
+// Every row is in the server HTML (so search engines see them all); the filters only hide / show them in the browser. On a phone the sidebar folds above the list.
 export default function Grid({ items, noun }: { items: Card[]; noun: string }) {
   const t = useT(), searchText = t(noun === 'articles' ? 'Search articles…' : 'Search lessons…');
   const [q, setQ] = useState(''), [cat, setCat] = useState(''), [lvl, setLvl] = useState('');
@@ -52,21 +76,37 @@ export default function Grid({ items, noun }: { items: Card[]; noun: string }) {
   const s = q.trim().toLowerCase();
   const on = (x: Card) => (!cat || x.category === cat) && (!lvl || x.level === lvl) && (!s || (x.title + ' ' + x.summary + ' ' + x.category + ' ' + x.tags.join(' ')).toLowerCase().includes(s));
   const shown = items.filter(on).length;
+  let seen = 0;
   return (
-    <section aria-label={'All ' + noun}>
-      <div className="tools">
+    <section className="dc" aria-label={'All ' + noun}>
+      <aside className="sd">
         <label className="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchText} aria-label={searchText} /></label>
-        {levels.length > 1 && <div className="chips" role="group" aria-label={t('Level')}>{['', ...levels].map((l) => <button key={l || 'all'} type="button" className={'pill' + (lvl === l ? ' on' : '')} onClick={() => setLvl(l)}>{t(l || 'Any level')}</button>)}</div>}
+        {cats.length > 1 && <>
+          <div className="sd-h">{t('Category')}</div>
+          <div className="sd-list" role="group" aria-label={t('Category')}>
+            <button type="button" className={'sd-i' + (!cat ? ' on' : '')} onClick={() => setCat('')}>{t('All')} <b>{items.length}</b></button>
+            {cats.map(([n, k]) => <button key={n} type="button" className={'sd-i' + (cat === n ? ' on' : '')} onClick={() => setCat(cat === n ? '' : n)}>{n} <b>{k}</b></button>)}
+          </div>
+        </>}
+        {levels.length > 1 && <>
+          <div className="sd-h">{t('Level')}</div>
+          <div className="sd-lv" role="group" aria-label={t('Level')}>{['', ...levels].map((l) => <button key={l || 'all'} type="button" className={'pill' + (lvl === l ? ' on' : '')} onClick={() => setLvl(l)}>{t(l || 'Any level')}</button>)}</div>
+        </>}
+        <AdSlot kind="side" />
+      </aside>
+      <div className="rows">
+        {items.map((c) => {
+          const vis = on(c); if (vis) seen++;
+          return (
+            <Fragment key={c.kind + c.slug}>
+              <div hidden={!vis} className="rcell"><ItemRow c={c} /></div>
+              {vis && seen === FEED_AD_AFTER && shown > FEED_AD_AFTER + 1 && <AdSlot kind="feed" />}
+            </Fragment>
+          );
+        })}
+        {shown === 0 && <p className="empty">{t('Nothing matches your search. Try another word or clear the filters.')}</p>}
       </div>
-      {cats.length > 1 && <div className="chips" role="group" aria-label={t('Category')}>
-        <button type="button" className={'pill' + (!cat ? ' on' : '')} onClick={() => setCat('')}>{t('All')} <b>{items.length}</b></button>
-        {cats.map(([n, k]) => <button key={n} type="button" className={'pill' + (cat === n ? ' on' : '')} onClick={() => setCat(cat === n ? '' : n)}>{n} <b>{k}</b></button>)}
-      </div>}
-      <div className="grid">
-        {items.map((c) => <div key={c.kind + c.slug} hidden={!on(c)} className="cell"><ItemCard c={c} /></div>)}
-      </div>
-      {shown === 0 && <p className="empty">{t('Nothing matches your search. Try another word or clear the filters.')}</p>}
     </section>
   );
 }

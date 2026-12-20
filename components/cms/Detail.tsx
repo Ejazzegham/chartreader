@@ -9,12 +9,15 @@ import { Inline } from './Rich';
 import Zoom from './Zoom';
 import Enhance from './Enhance';
 import { LangBar, T } from './lang';
+import AdSlot from './AdSlot';
 
 // One reading page, for a lesson (/learn/<name>) and for an article (/articles/<name>).
 export default function Detail({ kind, d }: { kind: 'learn' | 'articles'; d: D }) {
   const { item, related, prev, next } = d;
   const lesson = kind === 'learn', toc = headings(item.blocks).filter((h) => h.level === 2);
   const url = `${SITE_URL}/${kind}/${item.slug}`;
+  // Ads: one between two sections near the middle (needs 3+ sections), one before the key takeaways of a long page (5+ sections), one in the desktop sidebar.
+  const h2s = item.blocks.filter((b) => b.type === 'h2'), midAd = h2s.length >= 3 ? h2s[Math.floor(h2s.length / 2)] : null;
   const ld = [
     {
       '@context': 'https://schema.org', '@type': 'Article', headline: item.title, description: item.summary, mainEntityOfPage: url,
@@ -50,7 +53,8 @@ export default function Detail({ kind, d }: { kind: 'learn' | 'articles'; d: D }
           {item.cover && <figure className="cover-lg"><Img p={{ ...item.cover, caption: '' }} alt={item.title} eager /></figure>}
           <div className="layout">
             <div className="cms-prose">
-              <Blocks blocks={item.blocks} />
+              <Blocks blocks={item.blocks} ads={midAd ? { [midAd.id]: <AdSlot kind="article" /> } : undefined} />
+              {h2s.length >= 5 && <AdSlot kind="end" />}
               {!!item.takeaways?.length && (
                 <section className="take"><h2><T>Key takeaways</T></h2><ul>{item.takeaways.map((t) => <li key={t}><Inline text={t} /></li>)}</ul></section>
               )}
@@ -62,6 +66,7 @@ export default function Detail({ kind, d }: { kind: 'learn' | 'articles'; d: D }
                 <nav className="cms-toc" aria-label="On this page"><b><T>On this page</T></b>{toc.map((h) => <a key={h.id} href={'#' + h.id}>{h.text}</a>)}</nav>
               )}
               <div className="cta"><b><T>Practise it on a live chart</T></b><p><T>Run the analysis on forex, crypto or Deriv, and rehearse on a demo account first.</T></p><Link href="/analysis" className="btn"><T>Open PoiReader</T></Link></div>
+              <AdSlot kind="side" />
             </aside>
           </div>
           {lesson && (prev || next) && (

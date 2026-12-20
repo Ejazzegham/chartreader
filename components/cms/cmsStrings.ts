@@ -73,6 +73,7 @@ const ROWS: [string, string, string, string, string, string][] = [
   ['Read article', 'مضمون پڑھیں', 'लेख पढ़ें', 'Artikel lezen', 'اقرأ المقال', 'Leer artículo'],
   ['Read', 'پڑھیں', 'पढ़ें', 'Lezen', 'اقرأ', 'Leer'],
   ['Search articles…', 'مضامین تلاش کریں…', 'लेख खोजें…', 'Zoek artikelen…', 'ابحث في المقالات…', 'Buscar artículos…'],
+  ['Advertisement', 'اشتہار', 'विज्ञापन', 'Advertentie', 'إعلان', 'Publicidad'],
   ['Search lessons…', 'اسباق تلاش کریں…', 'पाठ खोजें…', 'Zoek lessen…', 'ابحث في الدروس…', 'Buscar lecciones…'],
   ['Level', 'سطح', 'स्तर', 'Niveau', 'المستوى', 'Nivel'],
   ['Any level', 'کوئی بھی سطح', 'कोई भी स्तर', 'Elk niveau', 'أي مستوى', 'Cualquier nivel'],

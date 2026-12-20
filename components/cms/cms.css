@@ -269,3 +269,57 @@ html[lang="ur"] .langbar p, html[lang="ur"] .langbar h2 { line-height: 1.9; }
 
 @media print { .cms-top, .cms-progress, .side, .cms-foot, .pn, .more, .pagew { display: none !important; } .cms { background: #fff; color: #111; } .cms-prose, .cms-prose h2, .cms-prose h3, .hero h1 { color: #111; } .layout { display: block; } }
 @media (prefers-reduced-motion: reduce) { .cms * { transition: none !important; animation: none !important; } }
+
+/* ---------- Learn / Articles list: sidebar layout (sticky left column + clean list) ---------- */
+.dc { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; align-items: start; margin: 4px 0 28px; }
+.sd { position: sticky; top: 96px; max-height: calc(100vh - 112px); overflow-y: auto; display: flex; flex-direction: column; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid #2563EB; border-radius: var(--r); box-shadow: var(--shadow); }
+.sd .search { flex: none; height: 42px; margin-bottom: 14px; background: var(--panel2); }
+.sd-h { font-size: 11px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: var(--dim); padding: 4px 10px 8px; }
+.sd-list { display: flex; flex-direction: column; gap: 2px; margin-bottom: 14px; }
+.sd-i { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; font: inherit; font-size: 14px; font-weight: 600; text-align: left; color: var(--body); background: none; border: 0; border-left: 2px solid transparent; border-radius: 0 4px 4px 0; padding: 9px 10px; cursor: pointer; transition: background .15s, color .15s; }
+.sd-i b { font-size: 12px; font-weight: 700; color: var(--dim); }
+.sd-i:hover { background: var(--panel2); color: var(--text); }
+.sd-i.on { color: var(--accent); border-left-color: var(--accent); background: rgba(37, 99, 235, .08); font-weight: 700; }
+.sd-i.on b { color: var(--accent); }
+.sd-lv { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; padding: 0 4px; }
+.sd-lv .pill { height: 32px; font-size: 13px; padding: 0 11px; }
+.rows { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.rcell { display: flex; }
+.rw { position: relative; display: grid; grid-template-columns: 148px minmax(0, 1fr) auto; gap: 18px; align-items: center; width: 100%; padding: 12px 18px 12px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); color: inherit; box-shadow: var(--shadow); transition: transform .2s, border-color .2s; }
+.rw:hover { transform: translateY(-2px); border-color: var(--accent); }
+.rw .cover { aspect-ratio: 16 / 10; border-radius: 4px; }
+.rw .cover.ph span { font-size: 22px; letter-spacing: 3px; }
+.rw .cmeta { margin-bottom: 6px; }
+.rw h3 { margin: 0 0 4px; font-size: 17.5px; line-height: 1.3; letter-spacing: -.2px; color: var(--text); }
+.rw p { margin: 0; color: var(--dim); font-size: 14px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rm { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 13px; color: var(--dim); white-space: nowrap; }
+.rm .go { margin-top: 6px; color: var(--accent); font-weight: 700; }
+.rm .go i { font-style: normal; display: inline-block; transition: transform .2s; }
+.rw:hover .go i { transform: translateX(4px); }
+@media (max-width: 900px) {
+  .dc { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .sd { position: static; max-height: none; padding: 12px; }
+  .sd-list { flex-direction: row; overflow-x: auto; gap: 8px; padding-bottom: 6px; margin-bottom: 8px; }
+  .sd-i { width: auto; flex: none; gap: 6px; border: 1px solid var(--line); border-radius: var(--r); padding: 0 12px; height: 36px; white-space: nowrap; }
+  .sd-i.on { border-color: var(--accent); }
+  .rw { grid-template-columns: 104px minmax(0, 1fr); gap: 14px; padding: 10px; }
+  .rw .cover.ph span { font-size: 16px; }
+  .rw h3 { font-size: 16px; } .rw p { -webkit-line-clamp: 2; font-size: 13.5px; }
+  .rm { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; padding-top: 2px; } .rm .go { margin-top: 0; margin-left: auto; }
+}
+.cms[dir="rtl"] .rw, .cms[dir="rtl"] .sd-i { direction: ltr; text-align: left; }
+html[lang="ur"] .rw h3 { line-height: 1.8; letter-spacing: 0; } html[lang="ur"] .rw p { line-height: 2; }
+
+/* ---------- ads: few, labelled, with reserved space; they fold away when Google has nothing to show ---------- */
+.ad { display: flex; flex-direction: column; gap: 6px; margin: 28px 0; padding: 10px 12px 12px; background: var(--panel2); border: 1px solid var(--hair); border-radius: var(--r); overflow: hidden; clear: both; }
+.ad small { font-size: 10.5px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--dim); text-align: center; }
+.ad ins { min-height: 100px; }
+.ad:has(ins[data-ad-status="unfilled"]) { display: none; }
+.ad-article ins, .ad-end ins { min-height: 250px; }
+.ad-side { display: none; margin: 14px 0 0; padding: 8px; }
+.ad-side ins { min-height: 250px; }
+.rows > .ad { margin: 6px 0; }
+@media (min-width: 1001px) and (min-height: 820px) { .ad-side { display: flex; } } /* the sidebar ad only shows where the screen is tall enough that it never crowds the menu */
+.cms-prose .ad { margin: 36px 0; }
+@media (max-width: 700px) { .ad-article ins, .ad-end ins { min-height: 280px; } }
+@media print { .ad { display: none !important; } }

@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from 'react';
 import type { Block, Pic } from '../../site/cms';
 import { imgUrl, headings } from '../../site/cms';
 import { Inline, Paragraphs } from './Rich';
@@ -14,12 +15,8 @@ export function Img({ p, eager, alt }: { p: Pic & { w?: number; h?: number }; ea
 const ICON: Record<string, string> = { tip: 'M9 21h6M12 3a6 6 0 0 0-4 10.5V17h8v-3.5A6 6 0 0 0 12 3z', warning: 'M12 3l10 18H2L12 3zM12 10v5M12 18v.5', note: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 11v6M12 7.5v.5' };
 const LABEL: Record<string, string> = { tip: 'Tip', warning: 'Warning', note: 'Note' };
 
-export default function Blocks({ blocks }: { blocks: Block[] }) {
-  const ids = Object.fromEntries(headings(blocks).map((h) => [h.blockId, h.id]));
-  return (
-    <>
-      {blocks.map((b) => {
-        switch (b.type) {
+function one(b: Block, ids: Record<string, string>): ReactNode {
+  switch (b.type) {
           case 'h2': return <h2 key={b.id} id={ids[b.id]}><a className="anchor" href={'#' + ids[b.id]} aria-label="Link to this section">#</a>{b.text}</h2>;
           case 'h3': return <h3 key={b.id} id={ids[b.id]}>{b.text}</h3>;
           case 'p': return <Paragraphs key={b.id} text={b.text} />;
@@ -46,8 +43,15 @@ export default function Blocks({ blocks }: { blocks: Block[] }) {
           );
           case 'quote': return <blockquote key={b.id}><Paragraphs text={b.text} />{b.cite && <cite>{b.cite}</cite>}</blockquote>;
           default: return null;
-        }
-      })}
+  }
+}
+
+// `ads` puts a ready-made node (an ad) in front of the block with that id.
+export default function Blocks({ blocks, ads }: { blocks: Block[]; ads?: Record<string, ReactNode> }) {
+  const ids = Object.fromEntries(headings(blocks).map((h) => [h.blockId, h.id]));
+  return (
+    <>
+      {blocks.map((b) => <Fragment key={b.id}>{ads?.[b.id]}{one(b, ids)}</Fragment>)}
     </>
   );
 }
