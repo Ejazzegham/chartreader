@@ -11,6 +11,7 @@ import Zoom from './Zoom';
 import Enhance from './Enhance';
 import { LangBar, T } from './lang';
 import AdSlot from './AdSlot';
+import IntroText from './IntroText';
 
 const ico = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
 
@@ -48,8 +49,8 @@ export default function Detail({ kind, d }: { kind: 'learn' | 'articles'; d: D }
           <header className={'mast' + (item.cover ? ' has-cover' : '')}>
             <div className="mast-txt">
               <div className="cmeta"><span className="chip">{item.category}</span>{item.level && <Level level={item.level} />}</div>
-              <h1>{item.title}</h1>
-              {item.summary && <p className="lede">{item.summary}</p>}
+              <h1><IntroText slug={item.slug} i={0} en={item.title} /></h1>
+              {item.summary && <p className="lede"><IntroText slug={item.slug} i={1} en={item.summary} /></p>}
               <div className="byline">
                 {!lesson && <span><b>{item.author || 'PoiReader Team'}</b></span>}
                 {item.publishedAt > 0 && <span><svg {...ico}><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg><time dateTime={new Date(item.publishedAt).toISOString()}>{fmtDate(item.publishedAt)}</time></span>}
