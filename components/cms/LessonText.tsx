@@ -26,6 +26,7 @@ import { FOREX_ES } from '../../site/forex-es';
 import { FOREX_NL } from '../../site/forex-nl';
 import { FOREX_HI } from '../../site/forex-hi';
 import { FOREX_AR } from '../../site/forex-ar';
+import { ICT_PAIRS } from '../../site/ict-bodies';
 
 // English string -> translation for each language, built by walking the translation next to the English lesson.
 const build = (...lessons: [any, any][]) => {
@@ -38,11 +39,11 @@ const build = (...lessons: [any, any][]) => {
   return m;
 };
 const MAPS: Record<string, Map<string, string>> = {
-  ur: build([INTRO_FOREX, FOREX_UR], [INTRO_CRYPTO, CRYPTO_UR], [INTRO_DERIV, DERIV_UR], [INTRO_INDICES, INDICES_UR]),
-  hi: build([INTRO_FOREX, FOREX_HI], [INTRO_CRYPTO, CRYPTO_HI], [INTRO_DERIV, DERIV_HI], [INTRO_INDICES, INDICES_HI]),
-  es: build([INTRO_FOREX, FOREX_ES], [INTRO_CRYPTO, CRYPTO_ES], [INTRO_DERIV, DERIV_ES], [INTRO_INDICES, INDICES_ES]),
-  nl: build([INTRO_FOREX, FOREX_NL], [INTRO_CRYPTO, CRYPTO_NL], [INTRO_DERIV, DERIV_NL], [INTRO_INDICES, INDICES_NL]),
-  ar: build([INTRO_FOREX, FOREX_AR], [INTRO_CRYPTO, CRYPTO_AR], [INTRO_DERIV, DERIV_AR], [INTRO_INDICES, INDICES_AR]),
+  ur: build([INTRO_FOREX, FOREX_UR], [INTRO_CRYPTO, CRYPTO_UR], [INTRO_DERIV, DERIV_UR], [INTRO_INDICES, INDICES_UR], ...ICT_PAIRS.ur),
+  hi: build([INTRO_FOREX, FOREX_HI], [INTRO_CRYPTO, CRYPTO_HI], [INTRO_DERIV, DERIV_HI], [INTRO_INDICES, INDICES_HI], ...ICT_PAIRS.hi),
+  es: build([INTRO_FOREX, FOREX_ES], [INTRO_CRYPTO, CRYPTO_ES], [INTRO_DERIV, DERIV_ES], [INTRO_INDICES, INDICES_ES], ...ICT_PAIRS.es),
+  nl: build([INTRO_FOREX, FOREX_NL], [INTRO_CRYPTO, CRYPTO_NL], [INTRO_DERIV, DERIV_NL], [INTRO_INDICES, INDICES_NL], ...ICT_PAIRS.nl),
+  ar: build([INTRO_FOREX, FOREX_AR], [INTRO_CRYPTO, CRYPTO_AR], [INTRO_DERIV, DERIV_AR], [INTRO_INDICES, INDICES_AR], ...ICT_PAIRS.ar),
 };
 
 const swap = (v: any, m: Map<string, string>): any =>

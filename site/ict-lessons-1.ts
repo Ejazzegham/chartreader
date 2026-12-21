@@ -1,23 +1,9 @@
 import type { Article } from './articles';
 import { pic, cover, slugs, rel, WARN } from './ict-shared';
+import { ICT_01 } from './ict-lesson-01';
 
 export const ICT_1: Article[] = [
-  {
-    slug: slugs[0], title: 'ICT Lesson 1: What Is ICT and How Price Really Moves', method: 'ICT', level: 'Beginner', minutes: 7,
-    cover: cover('ict-01-overview', 'Simulated candlestick chart with numbered sell-side liquidity, order block, fair value gap and buy-side liquidity'),
-    description: 'Start the ICT A to Z course: what Inner Circle Trader means, the core ideas of liquidity and imbalance, the five questions of every setup and how to study.',
-    intro: 'ICT stands for Inner Circle Trader. It is the teaching name of Michael J. Huddleston, who shared a style of reading price charts that many retail traders now study. This first lesson is the map of the whole course. You will learn the two big ideas behind ICT, the five questions you ask before any trade, and how to study so that the ideas become a skill instead of a pile of new words.',
-    sections: [
-      { h: 'What ICT is', p: ['ICT is a discretionary price-action method. Discretionary means you make decisions by reading the chart, not by following a fixed indicator that prints buy and sell arrows. You look at highs, lows, candles, time of day and the places where other traders are likely to have left orders.', 'The method is closely related to Smart Money Concepts, and many of the words overlap. The names are less important than the logic behind them, and the logic is simple enough to learn in twelve lessons.'] },
-      { h: 'Big idea one: liquidity', p: ['Every trade needs someone on the other side. Large traders cannot buy a huge amount in one click without moving the price against themselves, so they look for places where many orders are waiting. The most obvious places are just above old highs and just below old lows, because that is where many traders put their stop losses and where breakout traders place entries.', 'ICT calls these piles of orders liquidity. The idea is that price is often pulled toward them, takes them, and then moves in the real direction. Nobody outside the market can prove who is behind a particular move, so treat this as a useful model of behaviour and not as a fact about any one trade.'], parts: [{ img: pic('ict-01-overview', 'Chart showing liquidity, order block and fair value gap in sequence', 'Read it left to right: sweep the low, rally with a gap, head for the next pool of stops.') }] },
-      { h: 'Big idea two: imbalance', p: ['Sometimes price moves so fast that one side hardly trades at all. The chart is left with a thin area, where few orders were matched. ICT calls this an imbalance, and its simplest form is the fair value gap. The idea is that price often returns later to trade in that thin area, which gives you a place to plan an entry.', 'Order blocks, which you will meet in Lesson 4, are another footprint of the same kind of fast move.'] },
-      { h: 'The five questions', p: ['Every lesson in this course adds one tool, and the tools join into five questions. Ask them in order and skip the trade if any answer is unclear.'], list: ['Bias: which way is the higher timeframe going?', 'Liquidity: where are the stops above and below price?', 'Time: are we inside a killzone, a busy window of the day?', 'Shift: after a sweep, did structure break in the other direction?', 'Entry: is there a gap or block to enter, with a clear stop and target?'], parts: [{ img: pic('ict-01-map', 'Five step map of an ICT trade: bias, liquidity, time, shift, entry', 'The five questions. One "no" means no trade.') }] },
-      { h: 'What ICT is not', p: ['ICT is not a guaranteed system and it is not a shortcut to profit. Two traders can mark the same chart differently, and a perfect-looking setup can still lose. The method gives you a structured way to find trades and, more importantly, to decide when to stay out.', 'Be careful of social media examples. People show the winners and rarely the losers. Judge the method only on your own records.'] },
-      { h: 'How to study this course', list: ['Read one lesson at a time and do not rush.', 'After each lesson, find the idea on at least ten past examples on a real chart.', 'Take screenshots and write one sentence about each.', 'Use a demo account until your results are steady.'], parts: [{ callout: WARN }] },
-    ],
-    takeaways: ['ICT is a way of reading price, not a guarantee of profit.', 'Stops collect above highs and below lows. That is liquidity.', 'Fast moves leave gaps and blocks that price may revisit.', 'Ask the five questions in order, and skip the trade if one answer is unclear.'],
-    related: rel(0),
-  },
+  ICT_01, // deep version, see ict-lesson-01.ts
   {
     slug: slugs[1], title: 'ICT Lesson 2: Market Structure, Highs, Lows and Breaks', method: 'ICT', level: 'Beginner', minutes: 7,
     cover: cover('ict-02-uptrend', 'Simulated uptrend with labelled higher highs and higher lows'),
