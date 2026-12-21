@@ -37,7 +37,7 @@ function one(b: Block, ids: Record<string, string>): ReactNode {
           }
           case 'callout': return (
             <aside key={b.id} className={'callout ' + b.tone} role="note">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICON[b.tone]} /></svg>
+              <span className="ci"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICON[b.tone]} /></svg></span>
               <div><strong>{b.title || LABEL[b.tone]}</strong><Paragraphs text={b.text} /></div>
             </aside>
           );

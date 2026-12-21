@@ -26,7 +26,7 @@ export default async function LearnPage() {
           { icon: 'gift', title: 'Free to read', sub: 'No account needed' },
         ]} />
       <main className="in">
-        <LangBar />
+        <div className="toolbar"><LangBar compact /></div>
         <Grid items={items} noun="lessons" />
         <p className="note">{LEARN_DISCLAIMER}</p>
       </main>

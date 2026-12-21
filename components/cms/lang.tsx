@@ -48,8 +48,19 @@ export function LangSync() {
 }
 
 // The language panel at the top of the page: same six languages and the same wording as the How to Use page.
-export function LangBar() {
+export function LangBar({ compact }: { compact?: boolean }) {
   const lang = useLang(), t = useT();
+  if (compact) {
+    // one slim line: globe + the six languages as a switch
+    return (
+      <div className="langbar compact" role="group" aria-label={t('Change language')}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9s1.3-6.3 3.9-9z" /></svg>
+        <div className="lg-l">
+          {CMS_LANGS.map((l) => <button key={l.code} type="button" className={'lg-b' + (lang === l.code ? ' on' : '')} aria-pressed={lang === l.code} onClick={() => setLang(l.code)}>{l.name}</button>)}
+        </div>
+      </div>
+    );
+  }
   return (
     <section className="langbar" aria-label={t('Change language')}>
       <div className="lg-h">

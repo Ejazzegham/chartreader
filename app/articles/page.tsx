@@ -27,7 +27,7 @@ export default async function ArticlesPage() {
           { icon: 'gift', title: 'Free to read', sub: 'No account needed' },
         ]} />
       <main className="in">
-        <LangBar />
+        <div className="toolbar"><LangBar compact /></div>
         {lead ? (
           <>
             <Link href={'/articles/' + lead.slug} className="lead">

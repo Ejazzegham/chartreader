@@ -6,15 +6,18 @@ import Blocks, { Img } from './Blocks';
 import { Header, Footer } from './Chrome';
 import { ItemCard } from './Grid';
 import { Inline } from './Rich';
+import Level from './Level';
 import Zoom from './Zoom';
 import Enhance from './Enhance';
 import { LangBar, T } from './lang';
 import AdSlot from './AdSlot';
 
+const ico = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
+
 // One reading page, for a lesson (/learn/<name>) and for an article (/articles/<name>).
 export default function Detail({ kind, d }: { kind: 'learn' | 'articles'; d: D }) {
   const { item, related, prev, next } = d;
-  const lesson = kind === 'learn', toc = headings(item.blocks).filter((h) => h.level === 2);
+  const lesson = kind === 'learn', toc = headings(item.blocks).filter((h) => h.level === 2), hasToc = toc.length > 1;
   const url = `${SITE_URL}/${kind}/${item.slug}`;
   // Ads: one between two sections near the middle (needs 3+ sections), one before the key takeaways of a long page (5+ sections), one in the desktop sidebar.
   const h2s = item.blocks.filter((b) => b.type === 'h2'), midAd = h2s.length >= 3 ? h2s[Math.floor(h2s.length / 2)] : null;
@@ -37,21 +40,39 @@ export default function Detail({ kind, d }: { kind: 'learn' | 'articles'; d: D }
       <div className="cms-progress" aria-hidden="true"><i /></div>
       <main>
         <article className="in detail">
-          <LangBar />
-          <nav className="crumbs" aria-label="Breadcrumb"><Link href="/"><T>Home</T></Link><span>/</span><Link href={'/' + kind}><T>{lesson ? 'Learn' : 'Articles'}</T></Link><span>/</span><b>{item.category}</b></nav>
-          <header className="hero">
-            <div className="cmeta"><span className="chip">{item.category}</span>{item.level && <span className={'lvl ' + item.level.toLowerCase()}><T>{item.level}</T></span>}</div>
-            <h1>{item.title}</h1>
-            {item.summary && <p className="lede">{item.summary}</p>}
-            <div className="byline">
-              {!lesson && <span><b>{item.author || 'PoiReader Team'}</b></span>}
-              {item.publishedAt > 0 && <time dateTime={new Date(item.publishedAt).toISOString()}>{fmtDate(item.publishedAt)}</time>}
-              <span><T n={item.minutes}>{'{n} min read'}</T></span>
-              {lesson && item.updatedAt > 0 && !item.builtIn && <span><T>Updated</T> {fmtDate(item.updatedAt)}</span>}
+          <div className="topline">
+            <nav className="crumbs" aria-label="Breadcrumb"><Link href="/"><T>Home</T></Link><span>/</span><Link href={'/' + kind}><T>{lesson ? 'Learn' : 'Articles'}</T></Link><span>/</span><b>{item.category}</b></nav>
+            <LangBar compact />
+          </div>
+
+          <header className={'mast' + (item.cover ? ' has-cover' : '')}>
+            <div className="mast-txt">
+              <div className="cmeta"><span className="chip">{item.category}</span>{item.level && <Level level={item.level} />}</div>
+              <h1>{item.title}</h1>
+              {item.summary && <p className="lede">{item.summary}</p>}
+              <div className="byline">
+                {!lesson && <span><b>{item.author || 'PoiReader Team'}</b></span>}
+                {item.publishedAt > 0 && <span><svg {...ico}><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg><time dateTime={new Date(item.publishedAt).toISOString()}>{fmtDate(item.publishedAt)}</time></span>}
+                <span><svg {...ico}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg><T n={item.minutes}>{'{n} min read'}</T></span>
+                {lesson && item.updatedAt > 0 && !item.builtIn && <span><svg {...ico}><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4" /></svg><T>Updated</T> {fmtDate(item.updatedAt)}</span>}
+              </div>
             </div>
+            {item.cover && <figure className="mast-fig"><Img p={{ ...item.cover, caption: '' }} alt={item.title} eager /></figure>}
           </header>
-          {item.cover && <figure className="cover-lg"><Img p={{ ...item.cover, caption: '' }} alt={item.title} eager /></figure>}
-          <div className="layout">
+
+          {hasToc && (
+            <details className="toc-m">
+              <summary><T>On this page</T></summary>
+              <div>{toc.map((h) => <a key={h.id} href={'#' + h.id}>{h.text}</a>)}</div>
+            </details>
+          )}
+
+          <div className={'layout' + (hasToc ? '' : ' no-toc')}>
+            {hasToc && (
+              <aside className="rail-l">
+                <nav className="cms-toc" aria-label="On this page"><b><T>On this page</T></b>{toc.map((h) => <a key={h.id} href={'#' + h.id}>{h.text}</a>)}</nav>
+              </aside>
+            )}
             <div className="cms-prose">
               <Blocks blocks={item.blocks} ads={midAd ? { [midAd.id]: <AdSlot kind="article" /> } : undefined} />
               {h2s.length >= 5 && <AdSlot kind="end" />}
@@ -61,14 +82,12 @@ export default function Detail({ kind, d }: { kind: 'learn' | 'articles'; d: D }
               {item.tags.length > 0 && <div className="tags">{item.tags.map((t) => <span key={t}>#{t}</span>)}</div>}
               <p className="note">{LEARN_DISCLAIMER}</p>
             </div>
-            <aside className="side">
-              {toc.length > 1 && (
-                <nav className="cms-toc" aria-label="On this page"><b><T>On this page</T></b>{toc.map((h) => <a key={h.id} href={'#' + h.id}>{h.text}</a>)}</nav>
-              )}
+            <aside className="rail-r">
               <div className="cta"><b><T>Practise it on a live chart</T></b><p><T>Run the analysis on forex, crypto or Deriv, and rehearse on a demo account first.</T></p><Link href="/analysis" className="btn"><T>Open PoiReader</T></Link></div>
               <AdSlot kind="side" />
             </aside>
           </div>
+
           {lesson && (prev || next) && (
             <nav className="pn" aria-label="Lessons">
               {prev ? <Link href={'/learn/' + prev.slug} className="prev"><small><T>← Previous lesson</T></small><span>{prev.title}</span></Link> : <i />}

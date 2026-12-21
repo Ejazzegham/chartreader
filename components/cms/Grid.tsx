@@ -5,6 +5,7 @@ import type { Card } from '../../site/cms';
 import { imgUrl, fmtDate } from '../../site/cms';
 import { useT } from './lang';
 import AdSlot from './AdSlot';
+import Level from './Level';
 
 const hue = (s: string) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 
@@ -30,7 +31,7 @@ export function ItemCard({ c }: { c: Card }) {
       <div className="cbody">
         <div className="cmeta">
           <span className="chip">{c.category}</span>
-          {c.level && <span className={'lvl ' + c.level.toLowerCase()}>{t(c.level)}</span>}
+          {c.level && <Level level={c.level} />}
         </div>
         <h3>{c.title}</h3>
         <p>{c.summary}</p>
@@ -51,7 +52,7 @@ function ItemRow({ c }: { c: Card }) {
     <Link href={'/' + c.kind + '/' + c.slug} className="rw">
       <Cover c={c} sizes="140px" />
       <div className="rb">
-        <div className="cmeta"><span className="chip">{c.category}</span>{c.level && <span className={'lvl ' + c.level.toLowerCase()}>{t(c.level)}</span>}</div>
+        <div className="cmeta"><span className="chip">{c.category}</span>{c.level && <Level level={c.level} />}</div>
         <h3>{c.title}</h3>
         <p>{c.summary}</p>
       </div>
