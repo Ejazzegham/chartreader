@@ -12,6 +12,7 @@ import Enhance from './Enhance';
 import { LangBar, T } from './lang';
 import AdSlot from './AdSlot';
 import IntroText from './IntroText';
+import { LessonBlocks, Tx } from './LessonText';
 
 const ico = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
 
@@ -64,21 +65,21 @@ export default function Detail({ kind, d }: { kind: 'learn' | 'articles'; d: D }
           {hasToc && (
             <details className="toc-m">
               <summary><T>On this page</T></summary>
-              <div>{toc.map((h) => <a key={h.id} href={'#' + h.id}>{h.text}</a>)}</div>
+              <div>{toc.map((h) => <a key={h.id} href={'#' + h.id}>{<Tx text={h.text} />}</a>)}</div>
             </details>
           )}
 
           <div className={'layout' + (hasToc ? '' : ' no-toc')}>
             {hasToc && (
               <aside className="rail-l">
-                <nav className="cms-toc" aria-label="On this page"><b><T>On this page</T></b>{toc.map((h) => <a key={h.id} href={'#' + h.id}>{h.text}</a>)}</nav>
+                <nav className="cms-toc" aria-label="On this page"><b><T>On this page</T></b>{toc.map((h) => <a key={h.id} href={'#' + h.id}>{<Tx text={h.text} />}</a>)}</nav>
               </aside>
             )}
             <div className="cms-prose">
-              <Blocks blocks={item.blocks} ads={midAd ? { [midAd.id]: <AdSlot kind="article" /> } : undefined} />
+              <LessonBlocks blocks={item.blocks} ads={midAd ? { [midAd.id]: <AdSlot kind="article" /> } : undefined} />
               {h2s.length >= 5 && <AdSlot kind="end" />}
               {!!item.takeaways?.length && (
-                <section className="take"><h2><T>Key takeaways</T></h2><ul>{item.takeaways.map((t) => <li key={t}><Inline text={t} /></li>)}</ul></section>
+                <section className="take"><h2><T>Key takeaways</T></h2><ul>{item.takeaways.map((t) => <li key={t}><Tx text={t} /></li>)}</ul></section>
               )}
               {item.tags.length > 0 && <div className="tags">{item.tags.map((t) => <span key={t}>#{t}</span>)}</div>}
               <p className="note">{LEARN_DISCLAIMER}</p>
