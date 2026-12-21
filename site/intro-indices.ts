@@ -79,5 +79,5 @@ export const INTRO_INDICES: Article = {
     'Prices follow exchange hours, and news that arrives while the exchange is closed can cause a gap.',
     'Interest rates, earnings and the economy move indices. Keep size small and plan the stop.',
   ],
-  related: ['introduction-to-deriv-synthetic-indices', 'top-down-analysis', 'risk-management-position-sizing'],
+  related: ['introduction-to-deriv-synthetic-indices', 'price-action-15-multi-timeframe-analysis', 'money-management-01-what-is-money-management'],
 };

@@ -167,5 +167,5 @@ export const INTRO_MARKETS: Article = {
     'Stock indices follow exchange hours and can gap at the open.',
     'Pick one market, practise on a demo account and decide your risk before every trade.',
   ],
-  related: ['top-down-analysis', 'candlestick-patterns', 'risk-management-position-sizing'],
+  related: ['price-action-15-multi-timeframe-analysis', 'price-action-13-candlestick-anatomy', 'money-management-01-what-is-money-management'],
 };

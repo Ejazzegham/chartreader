@@ -71,5 +71,5 @@ export const INTRO_DERIV: Article = {
     'They run 24/7 and can move very fast, so position size and stop losses matter most.',
     'Use the demo account first, and distrust anyone who promises to predict spikes.',
   ],
-  related: ['introduction-to-crypto-trading', 'introduction-to-stock-indices', 'risk-management-position-sizing'],
+  related: ['introduction-to-crypto-trading', 'introduction-to-stock-indices', 'money-management-01-what-is-money-management'],
 };

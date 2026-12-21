@@ -61,7 +61,7 @@ export default function List({ token, kind, refreshKey, onNew, onEdit, onCats }:
         </div>
       ))}
       {rows && rows.length > 0 && shown.length === 0 && <div style={{ color: 'var(--dim)', textAlign: 'center', padding: 20 }}>Nothing matches.</div>}
-      {lesson && <div className="hint">The built-in guides that came with the website (ICT, SMC, Top-Down, Scanner, Candlestick, Chart patterns, VSA, Risk) are not listed here. To replace one, write a lesson with the same web address, for example <b>ict-trading-concepts</b>.</div>}
+      {lesson && <div className="hint">The built-in guides that came with the website (market introductions, ICT, SMC, Price Action and Money Management) are not listed here. To replace one, write a lesson with the same web address, for example <b>ict-trading-concepts</b>.</div>}
       {!lesson && <div className="hint">Published articles appear on the website within about a minute.</div>}
     </div>
   );

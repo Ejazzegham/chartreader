@@ -87,5 +87,5 @@ export const INTRO_FOREX: Article = {
     'A pip is the smallest usual price step, and leverage multiplies both profit and loss.',
     'London and New York are the busiest sessions. Check the news calendar before you trade.',
   ],
-  related: ['introduction-to-crypto-trading', 'top-down-analysis', 'risk-management-position-sizing'],
+  related: ['introduction-to-crypto-trading', 'price-action-15-multi-timeframe-analysis', 'money-management-01-what-is-money-management'],
 };

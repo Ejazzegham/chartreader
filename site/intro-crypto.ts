@@ -74,5 +74,5 @@ export const INTRO_CRYPTO: Article = {
     'The market never closes, so a stop loss matters even more.',
     'Hype, news and Bitcoin’s direction move prices. Scams and exchange problems are real risks.',
   ],
-  related: ['introduction-to-forex-trading', 'introduction-to-deriv-synthetic-indices', 'risk-management-position-sizing'],
+  related: ['introduction-to-forex-trading', 'introduction-to-deriv-synthetic-indices', 'money-management-01-what-is-money-management'],
 };

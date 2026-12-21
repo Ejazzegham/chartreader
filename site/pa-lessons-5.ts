@@ -95,7 +95,7 @@ export const PA_5: Article[] = [
       { h: 'Practice', list: [`Take ten past trades or chart examples and mark the stop where the idea fails, not where it feels comfortable.`, `Measure the risk-to-reward for each and skip any that is below 1 to 2.`, `For a 500 account, calculate the size that risks 1% on three different stop distances.`, `Write down your rules for partial exits and trailing in two sentences.`], parts: [{ callout: WARN }] },
     ],
     takeaways: [`A stop loss marks where your idea is wrong and caps the loss on one trade.`, `Let the chart decide the stop and let your risk decide the position size.`, `A risk-to-reward of at least 1 to 2 lets you profit even when you win fewer than half your trades.`, `Never move a stop further away and plan your exit method before you enter.`],
-    related: rel2(10, 'risk-management-position-sizing'),
+    related: rel2(10, 'money-management-01-what-is-money-management'),
   },
   {
     slug: slugs2[11], title: 'Price Action Lesson 24: Your Trading Plan and Journal', method: 'Price Action', level: 'Intermediate', minutes: 8,
@@ -114,6 +114,6 @@ export const PA_5: Article[] = [
       { h: 'Practice', list: [`Write your five questions and a one-page checklist.`, `Choose two setups from this course and describe their exact rules in your own words.`, `Create a journal sheet with the fields from this lesson and record at least twenty demo trades.`, `After twenty trades, calculate your win rate, average win, average loss and expectancy.`], parts: [{ callout: WARN }] },
     ],
     takeaways: [`A written plan replaces emotion with a checklist: trend, zone, trigger, stop and target.`, `Trade a small number of setups you understand well.`, `Record every trade in a journal and measure the win rate, the average win, the average loss and the expectancy.`, `Prove that you can follow your rules on a demo account before you risk real money.`],
-    related: rel2(11, 'risk-management-position-sizing'),
+    related: rel2(11, 'money-management-01-what-is-money-management'),
   },
 ];

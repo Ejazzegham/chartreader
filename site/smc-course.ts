@@ -24,7 +24,7 @@ const SLUG_BY_ID: Record<string, string> = {
   models: 'entry-models', sltp: 'stop-loss-take-profit', risk: 'risk-management-position-sizing', trade: 'pre-trade-checklist-full-trade', mind: 'psychology-backtesting-mistakes', app: 'using-the-smc-tab',
 };
 const lessonSlugs = [...SMC_LESSONS.map((l, i) => `smc-${two(i + 1)}-${SLUG_BY_ID[l.id] || slugify(l.title.replace(/^\d+\.\s*/, ''))}`), 'smc-19-glossary-a-to-z'];
-const related = (i: number) => [lessonSlugs[(i + 1) % lessonSlugs.length], lessonSlugs[(i + lessonSlugs.length - 1) % lessonSlugs.length], 'risk-management-position-sizing'];
+const related = (i: number) => [lessonSlugs[(i + 1) % lessonSlugs.length], lessonSlugs[(i + lessonSlugs.length - 1) % lessonSlugs.length], 'money-management-01-what-is-money-management'];
 
 const lessons: Article[] = SMC_LESSONS.map((l, i) => {
   const [first, ...rest] = l.blocks;

@@ -122,7 +122,7 @@ export default function Editor({ token, initial, cats, onClose }: { token: strin
           <div className="card stack">
             <b>Details</b>
             <Field label="Category" hint="Pages with the same category are grouped and filtered together.">
-              <input value={d.category} list="cm-cats" onChange={(e) => patch({ category: e.target.value })} placeholder={lesson ? 'ICT, SMC, Risk …' : 'Markets, Psychology …'} maxLength={40} />
+              <input value={d.category} list="cm-cats" onChange={(e) => patch({ category: e.target.value })} placeholder={lesson ? 'ICT, SMC, Money Management …' : 'Markets, Psychology …'} maxLength={40} />
               <datalist id="cm-cats">{cats.map((c) => <option key={c} value={c} />)}</datalist>
             </Field>
             {lesson ? (
