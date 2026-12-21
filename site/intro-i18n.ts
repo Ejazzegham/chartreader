@@ -4,10 +4,10 @@ type Tx = Record<'ur' | 'hi' | 'nl' | 'ar' | 'es', [string, string]>;
 export const INTRO_TX: Record<string, Tx> = {
   'introduction-to-forex-trading': {
     ur: ['فاریکس ٹریڈنگ کا تعارف: کرنسی جوڑے، پِپس اور سیشنز', 'فاریکس مارکیٹ کے لیے ابتدائی رہنما: کرنسی جوڑوں کی قیمت کیسے لکھی جاتی ہے، پِپ کیا ہے، مارکیٹ کب کھلتی ہے، قیمتوں کو کیا چیز حرکت دیتی ہے اور محفوظ آغاز کیسے کریں۔'],
-    hi: ['फ़ॉरेक्स ट्रेडिंग का परिचय: करेंसी पेयर, पिप और सेशन', 'फ़ॉरेक्स (विदेशी मुद्रा) वह बाज़ार है जहाँ एक मुद्रा को दूसरी से बदला जाता है। यह दुनिया का सबसे बड़ा वित्तीय बाज़ार है, जहाँ रोज़ खरबों डॉलर का लेन-देन होता है। कोई भी ट्रेड लगाने से पहले करेंसी पेयर, पिप और ट्रेडिंग सेशन को समझें।'],
-    nl: ['Introductie tot forex-handel: valutaparen, pips en sessies', 'Forex (foreign exchange) is de markt waar de ene valuta voor de andere wordt geruild. Het is de grootste financiële markt ter wereld, met dagelijks biljoenen dollars aan omzet. Leer eerst wat valutaparen, pips en handelssessies zijn voordat je een trade opent.'],
-    ar: ['مقدمة في تداول الفوركس: أزواج العملات والنقاط والجلسات', 'الفوركس (سوق الصرف الأجنبي) هو السوق الذي تُستبدل فيه عملة بأخرى. وهو أكبر سوق مالي في العالم، إذ تُتداول فيه تريليونات الدولارات يوميًا. افهم أزواج العملات والنقاط وجلسات التداول قبل أن تفتح أي صفقة.'],
-    es: ['Introducción al trading de forex: pares de divisas, pips y sesiones', 'Forex (mercado de divisas) es donde se cambia una moneda por otra. Es el mercado financiero más grande del mundo, con billones de dólares negociados cada día. Antes de abrir una operación, aprende qué son los pares de divisas, los pips y las sesiones.'],
+    hi: ['फ़ॉरेक्स ट्रेडिंग का परिचय: करेंसी पेयर, पिप और सेशन', 'फ़ॉरेक्स बाज़ार की शुरुआती गाइड: करेंसी पेयर का भाव कैसे लिखा जाता है, पिप क्या है, बाज़ार कब खुलता है, भाव किससे चलते हैं और सुरक्षित शुरुआत कैसे करें।'],
+    nl: ['Introductie tot forex-handel: valutaparen, pips en sessies', 'Een beginnersgids voor de forexmarkt: hoe valutaparen worden genoteerd, wat een pip is, wanneer de markt open is, wat koersen beweegt en hoe je veilig begint.'],
+    ar: ['مقدمة في تداول الفوركس: أزواج العملات والنقاط والجلسات', 'دليل المبتدئين إلى سوق الفوركس: كيف تُسعَّر أزواج العملات، وما هي النقطة، ومتى يفتح السوق، وما الذي يحرك الأسعار، وكيف تبدأ بأمان.'],
+    es: ['Introducción al trading de forex: pares de divisas, pips y sesiones', 'Guía para principiantes del mercado forex: cómo se cotizan los pares, qué es un pip, cuándo abre el mercado, qué mueve los precios y cómo empezar con seguridad.'],
   },
   'introduction-to-crypto-trading': {
     ur: ['کرپٹو ٹریڈنگ کا تعارف: کوائنز، ایکسچینجز اور رسک', 'بٹ کوائن اور ایتھیریم جیسی کرپٹو کرنسیاں ڈیجیٹل اثاثے ہیں جو کسی مرکزی بینک کے بجائے بلاک چین پر چلتی ہیں۔ یہ مارکیٹ ہر وقت کھلی رہتی ہے اور قیمتیں تیزی سے بدل سکتی ہیں، اسی لیے اس میں خطرہ بھی زیادہ ہے۔ حکمتِ عملی سیکھنے سے پہلے اس کی بنیاد سمجھیں۔'],
