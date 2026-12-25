@@ -1,3 +1,4 @@
+import AdScript from '../../../components/AdScript';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getArticle, imgUrl } from '../../../site/cms';
@@ -23,5 +24,5 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 export default async function ArticlePage({ params }: P) {
   const d = await getArticle((await params).slug);
   if (!d) notFound();
-  return <Detail kind="articles" d={d} />;
+  return <><AdScript /><Detail kind="articles" d={d} /></>;
 }

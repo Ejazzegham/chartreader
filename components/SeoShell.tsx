@@ -33,6 +33,7 @@ export default function SeoShell({ route }: { route: SiteRoute }) {
         ) : (
           <>
             <p>{route.lead}</p>
+            {route.more?.map((p) => <p key={p}>{p}</p>)}
             {route.points && <ul>{route.points.map((p) => <li key={p}>{p}</li>)}</ul>}
             {!route.slug && <p>{en.about.disc}</p>}
           </>

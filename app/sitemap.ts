@@ -1,10 +1,10 @@
 import type { MetadataRoute } from 'next';
-import { ROUTES, SITE_URL } from '../site/routes';
+import { ROUTES, SITE_URL, PRIVATE_SLUGS } from '../site/routes';
 import { listLessons, listArticles } from '../site/cms';
 
 export const revalidate = 300; // new lessons and articles from the admin panel are added to the sitemap within a few minutes
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const pages = ROUTES.map((r) => ({ url: SITE_URL + '/' + r.slug, changeFrequency: 'weekly' as const, priority: r.slug ? 0.7 : 1 }));
+  const pages = ROUTES.filter((r) => !PRIVATE_SLUGS.includes(r.slug)).map((r) => ({ url: SITE_URL + '/' + r.slug, changeFrequency: 'weekly' as const, priority: r.slug ? 0.7 : 1 }));
   const legal = ['privacy', 'terms', 'disclaimer'].map((s) => ({ url: `${SITE_URL}/${s}`, changeFrequency: 'yearly' as const, priority: 0.3 }));
   const [lessons, articles] = await Promise.all([listLessons(), listArticles()]);
   const at = (c: { updatedAt: number }) => (c.updatedAt ? new Date(c.updatedAt) : undefined);

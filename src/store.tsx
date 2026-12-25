@@ -20,7 +20,7 @@ import { Position, Closed, openPosition as newPosition, closeLots, setLevels as 
 import { NAV } from './nav';
 import { useCreditEngine, CreditsApi } from './creditsEngine';
 import { Vibration, AppState, Platform } from 'react-native';
-import { tabForPath, pathForTab } from '../site/routes';
+import { tabForPath, pathForTab, PRIVATE_SLUGS } from '../site/routes';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, sendPasswordResetEmail, reauthenticateWithCredential, EmailAuthProvider, updatePassword, verifyBeforeUpdateEmail, deleteUser, sendEmailVerification, GoogleAuthProvider, signInWithCredential, getAdditionalUserInfo } from 'firebase/auth';
 import { googleIdToken } from './google';
 import type { User } from 'firebase/auth';
@@ -149,6 +149,17 @@ export function Provider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   // Website: every page has its own address (/markets, /about ...). The tab number and the address of the browser stay in step (back / forward buttons work too).
   const [tab, setTabRaw] = useState(() => (Platform.OS === 'web' && typeof window !== 'undefined') ? tabForPath(window.location.pathname) : 0);
+  // The text under the app belongs to the page that was opened first: show it only there. No ad requests on private pages.
+  const [firstPath] = useState(() => (Platform.OS === 'web' && typeof window !== 'undefined') ? window.location.pathname : '');
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const slug = (pathForTab(tab) ?? window.location.pathname).slice(1);
+    const hidden = PRIVATE_SLUGS.includes(slug);
+    document.documentElement.classList.toggle('with-text', !hidden && '/' + slug === firstPath);
+    const w = window as any;
+    (w.adsbygoogle = w.adsbygoogle || []).pauseAdRequests = hidden ? 1 : 0;
+    window.scrollTo(0, 0);
+  }, [tab]);
   const setTab = (i: number) => {
     setTabRaw(i);
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;

@@ -52,7 +52,7 @@ html[lang="ur"] body { line-height: 1.9; }
 html[lang="ur"] #root *:not([style*="font-family"]) { line-height: 1.85 !important; }
 html[lang="ur"] .seo p, html[lang="ur"] .seo li { line-height: 2.1; }
 
-/* The text page (#seo-shell) stays in the HTML for search engines and AdSense, but it is no longer drawn on screen before the splash.
-   This is the standard "visually hidden" pattern, so screen readers and crawlers still read it. The app removes it once it is up,
-   and a <noscript> rule in SeoShell.tsx shows it again for visitors who have JavaScript turned off. */
-#seo-shell { position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important; }
+/* Public pages: the app fills the first screen and the page text is visible below it (scroll down). Nothing is hidden. */
+html.with-text #root { position: relative; inset: auto; height: 100vh; height: 100dvh; }
+/* Private pages have no public text to show. */
+html:not(.with-text) #seo-shell { display: none; }

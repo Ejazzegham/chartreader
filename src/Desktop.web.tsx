@@ -130,9 +130,9 @@ function TopNav() {
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', minWidth: 'auto' } as any}>
           <Pressable ref={logoRef} onPress={() => setTab(0)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, cursor: 'pointer' } as any}>
             <LogoMark size={40} radius={0} bare />
-            {L.full >= 350 && <View>
+            {L.full >= (loggedIn ? 350 : 370) && <View>
               <Text style={{ color: ink, fontSize: 17, fontWeight: '800', letterSpacing: -0.3 }} numberOfLines={1}>PoiReader</Text>
-              {!slim && <Text style={{ color: dk ? '#94A3B8' : '#64748B', fontSize: 9, fontWeight: '600', letterSpacing: 2.4, marginTop: 0 }} numberOfLines={1}>TRADING ANALYSIS</Text>}
+              {!slim && L.full >= 480 && <Text style={{ color: dk ? '#94A3B8' : '#64748B', fontSize: 9, fontWeight: '600', letterSpacing: 2.4, marginTop: 0 }} numberOfLines={1}>TRADING ANALYSIS</Text>}
             </View>}
           </Pressable>
           </View>
@@ -146,11 +146,11 @@ function TopNav() {
           </View>)}
           <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-end', minWidth: 'auto' } as any}>
           <View ref={rightRef} style={{ flexDirection: 'row', alignItems: 'center', gap: slim ? 2 : 6 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Search" onPress={() => { setSearchOpen((v) => !v); setMenu(''); setTimeout(() => ref.current?.focus(), 30); }} style={plain}>
+          {(loggedIn || L.full >= 480) && <Pressable accessibilityRole="button" accessibilityLabel="Search" onPress={() => { setSearchOpen((v) => !v); setMenu(''); setTimeout(() => ref.current?.focus(), 30); }} style={plain}>
             <Icon name="search-outline" size={20} color={ink} />
-          </Pressable>
+          </Pressable>}
           {L.full >= 640 && <>{!compact && vdiv}<LivePill dk={dk} ink={ink} slim={slim} /></>}
-          <View style={{ width: 38, height: 38, alignItems: 'center', justifyContent: 'center', marginLeft: 2 }}><BellButton /></View>
+          {(loggedIn || L.full >= 480) && <View style={{ width: 38, height: 38, alignItems: 'center', justifyContent: 'center', marginLeft: 2 }}><BellButton /></View>}
           {lic.admin && !compact && <>{vdiv}
             <Pressable accessibilityRole="button" accessibilityLabel="Admin" onPress={() => setAdminOpen(true)} style={((s: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, height: 38, paddingHorizontal: slim ? 9 : 11, borderRadius: 6, cursor: 'pointer', backgroundColor: s.hovered ? (dk ? '#1A2233' : '#EEF2F8') : 'transparent', ...TRANS })) as any}>
               <Icon name="shield-outline" size={18} color={ink} />{wide && <Text style={{ color: ink, fontSize: 15, fontWeight: '700' }}>Admin</Text>}
@@ -160,12 +160,12 @@ function TopNav() {
           {!compact && vdiv}
           {loggedIn && !paid && wide && <Pressable onPress={() => setTab(6)} style={((s: any) => ({ height: 36, paddingHorizontal: 16, borderRadius: 6, justifyContent: 'center', marginRight: 6, backgroundImage: `linear-gradient(135deg, ${BLUE}, ${VIOLET})`, boxShadow: s.hovered ? '0 10px 24px -8px rgba(37,99,235,0.85), inset 0 1px 0 rgba(255,255,255,0.4)' : '0 8px 20px -10px rgba(37,99,235,0.7), inset 0 1px 0 rgba(255,255,255,0.35)', cursor: 'pointer', ...TRANS })) as any}><Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '600' }}>Upgrade</Text></Pressable>}
           {!loggedIn ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Pressable accessibilityRole="button" onPress={() => setAuthOpen('login')} style={((s: any) => ({ height: 38, paddingHorizontal: compact ? 12 : 16, borderRadius: 6, justifyContent: 'center', cursor: 'pointer', borderWidth: 1, borderColor: rule, backgroundColor: s.hovered ? (dk ? '#1A2233' : '#EEF2F8') : 'transparent', ...TRANS })) as any}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: L.full < 480 ? 6 : 8 }}>
+            <Pressable accessibilityRole="button" onPress={() => setAuthOpen('login')} style={((s: any) => ({ height: 38, paddingHorizontal: compact ? 10 : 16, borderRadius: 6, justifyContent: 'center', cursor: 'pointer', borderWidth: 1, borderColor: rule, backgroundColor: s.hovered ? (dk ? '#1A2233' : '#EEF2F8') : 'transparent', ...TRANS })) as any}>
               <Text style={{ color: ink, fontSize: 14, fontWeight: '700' }}>Log in</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => setAuthOpen('signup')} style={((s: any) => ({ height: 38, paddingHorizontal: compact ? 12 : 16, borderRadius: 6, justifyContent: 'center', cursor: 'pointer', backgroundImage: `linear-gradient(135deg, ${BLUE}, ${VIOLET})`, opacity: s.hovered ? 0.92 : 1, ...TRANS })) as any}>
-              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>Sign up free</Text>
+            <Pressable accessibilityRole="button" onPress={() => setAuthOpen('signup')} style={((s: any) => ({ height: 38, paddingHorizontal: compact ? 10 : 16, borderRadius: 6, justifyContent: 'center', cursor: 'pointer', backgroundImage: `linear-gradient(135deg, ${BLUE}, ${VIOLET})`, opacity: s.hovered ? 0.92 : 1, ...TRANS })) as any}>
+              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>{L.full < 480 ? 'Sign up' : 'Sign up free'}</Text>
             </Pressable>
           </View>
           ) : (

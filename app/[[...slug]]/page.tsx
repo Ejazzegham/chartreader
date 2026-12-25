@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { ROUTES, routeForSlug, SITE_NAME } from '../../site/routes';
+import { ROUTES, routeForSlug, SITE_NAME, PRIVATE_SLUGS } from '../../site/routes';
 import SeoShell from '../../components/SeoShell';
+import AdScript from '../../components/AdScript';
 import AppLoader from '../../components/AppLoader';
 
 export const dynamicParams = false;                       // any address that is not in ROUTES gives a real 404
@@ -17,6 +18,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   return {
     title: { absolute: r.title.includes(SITE_NAME) ? r.title : r.title + ' | ' + SITE_NAME },
     description: r.description,
+    robots: PRIVATE_SLUGS.includes(r.slug) ? { index: false, follow: true } : undefined,
     alternates: { canonical: url },
     openGraph: { title: r.title, description: r.description, url, siteName: SITE_NAME },
   };
@@ -25,5 +27,6 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 export default async function Page({ params }: P) {
   const r = await find(params);
   if (!r) notFound();
-  return <AppLoader><SeoShell route={r} /></AppLoader>;
+  const open = !PRIVATE_SLUGS.includes(r.slug);
+  return <>{open && <AdScript />}<AppLoader showText={open}><SeoShell route={r} /></AppLoader></>;
 }
