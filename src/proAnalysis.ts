@@ -4,9 +4,10 @@ export type Trade = { side: 1 | -1; t: number; entry: number; sl: number; tp: nu
 const ema = (v: number[], n: number) => { let e = v[0]; return v.map((x) => (e += (2 / (n + 1)) * (x - e))); };
 const flip = (c: Candle[]) => c.map((k) => ({ t: k.t, o: -k.o, h: -k.l, l: -k.h, c: -k.c })); // sells = buys on mirrored prices
 export function trend(c: Candle[]): 1 | -1 | 0 {
-  if (c.length < 22) return 0;
-  const e = ema(c.map((k) => k.c), 20), i = c.length - 2; // last CLOSED candle
-  return c[i].c > e[i] && e[i] > e[i - 1] ? 1 : c[i].c < e[i] && e[i] < e[i - 1] ? -1 : 0;
+  if (c.length < 50) return 0;
+  const cl = c.map((k) => k.c), a = ema(cl, 20), b = ema(cl, 50), i = c.length - 2; // last CLOSED candle
+  // price AND the 20 EMA must be on the same side of the 50 EMA, so one candle cannot flip the trend
+  return cl[i] > b[i] && a[i] > b[i] ? 1 : cl[i] < b[i] && a[i] < b[i] ? -1 : 0;
 }
 export function breakout(m15: Candle[], d1: Candle[], forex: boolean): Trade[] {
   const out: Trade[] = [];

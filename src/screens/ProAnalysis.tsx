@@ -1,13 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useProSignal, SignalPanel, signalTitle, signalLevels, signalZones } from '../ProSignal';
 import { View, Text, TextInput, Pressable, ScrollView } from 'react-native';
 import { useApp } from '../store';
 import { Screen } from '../ui';
 import IndicatorChart from '../IndicatorChart';
-import { SYMBOLS, TFS, watchCandles, Candle, Sym, symOf, useFeed, setWatch, chg, isBad } from '../markets';
+import { SYMBOLS, TFS, Sym, symOf, useFeed, setWatch, chg, isBad } from '../markets';
 import { Coin } from '../MarketWidgets';
-import { suggest } from '../ta';
-import { breakout, trend, zones, Trade } from '../proAnalysis';
+import { trend } from '../proAnalysis';
 
 const GROUPS = ['Forex', 'Metals', 'Oil', 'Crypto', 'Deriv', 'Indices'];
 const groupOf = (s: Sym) => (/XAU|XAG/.test(s.id) ? 'Metals' : /WTI|BRENT/.test(s.id) ? 'Oil' : s.cat === 'crypto' ? 'Crypto' : s.cat === 'deriv' ? 'Deriv' : s.cat === 'indices' ? 'Indices' : 'Forex');
