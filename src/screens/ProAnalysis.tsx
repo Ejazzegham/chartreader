@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useProSignal, SignalPanel, signalTitle, signalLevels } from '../ProSignal';
 import { View, Text, TextInput, Pressable, ScrollView } from 'react-native';
 import { useApp } from '../store';
 import { Screen } from '../ui';
@@ -18,54 +19,23 @@ export default function ProAnalysis() {
   const [sym, setSym] = useState<Sym>(() => symOf('frxEURUSD'));
   const [tab, setTab] = useState('Forex');
   const { quotes } = useFeed(true);
+  const p = useProSignal(sym.id);
   const [q, setQ] = useState('');
   const [tf, setTf] = useState('900');
-  const [data, setData] = useState<Record<string, Candle[]>>({});
   const [w, setW] = useState(0);
   const text = { color: th.text }, dim = { color: th.dim, fontSize: 12 };
   const box = { backgroundColor: th.panel, borderColor: th.line, borderWidth: 1, borderRadius: 6, padding: 12, gap: 6 };
 
-  useEffect(() => {
-    setData({});
-    const stops = TFS.map((f) => watchCandles(sym.id, +f.k, (c) => setData((d) => ({ ...d, [f.k]: c })), () => {}, undefined, f.k === '900' ? 1000 : 200));
-    return () => stops.forEach((s: any) => typeof s === 'function' && s());
-  }, [sym.id]);
-
-  const trades: Trade[] = useMemo(() => (data['900'] && data['86400'] ? breakout(data['900'], data['86400'], sym.cat === 'forex') : []), [data['900'], data['86400']]);
   const all = SYMBOLS.filter((s) => !isBad(s.id));
   const find = q.trim().toLowerCase();
   const list = all.filter((s) => groupOf(s) === tab && `${s.id} ${s.name}`.toLowerCase().includes(find));
   const key = list.map((s) => s.id).join(',');
   useEffect(() => { setWatch('pro-list', key ? key.split(',') : []); return () => setWatch('pro-list', []); }, [key]);
-  const candles = data[tf] || [];
-  const side = trend(candles) === -1 ? -1 : 1;
-  const z = candles.length > 20 ? zones(candles, side) : null;
-  const open = [...trades].reverse().find((x) => x.R === undefined);
-  const last = candles.length ? candles[candles.length - 1].c : 0;
-  const d = dec(Math.abs(last));
-  const plan = !open && candles.length > 30 ? suggest(candles) : null; // shown only while there is no tested signal
-  const entry = open?.entry ?? plan?.entry, stop = open?.sl ?? plan?.sl;
-  const targets: number[] = open ? [open.tp] : plan ? plan.tps : [];
-  const tpName = (i: number) => (open ? 'TP 3R' : `TP${i + 1}`);
-  const levels = [
-    ...(z?.poi ? [{ label: 'POI', price: z.poi[0], color: th.poi }, { label: 'POI', price: z.poi[1], color: th.poi }] : []),
-    ...(z?.sh !== undefined ? [{ label: 'Liquidity', price: z.sh, color: th.dim }] : []),
-    ...(z?.sl !== undefined ? [{ label: 'Liquidity', price: z.sl, color: th.dim }] : []),
-    ...(entry !== undefined && stop !== undefined ? [{ label: 'Entry', price: entry, color: th.accent }, { label: 'SL', price: stop, color: th.sell }] : []),
-    ...targets.map((v, i) => ({ label: tpName(i), price: v, color: th.buy })),
-  ];
+  const data = p.data, candles = data[tf] || [], last = p.last, d = p.dec;
   const word = (v: number) => (v > 0 ? 'Up' : v < 0 ? 'Down' : 'Sideways');
   const colour = (v: number) => ({ color: v > 0 ? th.buy : v < 0 ? th.sell : th.dim });
-  const note = sym.cat === 'deriv' ? 'Synthetic market: prices are random. Levels are for practice only.'
-    : 'This signal is not proven and often loses. Not financial advice.';
-
+  const note = sym.cat === 'deriv' ? 'Synthetic market: prices are random. Levels are for practice only.' : '';
   const wide = w >= 900, mainW = wide ? w - 306 : w;
-  const tile = (label: string, value: string, color: string) => (
-    <View key={label} style={[box, { flexGrow: 1, flexBasis: 140, borderTopWidth: 3, borderTopColor: color }]}>
-      <Text style={dim}>{label}</Text><Text style={[text, { fontSize: 17, fontWeight: '800' }]}>{value}</Text>
-    </View>
-  );
-
   return (
     <Screen fx="tradingview" icon="analytics" tag="Markets" title={t('tabProAnalysis')} subtitle="Trend on every timeframe, key zones on the chart and an unproven trade signal.">
       <View style={{ gap: 14 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
@@ -101,18 +71,11 @@ export default function ProAnalysis() {
                 <Coin s={sym} size={40} />
                 <View style={{ flexGrow: 1 }}>
                   <Text style={[text, { fontSize: 22, fontWeight: '800' }]}>{sym.name}</Text>
-                  <Text style={[{ fontWeight: '700' }, open ? colour(open.side) : dim]}>{!data['900'] || !data['86400'] ? 'Loading…' : open ? (open.side > 0 ? 'Buy signal open' : 'Sell signal open') : `Wait: no signal now${plan ? ` · suggested ${plan.side} levels below` : ''}`}</Text>
+                  <Text style={[{ fontWeight: '700' }, p.setup ? colour(p.setup.side) : dim]}>{signalTitle(p)}</Text>
                 </View>
                 <Text style={[text, { fontSize: 26, fontWeight: '800' }]}>{last ? last.toFixed(d) : '—'}</Text>
               </View>
-              {open && <Text style={dim}>Started {new Date(open.t * 1000).toLocaleString()}. Do not enter late. Closes after 25 hours. Spread is not included.</Text>}
               <Text style={dim}>{note}</Text>
-            </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-              {tile('POI zone', z?.poi ? `${Math.min(...z.poi).toFixed(d)} – ${Math.max(...z.poi).toFixed(d)}` : 'No fresh zone', th.poi)}
-              {tile('Entry', entry !== undefined ? entry.toFixed(d) : '—', th.accent)}
-              {tile('Stop loss', stop !== undefined ? stop.toFixed(d) : '—', th.sell)}
-              {targets.map((v, i) => tile(tpName(i), v.toFixed(d), th.buy))}
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {TFS.map((f) => (
@@ -122,7 +85,8 @@ export default function ProAnalysis() {
                 </Pressable>
               ))}
             </View>
-            {mainW > 80 && candles.length > 1 && <IndicatorChart data={candles} width={mainW} dec={d} height={440} levels={levels} gran={+tf} />}
+            {mainW > 80 && candles.length > 1 && <IndicatorChart data={candles} width={mainW} dec={d} height={440} levels={signalLevels(p, tf, th)} gran={+tf} />}
+            <SignalPanel p={p} />
           </View>
         </View>
       </View>

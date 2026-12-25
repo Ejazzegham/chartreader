@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useProSignal, SignalPanel, signalTitle, signalLevels } from './ProSignal';
 import { View, Text, Pressable, ScrollView, TextInput, Linking } from 'react-native';
 import { LinearGradient } from './FlatGradient';
 import Svg, { Path } from 'react-native-svg';
@@ -142,36 +143,10 @@ function Terminal({ onSelect, active }: Props) {
   useEffect(() => { if (active) setWatch('mk-list', key.split(',').slice(0, 90)); return () => setWatch('mk-list', []); }, [active, key]);
 
   const s = useSetup(id, tf, 'mk-term');
-  const a = useMemo(() => {
-    const x = context(s.data), plan = suggest(s.data);
-    if (!x || !plan) return null;
-    const z = zones(s.data, plan.side === 'buy' ? 1 : -1).poi;
-    return { x, plan, poi: z ? [Math.min(z[0], z[1]), Math.max(z[0], z[1])] : null };
-  }, [s.data]);
-  const f = (v?: number) => (v == null || !isFinite(v) ? '—' : v.toFixed(s.dec));
-  const bias = a?.x.bias, tone = bias === 'buy' ? th.buy : bias === 'sell' ? th.sell : th.gold;
-  const verdict = !a ? 'Reading the market' : bias === 'buy' ? 'Buy setup' : bias === 'sell' ? 'Sell setup' : 'Wait, no clear trend';
-  const levels = a ? [
-    { label: 'Entry', price: a.plan.entry, color: th.accent }, { label: 'SL', price: a.plan.sl, color: th.sell },
-    ...a.plan.tps.map((v, i) => ({ label: `TP${i + 1}`, price: v, color: th.buy })),
-    ...(a.poi ? [{ label: 'POI high', price: a.poi[1], color: th.poi }, { label: 'POI low', price: a.poi[0], color: th.poi }] : []),
-  ] : [];
+  const p = useProSignal(id);
   const card = { borderRadius: 6, borderWidth: 1, borderColor: P.border, backgroundColor: P.card } as const;
   const num = { fontVariant: ['tabular-nums'] as any };
-  const tile = (label: string, value: string, color: string) => (
-    <View key={label} style={[card, { flexGrow: 1, flexBasis: 150, padding: 14, gap: 6, borderTopWidth: 3, borderTopColor: color }]}>
-      <Text style={{ color: P.body, fontSize: 11.5 }}>{label}</Text>
-      <Text style={[{ color: P.head, fontSize: 18, fontWeight: '800' }, num]}>{value}</Text>
-    </View>
-  );
   const q = quotes[id], c = chg(id);
-  const risk = a ? Math.abs(a.plan.entry - a.plan.sl) : 0;
-  const fact = (label: string, value: string) => (
-    <View key={label} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: P.border }}>
-      <Text style={{ color: P.body, fontSize: 12.5 }}>{label}</Text>
-      <Text style={[{ color: P.head, fontSize: 12.5, fontWeight: '700', flexShrink: 1, textAlign: 'right' }, num]}>{value}</Text>
-    </View>
-  );
   return (
     <View style={{ gap: 14 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -212,7 +187,7 @@ function Terminal({ onSelect, active }: Props) {
               <Coin s={s.sym} size={44} />
               <View style={{ flexGrow: 1 }}>
                 <Text style={{ color: P.head, fontSize: 24, fontWeight: '800' }}>{s.sym.name}</Text>
-                <Text style={{ color: tone, fontSize: 14, fontWeight: '700' }}>{verdict}</Text>
+                <Text style={{ color: p.setup ? (p.setup.side > 0 ? th.buy : th.sell) : th.gold, fontSize: 14, fontWeight: '700' }}>{signalTitle(p)}</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={[{ color: P.head, fontSize: 28, fontWeight: '800' }, num]}>{q ? q.price.toFixed(q.dec) : '—'}</Text>
@@ -226,29 +201,11 @@ function Terminal({ onSelect, active }: Props) {
             </View>
             <View onLayout={(e) => setCw(Math.round(e.nativeEvent.layout.width))}>
               {cw > 80 && s.data.length > 2
-                ? <CandleChart data={s.data} width={cw} height={420} dec={s.dec} gran={Number(tf)} levels={levels} />
+                ? <CandleChart data={s.data} width={cw} height={420} dec={s.dec} gran={Number(tf)} levels={signalLevels(p, tf, th)} />
                 : <View style={{ height: 420, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: P.body }}>{s.err || 'Loading candles…'}</Text></View>}
             </View>
           </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {tile('POI zone', a?.poi ? `${f(a.poi[0])} – ${f(a.poi[1])}` : a ? 'No fresh zone' : '—', th.poi)}
-            {tile('Entry', f(a?.plan.entry), th.accent)}
-            {tile('Stop loss', f(a?.plan.sl), th.sell)}
-            {[0, 1, 2].map((i) => tile(`Take profit ${i + 1}`, f(a?.plan.tps[i]), th.buy))}
-          </View>
-          {!!a && (
-            <View style={[card, { padding: 18 }]}>
-              <Text style={{ color: P.head, fontSize: 16, fontWeight: '800', marginBottom: 6 }}>Analysis</Text>
-              {fact('Levels direction', a.plan.side === 'buy' ? 'Buy' : 'Sell')}
-              {fact('Trend strength', `${Math.round(Math.abs(a.x.score) * 100)}%`)}
-              {fact('Structure', a.x.structure === 'HH/HL' ? 'Higher highs, higher lows' : a.x.structure === 'LH/LL' ? 'Lower highs, lower lows' : 'Mixed')}
-              {fact('RSI (14)', isFinite(a.x.rsi) ? a.x.rsi.toFixed(0) : '—')}
-              {fact('Support', a.x.support.map(f).join('  /  ') || '—')}
-              {fact('Resistance', a.x.resistance.map(f).join('  /  ') || '—')}
-              {fact('Risk to reward', risk ? a.plan.tps.map((v, i) => `TP${i + 1} 1:${(Math.abs(v - a.plan.entry) / risk).toFixed(1)}`).join('   ') : '—')}
-              <Text style={{ color: P.body, fontSize: 11, marginTop: 10 }}>Calculated automatically from the chart. Not financial advice.</Text>
-            </View>
-          )}
+          <SignalPanel p={p} />
         </View>
       </View>
     </View>
