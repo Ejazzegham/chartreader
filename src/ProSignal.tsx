@@ -8,7 +8,7 @@ import { build, track, zonesOf, isOpen, grade, HIGHER, Setup, Zone } from './sig
 import { read } from './candleRead';
 
 // Candles of every timeframe for one pair, plus its saved (locked) setup.
-export function useProSignal(symId: string, tf = '900') {
+export function useProSignal(symId: string, tf = '900', reload = 0) {
   const [feed, setFeed] = useState<{ sym: string; d: Record<string, Candle[]> }>({ sym: symId, d: {} });
   const [saved, setSaved] = useState<{ key: string; s: Setup | null } | null>(null);
   const key = `pro_sig_v2:${symId}:${tf}`; // each timeframe keeps its own setup
@@ -17,7 +17,7 @@ export function useProSignal(symId: string, tf = '900') {
     setFeed({ sym: symId, d: {} });
     const stops = TFS.map((f) => watchCandles(symId, +f.k, (c) => { if (!off) setFeed((o) => ({ sym: symId, d: { ...(o.sym === symId ? o.d : {}), [f.k]: c } })); }, () => {}, undefined, f.k === '900' ? 1000 : 400));
     return () => { off = true; stops.forEach((s: any) => typeof s === 'function' && s()); };
-  }, [symId]);
+  }, [symId, reload]); // reload: the Refresh button reads the candles again
   useEffect(() => {
     let off = false;
     AsyncStorage.getItem(key).then((v) => { if (!off) setSaved({ key, s: v ? JSON.parse(v) : null }); }).catch(() => { if (!off) setSaved({ key, s: null }); });
