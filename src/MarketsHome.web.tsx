@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useProSignal, SignalPanel, signalTitle, signalLevels } from './ProSignal';
+import { useProSignal, SignalPanel, signalTitle, signalLevels, signalZones } from './ProSignal';
 import { View, Text, Pressable, ScrollView, TextInput, Linking } from 'react-native';
 import { LinearGradient } from './FlatGradient';
 import Svg, { Path } from 'react-native-svg';
@@ -201,7 +201,7 @@ function Terminal({ onSelect, active }: Props) {
             </View>
             <View onLayout={(e) => setCw(Math.round(e.nativeEvent.layout.width))}>
               {cw > 80 && s.data.length > 2
-                ? <CandleChart data={s.data} width={cw} height={420} dec={s.dec} gran={Number(tf)} levels={signalLevels(p, tf, th)} />
+                ? <CandleChart data={s.data} width={cw} height={420} dec={s.dec} gran={Number(tf)} levels={signalLevels(p, th)} zones={signalZones(p, tf, th)} />
                 : <View style={{ height: 420, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: P.body }}>{s.err || 'Loading candles…'}</Text></View>}
             </View>
           </View>

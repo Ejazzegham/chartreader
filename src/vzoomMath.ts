@@ -4,7 +4,7 @@
 //   c = how far the middle of the screen is moved up (+) or down (-), measured in units of the fit range
 export type VZ = { k: number; c: number };
 export const VZ0: VZ = { k: 1, c: 0 };
-export const K_MIN = 0.4, K_MAX = 25;
+export const K_MIN = 0.2, K_MAX = 25;
 const MARGIN = 0.35;                    // you can scroll the window up to 35% of the fit range beyond the fit range
 const HALF = 0.5 + MARGIN;              // half of the scrollable extent, in fit ranges
 

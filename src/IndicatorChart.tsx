@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ZoneBoxes, ZoneBox } from './ZoneBoxes';
 import { View, Text, Pressable, ActivityIndicator } from 'react-native';
 import Svg, { Line, Rect, G, Polyline, Polygon, Circle, Defs, ClipPath, LinearGradient as SvgGrad, Stop, Text as SvgText } from 'react-native-svg';
 import { ink } from './theme';
@@ -24,7 +25,7 @@ const PANE_H = 92;
 
 // Candle chart for the Analysis View: indicators drawn on the price (overlays) and under it (panes). Every one can be switched on or off,
 // and the eye button hides or shows all of them at once without losing the selection.
-export default function IndicatorChart({ data: all, width: fullW, dec, height = 300, levels = [], gran, onAlert, tfs, onTf }: { data: Candle[]; width: number; dec: number; height?: number; levels?: Level[]; gran?: number; onAlert?: (price: number) => void; tfs?: WheelTf[]; onTf?: (k: string) => void }) {
+export default function IndicatorChart({ data: all, width: fullW, dec, height = 300, levels = [], zones = [], gran, onAlert, tfs, onTf }: { zones?: ZoneBox[]; data: Candle[]; width: number; dec: number; height?: number; levels?: Level[]; gran?: number; onAlert?: (price: number) => void; tfs?: WheelTf[]; onTf?: (k: string) => void }) {
   const { th } = useApp();
   const [st, setSt] = useState<Saved>(DEFAULT);
   const [panel, setPanel] = useState(false);
@@ -233,6 +234,7 @@ export default function IndicatorChart({ data: all, width: fullW, dec, height = 
           {cloud.map((q, i) => <Polygon key={`cl${i}`} points={q.pts} fill={(q.up ? th.buy : th.sell) + '22'} />)}
           {!!bollFill && <Polygon points={bollFill} fill={C.boll + '14'} />}
 
+          <ZoneBoxes zones={zones} data={all} start={s0} step={step} shift={z.shift} W={W} H={height} y={y} />
           {/* price: candles, Heikin Ashi or line */}
           {st.type === 'line' ? (
             <Polyline points={vis.map((c, i) => `${X(s0 + i)},${y(c.c)}`).join(' ')} fill="none" stroke={th.accent} strokeWidth={2} />

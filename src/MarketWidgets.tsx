@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { ZoneBoxes, ZoneBox } from './ZoneBoxes';
 import { View, Text, Pressable, ScrollView, TextInput, ActivityIndicator } from 'react-native';
 import Modal from './Modal';
 import { useWindowDimensions } from './win';
@@ -57,7 +58,7 @@ function TradeThisPair({ symId, onClose }: { symId: string; onClose: () => void 
   );
 }
 
-export function CandleChart({ data: all, width: fullW, dec, height = 270, ema20: e20all, ema50: e50all, levels = [], gran }: { data: Candle[]; width: number; dec: number; height?: number; ema20?: number[]; ema50?: number[]; levels?: Level[]; gran?: number }) {
+export function CandleChart({ data: all, width: fullW, dec, height = 270, ema20: e20all, ema50: e50all, levels = [], zones = [], gran }: { zones?: ZoneBox[]; data: Candle[]; width: number; dec: number; height?: number; ema20?: number[]; ema50?: number[]; levels?: Level[]; gran?: number }) {
   const { th } = useApp();
   const width = fullW; // no scroll bars: zoom like MT5 (pinch, drag, drag the price axis)
   const z = useZoom(all.length, width - 62, height);
@@ -87,6 +88,7 @@ export function CandleChart({ data: all, width: fullW, dec, height = 270, ema20:
             </G>
           );
         })}
+        <ZoneBoxes zones={zones} data={all} start={z.start} step={step} W={W} H={height} y={y} />
         {data.map((c, i) => {
           const col = c.c >= c.o ? th.buy : th.sell, x = i * step + step / 2;
           return (

@@ -42,7 +42,7 @@ export function useZoom(total: number, width: number, height = 300, opts: ZoomOp
     total, width, height, cur: { vis: 0, off: 0 } as ZF, vcur: VZ0 as VZ, dirty: false, vdirty: false, cdirty: false, crossXY: null as Cross | null,
     flush: 0 as any, raf: 0 as any, eraf: 0 as any, ey: null as null | { hi: number; lo: number; t: number },
     base: { vis: 0, off: 0 } as ZF, vbase: VZ0 as VZ, d0: 0, f0: 0.5, vd0: 0, vfrac: 0.5, vmode: false, pinched: false, pan: false, axis: false, axMoved: false, lastAx: 0,
-    left: 0, top: 0, crossOn: false, crossMode: false, timer: null as any, sx: 0, sy: 0, tapT: 0, moved: false, hadCross: false, samples: [] as { t: number; off: number }[], prevTotal: total,
+    left: 0, top: 0, mouseAxis: false, crossOn: false, crossMode: false, timer: null as any, sx: 0, sy: 0, tapT: 0, moved: false, hadCross: false, samples: [] as { t: number; off: number }[], prevTotal: total,
   });
   const r = R.current;
   r.total = total; r.width = width; r.height = height; r.crossMode = crossMode;
@@ -82,13 +82,27 @@ export function useZoom(total: number, width: number, height = 300, opts: ZoomOp
     const el: any = ref.current;
     if (!el || !el.addEventListener || el === webEl.current) return;
     webOff.current?.(); webEl.current = el;
+    // the price scale is the strip to the right of the plot
+    const onAxis = (e: MouseEvent) => e.clientX - el.getBoundingClientRect().left > r.width;
+    const axisDown = (e: MouseEvent) => {
+      if (e.button !== 0 || !onAxis(e)) return;
+      e.preventDefault(); e.stopPropagation(); stopMotion();
+      r.mouseAxis = true;
+      const y0 = e.clientY, base = { ...r.vcur };
+      const drag = (m: MouseEvent) => setVz(zoomV(base, Math.exp((m.clientY - y0) / 140), 0.5));
+      const end = () => { r.mouseAxis = false; window.removeEventListener('mousemove', drag); window.removeEventListener('mouseup', end); };
+      window.addEventListener('mousemove', drag); window.addEventListener('mouseup', end);
+    };
+    el.addEventListener('mousedown', axisDown, true);
     const wheel = (e: WheelEvent) => {
       e.preventDefault(); stopMotion();
+      if (onAxis(e)) { setVz(zoomV(r.vcur, e.deltaY < 0 ? 1.15 : 1 / 1.15, 0.5)); return; }
       const rc = el.getBoundingClientRect(), a = Math.min(1, Math.max(0, (e.clientX - rc.left) / Math.max(1, Math.min(rc.width, r.width))));
       put(pinchF(r.cur, r.total, e.deltaY < 0 ? 0.85 : 1 / 0.85, a, a));
     };
     const move = (e: MouseEvent) => {
       if (e.buttons) return;
+      el.style.cursor = onAxis(e) ? 'ns-resize' : 'grab';
       const rc = el.getBoundingClientRect();
       r.crossXY = { x: Math.max(0, Math.min(r.width, e.clientX - rc.left)), y: Math.max(0, e.clientY - rc.top) }; r.cdirty = true; kick();
     };
@@ -99,7 +113,7 @@ export function useZoom(total: number, width: number, height = 300, opts: ZoomOp
     el.style.cursor = 'grab'; el.style.userSelect = 'none';
     el.addEventListener('wheel', wheel, { passive: false }); el.addEventListener('mousemove', move); el.addEventListener('mouseleave', leave);
     el.addEventListener('mousedown', down); window.addEventListener('mouseup', up); el.addEventListener('dblclick', dbl);
-    webOff.current = () => { el.removeEventListener('wheel', wheel); el.removeEventListener('mousemove', move); el.removeEventListener('mouseleave', leave); el.removeEventListener('mousedown', down); window.removeEventListener('mouseup', up); el.removeEventListener('dblclick', dbl); };
+    webOff.current = () => { el.removeEventListener('mousedown', axisDown, true); el.removeEventListener('wheel', wheel); el.removeEventListener('mousemove', move); el.removeEventListener('mouseleave', leave); el.removeEventListener('mousedown', down); window.removeEventListener('mouseup', up); el.removeEventListener('dblclick', dbl); };
   });
   useEffect(() => () => { webOff.current?.(); }, []);
 
@@ -136,12 +150,13 @@ export function useZoom(total: number, width: number, height = 300, opts: ZoomOp
   const canPan = () => Platform.OS === 'web' || !isFit(r.vcur); // website: grab the chart and move it in any direction
   const pr = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => false,
-    onMoveShouldSetPanResponder: (e, g) => r.crossOn || e.nativeEvent.touches.length >= 2 || (r.axis && Math.abs(g.dy) > 6) || (canPan() && (Math.abs(g.dx) > 8 || Math.abs(g.dy) > 8)) || (Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5),
-    onMoveShouldSetPanResponderCapture: (e, g) => r.crossOn || e.nativeEvent.touches.length >= 2 || (r.axis && Math.abs(g.dy) > 6) || (canPan() && (Math.abs(g.dx) > 10 || Math.abs(g.dy) > 10)) || (Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 2),
+    onMoveShouldSetPanResponder: (e, g) => !r.mouseAxis && (r.crossOn || e.nativeEvent.touches.length >= 2 || (r.axis && Math.abs(g.dy) > 6) || (canPan() && (Math.abs(g.dx) > 8 || Math.abs(g.dy) > 8)) || (Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5)),
+    onMoveShouldSetPanResponderCapture: (e, g) => !r.mouseAxis && (r.crossOn || e.nativeEvent.touches.length >= 2 || (r.axis && Math.abs(g.dy) > 6) || (canPan() && (Math.abs(g.dx) > 10 || Math.abs(g.dy) > 10)) || (Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 2)),
     onPanResponderTerminationRequest: () => false,
     onPanResponderGrant: () => { stopMotion(); r.base = { ...r.cur }; r.vbase = { ...r.vcur }; r.d0 = 0; r.vd0 = 0; r.vmode = false; r.pan = false; r.pinched = false; r.samples = []; },
     onPanResponderMove: (e, g) => {
       const t = e.nativeEvent.touches;
+      if (r.mouseAxis) return;
       if (r.crossOn && t.length < 2) return; // the crosshair follows through onTouchMove
       if (r.axis && t.length === 1) { r.axMoved = true; setVz(zoomV(r.vbase, Math.exp(g.dy / 140), 0.5)); return; } // price axis: drag down stretches the scale
       if (t.length >= 2) {

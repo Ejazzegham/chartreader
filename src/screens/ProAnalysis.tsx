@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useProSignal, SignalPanel, signalTitle, signalLevels } from '../ProSignal';
+import { useProSignal, SignalPanel, signalTitle, signalLevels, signalZones } from '../ProSignal';
 import { View, Text, TextInput, Pressable, ScrollView } from 'react-native';
 import { useApp } from '../store';
 import { Screen } from '../ui';
@@ -85,7 +85,7 @@ export default function ProAnalysis() {
                 </Pressable>
               ))}
             </View>
-            {mainW > 80 && candles.length > 1 && <IndicatorChart data={candles} width={mainW} dec={d} height={440} levels={signalLevels(p, tf, th)} gran={+tf} />}
+            {mainW > 80 && candles.length > 1 && <IndicatorChart data={candles} width={mainW} dec={d} height={440} levels={signalLevels(p, th)} zones={signalZones(p, tf, th)} gran={+tf} />}
             <SignalPanel p={p} />
           </View>
         </View>

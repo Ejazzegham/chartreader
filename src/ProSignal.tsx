@@ -44,13 +44,16 @@ export function signalTitle(p: ProSig) {
   return { waiting: `${side} limit: waiting for entry`, active: `${side} trade active${s.tp1Hit ? ', TP1 hit' : ''}`, won: `${side} closed: TP2 hit`, lost: `${side} closed: stop hit${s.tp1Hit ? ' after TP1' : ''}`, missed: `${side} missed: price left without filling`, expired: `${side} expired without filling` }[s.status];
 }
 
-export function signalLevels(p: ProSig, tf: string, th: any) {
-  const s = p.setup, z = p.zones.find((r) => r.k === tf)?.z;
-  const zl = (label: string, q: Zone | null | undefined, color: string) => (q ? [{ label, price: q.hi, color }, { label, price: q.lo, color }] : []);
-  return [
-    ...(s ? [{ label: 'Entry', price: s.entry, color: th.accent }, { label: 'SL', price: s.sl, color: th.sell }, { label: 'TP1', price: s.tp1, color: th.buy }, { label: 'TP2', price: s.tp2, color: th.buy }] : []),
-    ...zl('Demand', z?.demand, th.buy), ...zl('Supply', z?.supply, th.sell),
-  ];
+export function signalLevels(p: ProSig, th: any) {
+  const s = p.setup;
+  return s ? [{ label: 'Entry', price: s.entry, color: th.accent }, { label: 'SL', price: s.sl, color: th.sell }, { label: 'TP1', price: s.tp1, color: th.buy }, { label: 'TP2', price: s.tp2, color: th.buy }] : [];
+}
+
+// Boxes for the timeframe on the chart.
+export function signalZones(p: ProSig, tf: string, th: any) {
+  const z = p.zones.find((r) => r.k === tf)?.z;
+  const box = (q: Zone | null | undefined, label: string, color: string, ob = false) => (q ? [{ ...q, label, color, ob }] : []);
+  return [...box(z?.demand, 'Demand', th.buy), ...box(z?.supply, 'Supply', th.sell), ...box(z?.bullOb, 'Bullish OB', th.buy, true), ...box(z?.bearOb, 'Bearish OB', th.sell, true)];
 }
 
 export function SignalPanel({ p }: { p: ProSig }) {
