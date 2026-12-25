@@ -143,7 +143,7 @@ function Terminal({ onSelect, active }: Props) {
   useEffect(() => { if (active) setWatch('mk-list', key.split(',').slice(0, 90)); return () => setWatch('mk-list', []); }, [active, key]);
 
   const s = useSetup(id, tf, 'mk-term');
-  const p = useProSignal(id);
+  const p = useProSignal(id, tf);
   const card = { borderRadius: 6, borderWidth: 1, borderColor: P.border, backgroundColor: P.card } as const;
   const num = { fontVariant: ['tabular-nums'] as any };
   const q = quotes[id], c = chg(id);

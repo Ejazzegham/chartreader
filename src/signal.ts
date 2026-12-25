@@ -7,7 +7,9 @@ import { trend } from './proAnalysis';
 export type Zone = { lo: number; hi: number; t: number };
 export type Zones = Record<'demand' | 'supply' | 'bullOb' | 'bearOb' | 'bullFvg' | 'bearFvg', Zone | null>;
 export type Status = 'waiting' | 'active' | 'won' | 'lost' | 'missed' | 'expired' | 'cancelled';
-export type Setup = { side: 1 | -1; t: number; zt: number; entry: number; sl: number; tp1: number; tp2: number; status: Status; tp1Hit: boolean; extra?: Check[] };
+export type Setup = { side: 1 | -1; t: number; zt: number; entry: number; sl: number; tp1: number; tp2: number; status: Status; tp1Hit: boolean; extra?: Check[]; zlo?: number; zhi?: number };
+// Entry timeframe -> the two higher timeframes that must agree on direction.
+export const HIGHER: Record<string, [string, string]> = { '60': ['300', '900'], '180': ['900', '3600'], '300': ['900', '3600'], '900': ['3600', '14400'], '1800': ['3600', '14400'], '3600': ['14400', '86400'], '7200': ['14400', '86400'], '14400': ['86400', '86400'], '86400': ['86400', '86400'] };
 export type Check = { ok: boolean; text: string };
 export const isOpen = (s: Setup) => s.status === 'waiting' || s.status === 'active';
 
@@ -47,8 +49,8 @@ function confluence(h1: Candle[], zone: Zone, side: 1 | -1, entry: number): Chec
   const c = side > 0 ? h1 : flip(h1), out: Check[] = [];
   const add = (ok: boolean, yes: string, no: string) => out.push({ ok, text: ok ? yes : no });
   const range = c.slice(-120), mid = (Math.max(...range.map((k) => k.h)) + Math.min(...range.map((k) => k.l))) / 2;
-  add(side * entry <= mid, `Entry is in ${side > 0 ? 'discount (lower' : 'premium (upper'} half of the H1 range)`, `Entry is not in ${side > 0 ? 'discount' : 'premium'}`);
-  add(structure(c).dir === 1, 'H1 structure (BOS / CHoCH) agrees', 'H1 structure has not turned our way');
+  add(side * entry <= mid, `Entry is in ${side > 0 ? 'discount (lower' : 'premium (upper'} half of the recent range)`, `Entry is not in ${side > 0 ? 'discount' : 'premium'}`);
+  add(structure(c).dir === 1, 'Structure (BOS / CHoCH) agrees', 'Structure has not turned our way');
   const i = c.findIndex((k) => k.t === zone.t);
   if (i >= 20) {
     const low = (from: number, to: number) => Math.min(...c.slice(from, to).map((k) => k.l));
@@ -64,40 +66,44 @@ export function grade(s: Setup): string {
   return r === 1 ? 'A+' : r >= 0.6 ? 'A' : 'B';
 }
 
-// Every rule must pass, otherwise there is no trade. `now` (seconds) rejects a closed market or an old feed.
-export function build(m15: Candle[], h1: Candle[], h4: Candle[], d1: Candle[], now = Date.now() / 1000): { setup: Setup | null; checks: Check[]; dir: 1 | -1 | 0 } {
+// Every rule must pass, otherwise there is no trade. Zones come from the SAME candles the chart shows (c);
+// t1 / t2 are the higher timeframes. `now` (seconds) rejects a closed market or an old feed.
+export function build(c: Candle[], t1: Candle[], t2: Candle[], gran: number, now = Date.now() / 1000): { setup: Setup | null; checks: Check[]; dir: 1 | -1 | 0 } {
   const checks: Check[] = [];
-  if (m15.length < 50 || h1.length < 50 || h4.length < 50 || d1.length < 50) return { setup: null, checks, dir: 0 };
-  const dir = trend(h4), same = dir !== 0 && trend(d1) === dir;
-  checks.push({ ok: same, text: same ? `Daily and H4 trend are both ${dir > 0 ? 'up' : 'down'}` : 'Daily and H4 trend do not agree' });
+  if (c.length < 60 || t1.length < 50 || t2.length < 50) return { setup: null, checks, dir: 0 };
+  const dir = trend(t1), same = dir !== 0 && trend(t2) === dir;
+  checks.push({ ok: same, text: same ? `Both higher timeframes trend ${dir > 0 ? 'up' : 'down'}` : 'Higher timeframes do not agree on a trend' });
   if (!same) return { setup: null, checks, dir: 0 };
   const no = () => ({ setup: null, checks, dir });
-  const live = now - m15[m15.length - 1].t < 3600;
+  const last = c[c.length - 1], live = now - last.t < Math.max(3600, gran * 2);
   checks.push({ ok: live, text: live ? 'Market is open and prices are live' : 'Market is closed or prices are old' });
   if (!live) return no();
-  const side = dir as 1 | -1, z1 = zonesOf(h1), z4 = zonesOf(h4), a = atr(h1.slice(0, -1)), price = m15[m15.length - 1].c;
-  // a zone already tapped by the H1 candle that is still forming is not fresh any more
-  const forming = m15.filter((k) => k.t >= h1[h1.length - 1].t);
-  const untapped = (z: Zone | null) => !!z && forming.every((k) => (side > 0 ? k.l > z.hi : k.h < z.lo));
-  const found = (side > 0 ? [z1.bullOb, z1.demand] : [z1.bearOb, z1.supply]).filter(untapped) as Zone[];
-  const poi = found.sort((p, q) => (side > 0 ? q.hi - p.hi : p.lo - q.lo))[0]; // the one price reaches first
-  checks.push({ ok: !!poi, text: poi ? `Fresh H1 ${side > 0 ? 'demand' : 'supply'} zone or order block` : 'No fresh H1 zone in the trend direction' });
-  if (!poi) return no();
-  const entry = side > 0 ? poi.hi : poi.lo, far = side > 0 ? poi.lo : poi.hi;
-  const risk = Math.max(Math.abs(entry - far) + a * 0.25, a * 0.6), sl = entry - side * risk; // never a stop inside normal noise
-  const near = side * (price - entry) > 0 && Math.abs(price - entry) <= a * 4;
-  checks.push({ ok: near, text: near ? 'Price is close enough to the zone' : 'Price is too far from the zone' });
-  const sized = risk <= a * 2.5;
-  checks.push({ ok: sized, text: sized ? 'Stop size is normal for this market' : 'Zone is too wide, stop would be too big' });
-  const against = (side > 0 ? [z1.supply, z1.bearOb, z4.supply, z4.bearOb] : [z1.demand, z1.bullOb, z4.demand, z4.bullOb]).filter(Boolean) as Zone[];
-  const room = against.every((o) => { const d = side * ((side > 0 ? o.lo : o.hi) - entry); return d < 0 || d >= risk * 2; });
-  checks.push({ ok: room, text: room ? 'Room for at least 1:2 before the opposite zone' : 'Opposite zone is closer than 1:2' });
-  if (!near || !sized || !room) return no();
-  return { setup: { side, t: m15[m15.length - 2].t, zt: poi.t, entry, sl, tp1: entry + side * risk * 2, tp2: entry + side * risk * 3, status: 'waiting', tp1Hit: false, extra: confluence(h1.slice(0, -1), poi, side, entry) }, checks, dir };
+  const side = dir as 1 | -1, z = zonesOf(c), zh = zonesOf(t1), a = atr(c.slice(0, -1)), price = last.c;
+  const found = (side > 0 ? [z.bullOb, z.demand, z.bullFvg] : [z.bearOb, z.supply, z.bearFvg])
+    .filter((q) => !!q && (side > 0 ? last.l > q.hi : last.h < q.lo)) as Zone[]; // the forming candle has not tapped it
+  checks.push({ ok: found.length > 0, text: found.length ? 'Fresh order block, FVG or demand / supply zone on this timeframe' : 'No fresh zone in the trend direction on this timeframe' });
+  if (!found.length) return no();
+  const against = (side > 0 ? [z.supply, z.bearOb, zh.supply, zh.bearOb] : [z.demand, z.bullOb, zh.demand, zh.bullOb]).filter(Boolean) as Zone[];
+  const plans = found.sort((p, q) => (side > 0 ? q.hi - p.hi : p.lo - q.lo)).map((zone) => {
+    const entry = side > 0 ? zone.hi : zone.lo, far = side > 0 ? zone.lo : zone.hi;
+    const risk = Math.max(Math.abs(entry - far) + a * 0.25, a * 0.8), sl = entry - side * risk;
+    const near = side * (price - entry) > 0 && Math.abs(price - entry) <= risk * 1.5; // TP1 is 2 risks away: further out, the move already happened
+    const sized = risk <= a * 2.5;
+    const room = against.every((o) => { const d = side * ((side > 0 ? o.lo : o.hi) - entry); return d < 0 || d >= risk * 2; });
+    return { zone, entry, sl, risk, near, sized, room };
+  });
+  // the closest zone that passes everything; if none does, explain why the closest one failed
+  const p = plans.find((q) => q.near && q.sized && q.room) ?? plans[0];
+  checks.push({ ok: p.near, text: p.near ? 'Price is close enough to the zone' : 'Price is too far from the zone' });
+  checks.push({ ok: p.sized, text: p.sized ? 'Stop size is normal for this market' : 'Zone is too wide, stop would be too big' });
+  checks.push({ ok: p.room, text: p.room ? 'Room for at least 1:2 before the opposite zone' : 'Opposite zone is closer than 1:2' });
+  if (!p.near || !p.sized || !p.room) return no();
+  const { entry, sl, risk, zone } = p;
+  return { setup: { side, t: c[c.length - 2].t, zt: zone.t, zlo: zone.lo, zhi: zone.hi, entry, sl, tp1: entry + side * risk * 2, tp2: entry + side * risk * 3, status: 'waiting', tp1Hit: false, extra: confluence(c.slice(0, -1), zone, side, entry) }, checks, dir };
 }
 
 // Follows a fixed setup through later candles. If one candle touches both stop and target, the stop counts.
-export function track(s: Setup, m15: Candle[]): Setup {
+export function track(s: Setup, m15: Candle[], gran = 900): Setup {
   if (!isOpen(s) || !m15.length) return s;
   let status: Status = 'waiting', tp1Hit = false;
   const buy = s.side > 0;
@@ -107,7 +113,7 @@ export function track(s: Setup, m15: Candle[]): Setup {
     if (status === 'waiting') {
       if (worst <= x(s.entry)) { status = worst <= x(s.sl) ? 'lost' : 'active'; }
       else if (best >= x(s.tp1)) status = 'missed';
-      else if (k.t - s.t > 48 * 3600) status = 'expired';
+      else if (k.t - s.t > 96 * gran) status = 'expired';
     } else {
       if (worst <= x(s.sl)) status = 'lost';
       else { if (best >= x(s.tp1)) tp1Hit = true; if (best >= x(s.tp2)) status = 'won'; }

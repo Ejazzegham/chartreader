@@ -18,9 +18,9 @@ export default function ProAnalysis() {
   const [sym, setSym] = useState<Sym>(() => symOf('frxEURUSD'));
   const [tab, setTab] = useState('Forex');
   const { quotes } = useFeed(true);
-  const p = useProSignal(sym.id);
-  const [q, setQ] = useState('');
   const [tf, setTf] = useState('900');
+  const p = useProSignal(sym.id, tf);
+  const [q, setQ] = useState('');
   const [w, setW] = useState(0);
   const text = { color: th.text }, dim = { color: th.dim, fontSize: 12 };
   const box = { backgroundColor: th.panel, borderColor: th.line, borderWidth: 1, borderRadius: 6, padding: 12, gap: 6 };
