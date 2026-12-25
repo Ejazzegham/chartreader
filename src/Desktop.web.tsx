@@ -16,7 +16,7 @@ import ToolsOrbit, { OrbitItem } from './ToolsOrbit.web';
 // Home is a dashboard (DesktopHome.web.tsx).
 export const useDesktop = () => useLayout().mode === 'desktop';
 
-const LINKS: [string, number, string][] = [['Home', 0, 'home-outline'], ['Analysis', 1, 'analytics-outline'], ['TradingView', 22, 'stats-chart-outline'], ['News', 13, 'newspaper-outline'], ['Market Hours', 8, 'globe-outline'], ['Community', 20, 'people-outline'], ['Paper Trade', 16, 'swap-vertical'], ['How to Use', 14, 'help-circle-outline']]; // 16 = Paper Trade (tabManual), which also holds the Journal; Risk & TP Planner (4) is the first entry of the Tools menu
+const LINKS: [string, number, string][] = [['Home', 0, 'home-outline'], ['TradingView', 22, 'stats-chart-outline'], ['Analysis', 24, 'analytics-outline'], ['News', 13, 'newspaper-outline'], ['Market Hours', 8, 'globe-outline'], ['Community', 20, 'people-outline'], ['Paper Trade', 16, 'swap-vertical'],]; // 16 = Paper Trade (tabManual), which also holds the Journal; Risk & TP Planner (4) is the first entry of the Tools menu
 const SITE_PAGES: [string, string, string][] = [['Learn', '/learn', 'school-outline'], ['Articles', '/articles', 'newspaper-outline']]; // the Learning and Articles pages of the website (written in Admin > Content); they are separate web pages, so they open by address
 const TOOLS: [number, string][] = [[4, 'calculator'], [17, 'briefcase'], [18, 'business'], [19, 'logo-bitcoin'], [9, 'stats-chart'], [5, 'time'], [15, 'information-circle'], [6, 'settings']]; // Market Hours (8) and How to Use (14) now sit in the bar itself (LINKS)
 
@@ -54,7 +54,8 @@ function TopNav() {
     const row = rowRef.current as HTMLElement | null, logo = logoRef.current as HTMLElement | null, mid = midRef.current as HTMLElement | null, right = rightRef.current as HTMLElement | null;
     if (!row || !row.getBoundingClientRect || !logo || !mid || !right) return;
     const wd = (el: HTMLElement) => el.getBoundingClientRect().width;
-    if (wd(logo) + wd(mid) + wd(right) + 28 > row.clientWidth - 2 * padX) setTier(tier + 1); // brand + centred links + right-hand buttons (plus breathing room) must fit in the bar
+    const need = tier < 2 ? wd(mid) + 2 * Math.max(wd(logo), wd(right)) + 16 : wd(logo) + wd(mid) + wd(right) + 16; // the smallest tier gives up exact centring so the links stay visible
+    if (need > row.clientWidth - 2 * padX) setTier(tier + 1); // brand + centred links + right-hand buttons (plus breathing room) must fit in the bar
   });
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setSearchOpen(true); setTimeout(() => ref.current?.focus(), 30); } if (e.key === 'Escape') { setSearchOpen(false); setMenu(''); } };
@@ -69,7 +70,7 @@ function TopNav() {
   const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
   const link = (label: string, on: boolean, onPress: () => void, chevron?: boolean) => (
     <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={((s: any) => ({
-      height: 40, paddingHorizontal: slim ? 11 : wide ? 20 : 14, flexDirection: 'row', alignItems: 'center', gap: 5, justifyContent: 'center', cursor: 'pointer',
+      height: 40, paddingHorizontal: slim ? 7 : wide ? 20 : 14, flexDirection: 'row', alignItems: 'center', gap: 5, justifyContent: 'center', cursor: 'pointer',
       backgroundColor: 'transparent', borderWidth: 0, outlineStyle: 'none',
     })) as any}>
       {(s: any) => {
@@ -78,7 +79,7 @@ function TopNav() {
           <Text style={{ color: on ? ACTIVE : ink, opacity: on || hot ? 1 : 0.78, fontSize: slim ? 13 : 14, fontWeight: '600', letterSpacing: 0.2, transitionProperty: 'color, opacity', transitionDuration: '220ms', transitionTimingFunction: 'ease' } as any} numberOfLines={1}>{label}</Text>
           {chevron && <Icon name="chevron-down" size={13} color={on ? ACTIVE : mute} />}
           <View pointerEvents="none" style={{
-            position: 'absolute', left: slim ? 11 : wide ? 20 : 14, right: slim ? 11 : wide ? 20 : 14, bottom: 3, height: 2.5, borderRadius: 3,
+            position: 'absolute', left: slim ? 7 : wide ? 20 : 14, right: slim ? 7 : wide ? 20 : 14, bottom: 3, height: 2.5, borderRadius: 3,
             backgroundImage: `linear-gradient(90deg, ${BLUE} 0%, ${VIOLET} 100%)`,
             opacity: on ? 1 : hot ? 0.45 : 0,
             transform: [{ scaleX: on ? 1 : hot ? 0.55 : 0 }],
@@ -127,12 +128,12 @@ function TopNav() {
           <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '55%', backgroundImage: dk ? 'linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0))' : 'linear-gradient(180deg, rgba(255,255,255,0.5), rgba(255,255,255,0))' } as any} />
         </View>
         <View ref={rowRef} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: padX }}>
-          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', minWidth: 'auto' } as any}>
+          <View style={{ flexGrow: 1, flexShrink: 0, flexBasis: slim ? 'auto' : 0, flexDirection: 'row', alignItems: 'center', minWidth: 'auto' } as any}>
           <Pressable ref={logoRef} onPress={() => setTab(0)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, cursor: 'pointer' } as any}>
             <LogoMark size={40} radius={0} bare />
-            {L.full >= (loggedIn ? 350 : 370) && <View>
+            {L.full >= 350 && <View>
               <Text style={{ color: ink, fontSize: 17, fontWeight: '800', letterSpacing: -0.3 }} numberOfLines={1}>PoiReader</Text>
-              {!slim && L.full >= 480 && <Text style={{ color: dk ? '#94A3B8' : '#64748B', fontSize: 9, fontWeight: '600', letterSpacing: 2.4, marginTop: 0 }} numberOfLines={1}>TRADING ANALYSIS</Text>}
+              {!slim && <Text style={{ color: dk ? '#94A3B8' : '#64748B', fontSize: 9, fontWeight: '600', letterSpacing: 2.4, marginTop: 0 }} numberOfLines={1}>TRADING TOOLS</Text>}
             </View>}
           </Pressable>
           </View>
@@ -144,13 +145,13 @@ function TopNav() {
             {link('Tools', menu === 'tools' || toolTabs.includes(tab), () => setMenu(menu === 'tools' ? '' : 'tools'), true)}
           </View>
           </View>)}
-          <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-end', minWidth: 'auto' } as any}>
+          <View style={{ flexGrow: 1, flexShrink: 0, flexBasis: slim ? 'auto' : 0, flexDirection: 'row', justifyContent: 'flex-end', minWidth: 'auto' } as any}>
           <View ref={rightRef} style={{ flexDirection: 'row', alignItems: 'center', gap: slim ? 2 : 6 }}>
-          {(loggedIn || L.full >= 480) && <Pressable accessibilityRole="button" accessibilityLabel="Search" onPress={() => { setSearchOpen((v) => !v); setMenu(''); setTimeout(() => ref.current?.focus(), 30); }} style={plain}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Search" onPress={() => { setSearchOpen((v) => !v); setMenu(''); setTimeout(() => ref.current?.focus(), 30); }} style={plain}>
             <Icon name="search-outline" size={20} color={ink} />
-          </Pressable>}
+          </Pressable>
           {L.full >= 640 && <>{!compact && vdiv}<LivePill dk={dk} ink={ink} slim={slim} /></>}
-          {(loggedIn || L.full >= 480) && <View style={{ width: 38, height: 38, alignItems: 'center', justifyContent: 'center', marginLeft: 2 }}><BellButton /></View>}
+          <View style={{ width: 38, height: 38, alignItems: 'center', justifyContent: 'center', marginLeft: 2 }}><BellButton /></View>
           {lic.admin && !compact && <>{vdiv}
             <Pressable accessibilityRole="button" accessibilityLabel="Admin" onPress={() => setAdminOpen(true)} style={((s: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, height: 38, paddingHorizontal: slim ? 9 : 11, borderRadius: 6, cursor: 'pointer', backgroundColor: s.hovered ? (dk ? '#1A2233' : '#EEF2F8') : 'transparent', ...TRANS })) as any}>
               <Icon name="shield-outline" size={18} color={ink} />{wide && <Text style={{ color: ink, fontSize: 15, fontWeight: '700' }}>Admin</Text>}
@@ -160,12 +161,12 @@ function TopNav() {
           {!compact && vdiv}
           {loggedIn && !paid && wide && <Pressable onPress={() => setTab(6)} style={((s: any) => ({ height: 36, paddingHorizontal: 16, borderRadius: 6, justifyContent: 'center', marginRight: 6, backgroundImage: `linear-gradient(135deg, ${BLUE}, ${VIOLET})`, boxShadow: s.hovered ? '0 10px 24px -8px rgba(37,99,235,0.85), inset 0 1px 0 rgba(255,255,255,0.4)' : '0 8px 20px -10px rgba(37,99,235,0.7), inset 0 1px 0 rgba(255,255,255,0.35)', cursor: 'pointer', ...TRANS })) as any}><Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '600' }}>Upgrade</Text></Pressable>}
           {!loggedIn ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: L.full < 480 ? 6 : 8 }}>
-            <Pressable accessibilityRole="button" onPress={() => setAuthOpen('login')} style={((s: any) => ({ height: 38, paddingHorizontal: compact ? 10 : 16, borderRadius: 6, justifyContent: 'center', cursor: 'pointer', borderWidth: 1, borderColor: rule, backgroundColor: s.hovered ? (dk ? '#1A2233' : '#EEF2F8') : 'transparent', ...TRANS })) as any}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Pressable accessibilityRole="button" onPress={() => setAuthOpen('login')} style={((s: any) => ({ height: 38, paddingHorizontal: compact ? 12 : 16, borderRadius: 6, justifyContent: 'center', cursor: 'pointer', borderWidth: 1, borderColor: rule, backgroundColor: s.hovered ? (dk ? '#1A2233' : '#EEF2F8') : 'transparent', ...TRANS })) as any}>
               <Text style={{ color: ink, fontSize: 14, fontWeight: '700' }}>Log in</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => setAuthOpen('signup')} style={((s: any) => ({ height: 38, paddingHorizontal: compact ? 10 : 16, borderRadius: 6, justifyContent: 'center', cursor: 'pointer', backgroundImage: `linear-gradient(135deg, ${BLUE}, ${VIOLET})`, opacity: s.hovered ? 0.92 : 1, ...TRANS })) as any}>
-              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>{L.full < 480 ? 'Sign up' : 'Sign up free'}</Text>
+            <Pressable accessibilityRole="button" onPress={() => setAuthOpen('signup')} style={((s: any) => ({ height: 38, paddingHorizontal: compact ? 12 : 16, borderRadius: 6, justifyContent: 'center', cursor: 'pointer', backgroundImage: `linear-gradient(135deg, ${BLUE}, ${VIOLET})`, opacity: s.hovered ? 0.92 : 1, ...TRANS })) as any}>
+              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>Sign up free</Text>
             </Pressable>
           </View>
           ) : (
@@ -242,7 +243,7 @@ function TopNav() {
       </View>
       {menu === 'tools' && !compact && <ToolsOrbit th={th} top={navH + 20} onClose={() => setMenu('')} items={TOOL_GROUPS.flatMap(([, ids]) => ids).map((id): OrbitItem => {
         const special = typeof id === 'string', icon = id === 'help' ? 'chatbubbles-outline' : toolIcon[id as number];
-        const en = lang === 'en', label = id === 'help' ? 'Help Chat' : en && id === 5 ? 'History' : en && id === 4 ? 'Risk & TP Planner' : en && id === 14 ? 'How to Use' : t(NAV[id as number].key);
+        const en = lang === 'en', label = id === 'help' ? 'Help Chat' : en && id === 5 ? 'History' : en && id === 4 ? 'Risk & TP Planner' : en && id === 14 ? "Markets" : t(NAV[id as number].key);
         const go = () => { setMenu(''); if (id === 'help') setHelpOpen(true); else setTab(id as number); };
         return { id: String(id), label, icon, on: !special && tab === id, badge: id === 'help' ? supportUnread : 0, go };
       })} />}
@@ -270,7 +271,7 @@ export function Notices({ flush }: { flush?: boolean }) {
   const [busy, setBusy] = useState(''), [sent, setSent] = useState(false);
   const run = async (k: string, f: () => Promise<any>) => { setBusy(k); try { await f(); } finally { setBusy(''); } };
   const rows: { key: string; tone: string; icon: string; text: string; btns: [string, () => void][] }[] = [];
-  if (licErr && /reach|server|internet|connect|too long|not running/i.test(licErr) && !/Firebase/i.test(licErr)) rows.push({ key: 'srv', tone: th.sell, icon: 'cloud-offline-outline', text: 'Cannot reach the PoiReader server right now, so alerts, backup and chat are paused. Charts and analysis still work.', btns: [[busy === 'srv' ? 'Trying…' : 'Try again', () => run('srv', async () => { const ok = await refreshLic(); toast(ok ? 'Connected to the server.' : 'Still cannot reach the server.', ok ? 'good' : 'info'); })]] });
+  if (licErr && /reach|server|internet|connect|too long|not running/i.test(licErr) && !/Firebase/i.test(licErr)) rows.push({ key: 'srv', tone: th.sell, icon: 'cloud-offline-outline', text: "Charts, live market data, paper trading and a journal in one place.", btns: [[busy === 'srv' ? 'Trying…' : 'Try again', () => run('srv', async () => { const ok = await refreshLic(); toast(ok ? 'Connected to the server.' : 'Still cannot reach the server.', ok ? 'good' : 'info'); })]] });
   if (!emailVerified && !googleOnly) rows.push({ key: 'mail', tone: th.gold, icon: 'mail-unread-outline', text: sent ? `We sent a confirmation link to ${account?.email ?? 'your email'}. Tap it, then come back here: this page notices by itself.` : `Please confirm your email address${account?.email ? ` (${account.email})` : ''}. It keeps your account safe and unlocks all features.`, btns: [[busy === 'mail' ? 'Sending…' : sent ? 'Send again' : 'Send confirmation email', () => run('mail', async () => { const e = await sendVerify(); if (e) toast(t(String(e)), 'bad'); else { setSent(true); toast('Confirmation email sent. Check your inbox and spam.', 'good'); } })], [busy === 'chk' ? 'Checking…' : 'I confirmed it', () => run('chk', async () => { await refreshLic(); toast('Checked.', 'info'); })]] });
   if (!rows.length) return null;
   return (

@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../store';
 import { Card, Field, Dim, Btn, Segment, Icon, Badge, StatTile } from '../ui';
 import { adminStats, adminGrant, saveServerKey, adminPayDecide, adminChats, adminChat, adminChatReply, uploadChatMedia, AdminStats, AdminUser, AdminPay, ChatThread, ChatMsg } from '../license';
-import { useChatTr, TrBar, TrCompose, TR_LANGS, itemKey } from '../ChatTranslate';
 import { Avatar, Bubble, Composer, DayDivider, dayKey, useAttach } from '../ChatUI';
 import ContentManager from '../ContentManager'; // Learning + Articles (website: the editor; phone: a short note)
 
@@ -67,9 +66,7 @@ function ChatView({ k, token, onBack, onChanged }: { k: string; token: string; o
   const [text, setText] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [upl, setUpl] = useState(false);
   const att = useAttach(setErr); // photo / video button
   // Translation: the person's messages are shown in your language; your reply can be translated into THEIR language (found from what they wrote) before you send it.
-  const tr = useChatTr(token, msgs, 'user', settings.lang), [outPick, setOutPick] = useState('');
-  let detected = ''; for (let i = msgs.length - 1; i >= 0 && !detected; i--) { const it = msgs[i].from === 'user' ? tr.items[itemKey(msgs[i].id, tr.prefs.to)] : undefined; if (it && it.s === 'done' && it.from) detected = TR_LANGS.find((l) => l[1].toLowerCase() === (it.from as string).toLowerCase())?.[0] ?? ''; }
-  const out = outPick || detected || tr.prefs.out;
+  
   const sc = useRef<any>(null);
   const pull = useCallback(async () => {
     try { const r = await adminChat(token, k); setInfo({ email: r.email, name: r.name, phone: r.phone, guest: r.guest }); setMsgs(r.msgs); onChanged(); } catch (e: any) { setErr(e?.message ?? 'Error'); }
@@ -98,18 +95,18 @@ function ChatView({ k, token, onBack, onChanged }: { k: string; token: string; o
         </View>
       </View>
       {info?.guest && <Text style={{ color: th.gold, fontSize: 12.5, paddingHorizontal: 16, paddingTop: 8 }}>No account in the app: this came by email. Reply by email.</Text>}
-      <View style={{ paddingHorizontal: 12, paddingVertical: 8 }}><TrBar tr={tr} /></View>
+      <View style={{ paddingHorizontal: 12, paddingVertical: 8 }}><Text style={{ fontSize: 11.5, textAlign: 'center', opacity: 0.7, padding: 6, color: '#8A93A6' }}>Roman English is also supported. You can write in English, Urdu or Roman Urdu.</Text></View>
       <ScrollView ref={sc} contentContainerStyle={{ padding: 14, gap: 8 }} keyboardShouldPersistTaps="handled">
         {msgs.map((m, i) => (
           <React.Fragment key={m.id}>
             {(i === 0 || dayKey(m.at) !== dayKey(msgs[i - 1].at)) && <DayDivider at={m.at} />}
-            <Bubble m={m} mine={m.from === 'admin'} tr={tr} />
+            <Bubble m={m} mine={m.from === 'admin'} />
           </React.Fragment>
         ))}
       </ScrollView>
       {!!err && <Text style={{ color: th.sell, fontSize: 12.5, lineHeight: 18, paddingHorizontal: 16, paddingVertical: 6, backgroundColor: th.solid }}>{err}</Text>}
       {!info?.guest && (
-        <Composer top={<TrCompose token={token} text={text} setText={setText} out={out} setOut={setOutPick} />}
+        <Composer 
           text={text} setText={setText} placeholder="Write a reply..." busy={busy} busyLabel={upl ? 'Uploading...' : 'Sending...'}
           pending={att.pending} onAttach={att.open} onClear={att.clear} onSend={send} />
       )}

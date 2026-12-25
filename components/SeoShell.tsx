@@ -26,14 +26,10 @@ export default function SeoShell({ route }: { route: SiteRoute }) {
           </>
         ) : route.slug === 'how-to-use' ? (
           <>
-            <p>{en.guide.intro}</p>
-            <h2>{en.guide.stepsTitle}</h2>
-            {en.guide.steps.map((s, i) => <div key={i}><h3>{i + 1}. {s.title}</h3><p>{s.text}</p></div>)}
           </>
         ) : (
           <>
             <p>{route.lead}</p>
-            {route.more?.map((p) => <p key={p}>{p}</p>)}
             {route.points && <ul>{route.points.map((p) => <li key={p}>{p}</li>)}</ul>}
             {!route.slug && <p>{en.about.disc}</p>}
           </>

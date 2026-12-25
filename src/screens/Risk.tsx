@@ -4,7 +4,7 @@ import { View, Text } from 'react-native';
 import { useApp } from '../store';
 import { Screen, Card, Field, Btn, Row, Dim, SectionTitle, StatTile, Cols } from '../ui';
 import { TpLadder } from '../ProUI';
-import { TP_SPLIT } from '../gemini';
+import { TP_SPLIT } from '../tpconst';
 import RiskHome from '../RiskHome';
 
 const num = (s: string) => parseFloat(s.replace(',', '.'));

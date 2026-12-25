@@ -1,3 +1,6 @@
+import { granOf } from './closed';
+export { granOf };
+import { isForming, closedCandles } from './closed';
 import type { Candle } from './markets';
 import { yahooOnly, yahooCarriesVolume } from './fallback';
 
@@ -147,21 +150,8 @@ export function attachVolume(c: Candle[], vol: Candle[], gran: number): Candle[]
   return c.map((x) => { const v = sum.get(Math.floor(x.t / gran) * gran); return v !== undefined ? { ...x, v } : x; });
 }
 
-// Candles that are still being drawn. The last candle is "forming" while the clock has not reached its end.
-export const granOf = (c: Candle[]): number => {
-  const d: number[] = [];
-  for (let i = Math.max(1, c.length - 20); i < c.length; i++) { const g = c[i].t - c[i - 1].t; if (g > 0) d.push(g); }
-  if (!d.length) return 0;
-  d.sort((p, q) => p - q);
-  return d[Math.floor(d.length / 2)];
-};
-export const isForming = (c: Candle[], nowMs: number): boolean => {
-  if (c.length < 2) return false;
-  const g = granOf(c), last = c[c.length - 1];
-  return g > 0 && nowMs / 1000 < last.t + g && nowMs / 1000 >= last.t;
-};
 // Closed candles only: the forming candle is dropped. Its volume is partial and its close can still change, so signals read from it repaint.
-export const closedCandles = (c: Candle[], nowMs: number): Candle[] => (isForming(c, nowMs) ? c.slice(0, -1) : c);
+export { isForming, closedCandles };
 
 // ---- volume pane (TradingView style) helpers ----
 // 12 345 -> "12.3K", 4 200 000 -> "4.2M". Small numbers stay whole.

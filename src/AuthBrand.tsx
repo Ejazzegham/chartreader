@@ -8,16 +8,14 @@ import HeroFx from './HeroFx';
 const COPY = {
   login: {
     head: 'Welcome back.',
-    text: 'Smart-money analysis for forex, gold, crypto and synthetic indices. A clear TRADE with entry, stop loss and three take profits, or a clear WAIT.',
+    text: "Charts, live market data, paper trading and a journal in one place.",
     points: [
       ['analytics-outline', 'TRADE or WAIT, clearly', 'One answer per chart, only when the methods agree.'],
-      ['layers-outline', 'ICT, SMC and PR analysis', 'Liquidity, order blocks and structure in one place.'],
-      ['notifications-outline', 'Scanner and alerts', 'A / A+ setups, even when the app is closed.'],
     ],
   },
   signup: {
     head: 'Start reading the market.',
-    text: 'Create your free account and get professional chart analysis, a live scanner and a trading journal. Learn the method, then trade with precision.',
+    text: "Charts, live market data, paper trading and a journal in one place.",
     points: [
       ['gift-outline', '3-day free trial', 'Full access from the first minute.'],
       ['shield-checkmark-outline', 'Built for discipline', 'Lot size from your stop, daily loss limit, equity curve.'],
@@ -36,7 +34,7 @@ export default function AuthBrand({ mode }: { mode: 'login' | 'signup' }) {
           <LogoMark size={48} radius={6} />
           <View>
             <Text style={{ color: tx, fontSize: 21, fontWeight: '700', letterSpacing: -0.2 }}>PoiReader</Text>
-            <Text style={{ color: HERO_BRASS, fontSize: 10, fontWeight: '700', letterSpacing: 2.2 }}>ANALYZE · LEARN · TRADE</Text>
+            <Text style={{ color: HERO_BRASS, fontSize: 10, fontWeight: '700', letterSpacing: 2.2 }}>TRADING TOOLS</Text>
           </View>
         </View>
         <View style={{ gap: 18, maxWidth: 500 }}>

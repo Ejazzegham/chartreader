@@ -1,4 +1,3 @@
-import AdScript from '../../../components/AdScript';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getLesson, builtInSlugs, imgUrl } from '../../../site/cms';
@@ -24,5 +23,5 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 export default async function LessonPage({ params }: P) {
   const d = await getLesson((await params).slug);
   if (!d) notFound();
-  return <><AdScript /><Detail kind="learn" d={d} /></>;
+  return <Detail kind="learn" d={d} />;
 }

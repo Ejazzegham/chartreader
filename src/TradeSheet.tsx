@@ -97,7 +97,7 @@ function WhyPanel({ s }: { s: Signal }) {
         <Icon name="bulb-outline" size={17} color={th.accent} />
         <Text style={{ color: th.dim, fontSize: 10.5, fontWeight: '900', letterSpacing: 0.8 }}>WHY THIS ENTRY</Text>
       </View>
-      <Text style={{ color: th.text, fontWeight: '900', fontSize: 14 }}>{m.name}{s.grade ? `  ·  grade ${s.grade} (${s.score})` : ''}</Text>
+      <Text style={{ color: th.text, fontWeight: '900', fontSize: 14 }}>{m.name}</Text>
       <Text style={{ color: th.dim, fontSize: 12.5, lineHeight: 18 }}>{m.how}</Text>
       {lines.length > 0 && (
         <View style={{ gap: 5, marginTop: 2 }}>

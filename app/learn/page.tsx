@@ -1,4 +1,3 @@
-import AdScript from '../../components/AdScript';
 import type { Metadata } from 'next';
 import { listLessons } from '../../site/cms';
 import { LEARN_DISCLAIMER } from '../../site/articles';
@@ -18,7 +17,6 @@ export default async function LearnPage() {
   const items = await listLessons();
   return (
     <div className="cms">
-      <AdScript />
       <Header active="learn" />
       <PageHero kind="guide" tag="Learning centre" title="Learn to read the market, step by step"
         subtitle="Plain-English lessons with chart pictures for every method in PoiReader. New to trading? Start with the market introductions and the Money Management course, then pick the method you want to study."

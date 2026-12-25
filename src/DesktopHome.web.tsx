@@ -6,8 +6,6 @@ import { useApp } from './store';
 import { Icon, HERO_BG } from './ui';
 import { Coin, CandleChart } from './MarketWidgets';
 import { useFeed, chg, symOf, SYMBOLS, watchCandles, toggleFav, setWatch, isBad, Candle, sourceLabel } from './markets';
-import { analyzeAll } from './refine';
-import { qualify } from './verdict';
 import { useRealWindow, SITE_MAX } from './win';
 import { Footer, useGo } from './SiteFooter';
 export { Footer, useGo };
@@ -49,10 +47,10 @@ export function useSetup(symId: string, tf: string, key: string) {
   useEffect(() => { setWatch(key, [symId]); return () => setWatch(key, []); }, [symId]);
   useEffect(() => { setData([]); setErr(''); setSrc(''); return watchCandles(symId, Number(tf), (c) => { setErr(''); setData(c); }, setErr, setSrc); }, [symId, tf]);
   const sym = symOf(symId), quote = quotes[symId], dec = quote?.dec ?? 4;
-  const land = useMemo(() => (data.length > 40 ? analyzeAll(data, new Date()) : null), [data]);
-  const qual = useMemo(() => (land ? qualify(land, { id: sym.id, cat: sym.cat, now: new Date(), c: data }) : null), [land, data, symId]);
+  const land = null as any;
+  const qual = null as any;
   const cb = land?.combo;
-  const bull = cb ? (cb.side === 'buy' ? cb.score : 100 - cb.score) : (() => { const v = land?.votes ?? [], b = v.filter((x) => x.side === 'buy').length, s = v.filter((x) => x.side === 'sell').length; return b + s ? Math.round((b / (b + s)) * 100) : 50; })();
+  const bull = 50;
   const structure = !land ? 'Reading the market…' : land.ict.trend === 'bullish' ? 'Higher highs / higher lows' : land.ict.trend === 'bearish' ? 'Lower highs / lower lows' : 'Range-bound';
   return { sym, quote, dec, data, err, src, land, qual, cb, bull, structure, ready: !!land };
 }
@@ -261,14 +259,7 @@ function Hero({ w, go }: { w: number; go: (t: number) => void }) {
             <ChartHeader s={s} sub={d.tf === '60' ? '1 minute' : TFB.find((x) => x[0] === d.tf)?.[1]} onPick={(id) => setDash({ sym: id, market: groupOf(symOf(id).cat) })} />
             <TfTabs tf={d.tf} set={(k) => setDash({ tf: k })} />
             <FillChart s={s} tf={d.tf} min={280} />
-            <Pressable onPress={() => go(1)} style={((st: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 6, borderWidth: 1, borderColor: P.border, cursor: 'pointer', backgroundColor: st.hovered ? P.alt : P.card })) as any}>
-              <View style={{ width: 34, height: 34, borderRadius: 6, backgroundColor: P.soft, alignItems: 'center', justifyContent: 'center' }}><Icon name="analytics" size={17} color={P.blue} /></View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: P.head, fontSize: 13, fontWeight: '600' }}>Analysis Summary</Text>
-                <Text style={{ color: P.body, fontSize: 11.5 }} numberOfLines={1}>{s.structure}</Text>
-              </View>
-              <Icon name="chevron-forward" size={16} color={P.body} />
-            </Pressable>
+            {null}
           </Panel>
           <View style={{ width: two ? 280 : '100%', gap: 16 }}>
             <Panel style={{ padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -381,10 +372,10 @@ function MultiTf({ w, go }: { w: number; go: (t: number) => void }) {
       <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: 32, paddingVertical: 48, flexDirection: three ? 'row' : 'column', alignItems: 'stretch', gap: 24 }}>
         {/* the intro sits in its own frosted box so every line stays readable on the animated backdrop */}
         <Panel style={{ width: three ? 330 : '100%', padding: 24, gap: 14, justifyContent: 'center' }}>
-          <Pill text="Powerful Analysis Tools" tone={P.blue} />
+          <Pill text="Markets" tone={P.blue} />
           <Text style={{ color: P.head, fontSize: 32, lineHeight: 38, fontWeight: '700', letterSpacing: -0.8 }}>Multi-Timeframe{'\n'}Analysis</Text>
-          <Text style={{ color: P.body, fontSize: 14.5, lineHeight: 22 }}>Analyze multiple timeframes, spot key levels, track trade ideas — all in real time.</Text>
-          <View style={{ flexDirection: 'row' }}><Btn label="Explore Analysis" onPress={() => go(1)} /></View>
+          <Text style={{ color: P.body, fontSize: 14.5, lineHeight: 22 }}>Charts, live market data, paper trading and a journal in one place.</Text>
+          <View style={{ flexDirection: 'row' }}>{null}</View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, marginTop: 6, paddingTop: 16, borderTopWidth: 1, borderTopColor: P.border }}>
             {stat(`${SYMBOLS.length}+`, 'Symbols')}{stat('Multiple', 'Timeframes')}{stat('Real-time', 'Market Data')}{stat('Advanced', 'Tools')}
           </View>
@@ -404,7 +395,6 @@ function MultiTf({ w, go }: { w: number; go: (t: number) => void }) {
 }
 
 const WHY: [string, string, string][] = [
-  ['stats-chart', 'Advanced Analysis', 'Multi-timeframe charts, smart tools and detailed market analysis.'],
   ['globe', 'Market Coverage', 'Forex, Crypto, Metals, Indices, Commodities and more.'],
   ['shield-checkmark', 'Risk Management', 'Plan your trades with built-in risk & TP tools.'],
   ['book', 'Trading Journal', 'Track your progress and improve with journaling tools.'],
@@ -451,11 +441,9 @@ function Cta({ w, go }: { w: number; go: (t: number) => void }) {
           <HeroFx />
           <View style={{ flex: 1, gap: 8 }}>
             <Text style={{ color: '#FFFFFF', fontSize: 24, fontWeight: '700', letterSpacing: -0.3 }}>Ready to trade with a plan?</Text>
-            <Text style={{ color: '#B4C0D8', fontSize: 14.5, lineHeight: 22, maxWidth: 560 }}>Real-time analysis, risk tools and a trading journal in one place.</Text>
+            <Text style={{ color: '#B4C0D8', fontSize: 14.5, lineHeight: 22, maxWidth: 560 }}>Charts, live market data, paper trading and a journal in one place.</Text>
           </View>
-          <Pressable accessibilityRole="button" onPress={() => go(1)} style={((st: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, height: 44, paddingHorizontal: 22, borderRadius: 6, backgroundColor: '#FFFFFF', cursor: 'pointer', opacity: st.hovered ? 0.92 : 1 })) as any}>
-            <Text style={{ color: HERO_BG, fontSize: 14, fontWeight: '600' }}>Get started</Text><Icon name="arrow-forward" size={15} color={HERO_BG} />
-          </Pressable>
+          {null}
         </View>
       </View>
     </View>
@@ -469,8 +457,8 @@ export default function DesktopHome() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: usePalBg() }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <Hero w={w} go={go} />
-      <Overview w={w} go={go} />
-      <MultiTf w={w} go={go} />
+      {null}
+      {null}
       <Why w={w} />
       <Members w={w} />
       <Cta w={w} go={go} />

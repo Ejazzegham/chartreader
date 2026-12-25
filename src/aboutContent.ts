@@ -14,23 +14,21 @@ export type AboutPage = {
 
 export const ABOUT_EN: AboutPage = {
   tag: 'About us', title1: 'Welcome to', title2: 'PoiReader',
-  lead: 'Your trusted trading analysis platform, designed to help you trade smarter with powerful tools, real-time data and proven strategies.',
+  lead: "Charts, live market data, paper trading and a journal in one place.",
   chips: [
-    { icon: 'trending-up', label: 'Powerful\nAnalysis Tools' },
     { icon: 'flash', label: 'Real-time\nMarket Data' },
     { icon: 'shield-checkmark', label: 'Risk Management\n& Planning' },
     { icon: 'people', label: 'Dedicated\nSupport' },
   ],
   whoTag: 'Who we are', whoTitle: 'About PoiReader',
-  who1: 'PoiReader is an educational trading analysis platform built for traders of all levels. Our mission is to make market analysis simple, practical, and effective by providing the right tools, resources and insights in one place.',
+  who1: "Charts, live market data, paper trading and a journal in one place.",
   who2: 'We combine modern technology with proven trading methods to help you understand the markets, improve your skills and make better trading decisions.',
   sign: 'Trade Smarter, Grow Together',
-  missionTitle: 'Our Mission', mission: 'To empower traders with accurate analysis, smart tools and continuous learning, so they can trade with confidence and achieve long-term success.',
-  visionTitle: 'Our Vision', vision: 'To become the most trusted and complete trading analysis platform for traders worldwide.',
+  missionTitle: 'Our Mission', mission: "Charts, live market data, paper trading and a journal in one place.",
+  visionTitle: 'Our Vision', vision: "Charts, live market data, paper trading and a journal in one place.",
   whyTag: 'Why choose us', whyTitle: 'Everything You Need in One Place',
-  whySub: 'From live market analysis to advanced trading tools, PoiReader gives you the edge.',
+  whySub: "Charts, live market data, paper trading and a journal in one place.",
   cards: [
-    { icon: 'trending-up', colors: ['#1F3A68', '#1F3A68'], title: 'Live Market Analysis', text: 'Get real-time market insights, charts and signals across multiple assets.' },
     { icon: 'bulb', colors: ['#1F3A68', '#1F3A68'], title: 'Smart Trading Tools', text: 'Use advanced tools like risk planner, journal and trade calculators.' },
     { icon: 'shield-checkmark', colors: ['#1F3A68', '#1F3A68'], title: 'Risk Management', text: 'Protect your capital with proper risk and position sizing tools.' },
     { icon: 'school', colors: ['#1F3A68', '#1F3A68'], title: 'Learning & Education', text: 'Access guides, tutorials and resources to improve your trading skills.' },
@@ -41,5 +39,5 @@ export const ABOUT_EN: AboutPage = {
   colQuick: 'Quick Links', colMarkets: 'Markets', colSupport: 'Support', colStay: 'Stay Updated', stayText: 'Get the latest market insights and updates.',
   emailPh: 'Enter your email', subscribe: 'Subscribe', helpCenter: 'Help Center',
   foot: 'PoiReader. All rights reserved.', slogan: ['Trade Smarter', 'Learn Faster', 'Grow Together'],
-  footBlurb: 'Professional trading analysis, tools, real-time market data and powerful insights to help you make better trading decisions.', tagline: 'Trading analysis platform',
+  footBlurb: "Charts, live market data, paper trading and a journal in one place.", tagline: "Markets",
 };

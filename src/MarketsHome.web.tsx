@@ -6,9 +6,11 @@ import { Icon, HeroBanner } from './ui';
 import { Coin } from './MarketWidgets';
 import { SYMBOLS, Sym, chg, isBad, useFeed, setWatch, toggleFav, symOf } from './markets';
 import { useRealWindow, SITE_MAX } from './win';
+import { CandleChart } from './MarketWidgets';
+import { context, suggest } from './ta';
+import { zones } from './proAnalysis';
 import { useHeadlines, ago, tone, safeHttpUrl } from './headlines';
 import { usePal, useSetup, Panel, Spark, TfTabs, ChartBody, Footer, Btn, useGo } from './DesktopHome.web';
-import { Sessions } from './AnalysisHome.web';
 
 // The website's Markets page, designed like the "Global Markets" mockup: hero, market categories, top watchlist, market explorer,
 // live chart, and a right column with sessions, sentiment, top movers and a heatmap. Every number comes from the live feed.
@@ -126,6 +128,133 @@ function WatchCard({ s, onSelect }: { s: Sym; onSelect: (s: Sym) => void }) {
   );
 }
 
+// Pairs list on the left, full analysis of the picked pair on the right. Levels come from this app's own engine (ta.ts, proAnalysis.ts).
+function Terminal({ onSelect, active }: Props) {
+  const P = usePal(), th = P.th, w = useRealWindow().width, wide = w >= 980;
+  const { quotes, db } = useFeed(active);
+  const [tab, setTab] = useState<CatKey>('forex'), [id, setId] = useState('frxEURUSD'), [tf, setTf] = useState('3600'), [find, setFind] = useState(''), [cw, setCw] = useState(0);
+  const all = SYMBOLS.filter((x) => !isBad(x.id));
+  const inTab = (k: CatKey) => (k === 'fav' ? db.favs.filter((f) => !isBad(f)).map(symOf) : all.filter((x) => catOf(x) === k));
+  const tabs = CATS.filter((c) => c.k !== 'all' && (c.k === 'fav' || inTab(c.k).length > 0));
+  const term = find.trim().toLowerCase();
+  const list = inTab(tab).filter((x) => (x.name + ' ' + x.id).toLowerCase().includes(term));
+  const key = [id, ...list.map((x) => x.id)].join(',');
+  useEffect(() => { if (active) setWatch('mk-list', key.split(',').slice(0, 90)); return () => setWatch('mk-list', []); }, [active, key]);
+
+  const s = useSetup(id, tf, 'mk-term');
+  const a = useMemo(() => {
+    const x = context(s.data), plan = suggest(s.data);
+    if (!x || !plan) return null;
+    const z = zones(s.data, plan.side === 'buy' ? 1 : -1).poi;
+    return { x, plan, poi: z ? [Math.min(z[0], z[1]), Math.max(z[0], z[1])] : null };
+  }, [s.data]);
+  const f = (v?: number) => (v == null || !isFinite(v) ? '—' : v.toFixed(s.dec));
+  const bias = a?.x.bias, tone = bias === 'buy' ? th.buy : bias === 'sell' ? th.sell : th.gold;
+  const verdict = !a ? 'Reading the market' : bias === 'buy' ? 'Buy setup' : bias === 'sell' ? 'Sell setup' : 'Wait, no clear trend';
+  const levels = a ? [
+    { label: 'Entry', price: a.plan.entry, color: th.accent }, { label: 'SL', price: a.plan.sl, color: th.sell },
+    ...a.plan.tps.map((v, i) => ({ label: `TP${i + 1}`, price: v, color: th.buy })),
+    ...(a.poi ? [{ label: 'POI high', price: a.poi[1], color: th.poi }, { label: 'POI low', price: a.poi[0], color: th.poi }] : []),
+  ] : [];
+  const card = { borderRadius: 6, borderWidth: 1, borderColor: P.border, backgroundColor: P.card } as const;
+  const num = { fontVariant: ['tabular-nums'] as any };
+  const tile = (label: string, value: string, color: string) => (
+    <View key={label} style={[card, { flexGrow: 1, flexBasis: 150, padding: 14, gap: 6, borderTopWidth: 3, borderTopColor: color }]}>
+      <Text style={{ color: P.body, fontSize: 11.5 }}>{label}</Text>
+      <Text style={[{ color: P.head, fontSize: 18, fontWeight: '800' }, num]}>{value}</Text>
+    </View>
+  );
+  const q = quotes[id], c = chg(id);
+  const risk = a ? Math.abs(a.plan.entry - a.plan.sl) : 0;
+  const fact = (label: string, value: string) => (
+    <View key={label} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: P.border }}>
+      <Text style={{ color: P.body, fontSize: 12.5 }}>{label}</Text>
+      <Text style={[{ color: P.head, fontSize: 12.5, fontWeight: '700', flexShrink: 1, textAlign: 'right' }, num]}>{value}</Text>
+    </View>
+  );
+  return (
+    <View style={{ gap: 14 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {tabs.map((c2) => {
+          const on = tab === c2.k;
+          return (
+            <Pressable key={c2.k} accessibilityRole="button" onPress={() => { setTab(c2.k); setFind(''); const first = inTab(c2.k)[0]; if (first) setId(first.id); }} style={[card, { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 18, cursor: 'pointer' } as any, on && { backgroundColor: P.blue, borderColor: P.blue }]}>
+              <Icon name={c2.icon} size={15} color={on ? th.onAccent : th.gold} />
+              <Text style={{ color: on ? th.onAccent : P.head, fontSize: 13.5, fontWeight: '700' }}>{c2.label}</Text>
+              <Text style={{ color: on ? th.onAccent : P.body, fontSize: 11.5 }}>{inTab(c2.k).length}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <View style={{ flexDirection: wide ? 'row' : 'column', gap: 16, alignItems: 'stretch' }}>
+        <View style={[card, { width: wide ? 300 : '100%', padding: 10, gap: 8 }]}>
+          <TextInput value={find} onChangeText={setFind} placeholder="Search this market" placeholderTextColor={P.body} style={[card, { height: 40, paddingHorizontal: 12, color: P.head, fontSize: 13 }]} />
+          <ScrollView style={{ maxHeight: wide ? 860 : 300 }} contentContainerStyle={{ gap: 4 }}>
+            {list.length === 0 && <Text style={{ color: P.body, fontSize: 12.5, padding: 8 }}>{tab === 'fav' && !term ? 'Star a pair to keep it here.' : 'No pair matches.'}</Text>}
+            {list.map((m) => {
+              const x = quotes[m.id], d = chg(m.id), on = m.id === id;
+              return (
+                <Pressable key={m.id} accessibilityRole="button" onPress={() => setId(m.id)} style={((st: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 6, borderLeftWidth: 3, borderLeftColor: on ? th.gold : 'transparent', backgroundColor: on ? P.soft : st.hovered ? P.alt : 'transparent', cursor: 'pointer' })) as any}>
+                  <Coin s={m} size={30} />
+                  <Text numberOfLines={1} style={{ flex: 1, color: P.head, fontSize: 13, fontWeight: '700' }}>{m.name}</Text>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={[{ color: P.head, fontSize: 12.5, fontWeight: '700' }, num]}>{x ? x.price.toFixed(x.dec) : '—'}</Text>
+                    <Text style={{ color: d >= 0 ? th.buy : th.sell, fontSize: 11, fontWeight: '700' }}>{x ? `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(2)}%` : ''}</Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+        <View style={{ flex: wide ? 1 : undefined, minWidth: 0, gap: 12 }}>
+          <View style={[card, { padding: 18, gap: 14, borderTopWidth: 2, borderTopColor: th.gold }]}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14 }}>
+              <Coin s={s.sym} size={44} />
+              <View style={{ flexGrow: 1 }}>
+                <Text style={{ color: P.head, fontSize: 24, fontWeight: '800' }}>{s.sym.name}</Text>
+                <Text style={{ color: tone, fontSize: 14, fontWeight: '700' }}>{verdict}</Text>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={[{ color: P.head, fontSize: 28, fontWeight: '800' }, num]}>{q ? q.price.toFixed(q.dec) : '—'}</Text>
+                <Text style={{ color: c >= 0 ? th.buy : th.sell, fontSize: 12.5, fontWeight: '700' }}>{q ? `${c >= 0 ? '+' : '−'}${Math.abs(c).toFixed(2)}% today` : ''}</Text>
+              </View>
+              <Pressable accessibilityLabel="Watchlist" onPress={() => toggleFav(id)} hitSlop={8}><Icon name={db.favs.includes(id) ? 'star' : 'star-outline'} size={22} color={th.gold} /></Pressable>
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10 }}>
+              <TfTabs tf={tf} set={setTf} />
+              <Btn label="Open full chart" onPress={() => onSelect(s.sym)} />
+            </View>
+            <View onLayout={(e) => setCw(Math.round(e.nativeEvent.layout.width))}>
+              {cw > 80 && s.data.length > 2
+                ? <CandleChart data={s.data} width={cw} height={420} dec={s.dec} gran={Number(tf)} levels={levels} />
+                : <View style={{ height: 420, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: P.body }}>{s.err || 'Loading candles…'}</Text></View>}
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {tile('POI zone', a?.poi ? `${f(a.poi[0])} – ${f(a.poi[1])}` : a ? 'No fresh zone' : '—', th.poi)}
+            {tile('Entry', f(a?.plan.entry), th.accent)}
+            {tile('Stop loss', f(a?.plan.sl), th.sell)}
+            {[0, 1, 2].map((i) => tile(`Take profit ${i + 1}`, f(a?.plan.tps[i]), th.buy))}
+          </View>
+          {!!a && (
+            <View style={[card, { padding: 18 }]}>
+              <Text style={{ color: P.head, fontSize: 16, fontWeight: '800', marginBottom: 6 }}>Analysis</Text>
+              {fact('Levels direction', a.plan.side === 'buy' ? 'Buy' : 'Sell')}
+              {fact('Trend strength', `${Math.round(Math.abs(a.x.score) * 100)}%`)}
+              {fact('Structure', a.x.structure === 'HH/HL' ? 'Higher highs, higher lows' : a.x.structure === 'LH/LL' ? 'Lower highs, lower lows' : 'Mixed')}
+              {fact('RSI (14)', isFinite(a.x.rsi) ? a.x.rsi.toFixed(0) : '—')}
+              {fact('Support', a.x.support.map(f).join('  /  ') || '—')}
+              {fact('Resistance', a.x.resistance.map(f).join('  /  ') || '—')}
+              {fact('Risk to reward', risk ? a.plan.tps.map((v, i) => `TP${i + 1} 1:${(Math.abs(v - a.plan.entry) / risk).toFixed(1)}`).join('   ') : '—')}
+              <Text style={{ color: P.body, fontSize: 11, marginTop: 10 }}>Calculated automatically from the chart. Not financial advice.</Text>
+            </View>
+          )}
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export default function MarketsHome({ active, onSelect }: Props) {
   const P = usePal(), th = P.th, go = useGo();
   const w = useRealWindow().width;
@@ -182,116 +311,11 @@ export default function MarketsHome({ active, onSelect }: Props) {
   if (dxy != null) insights.push({ s: symOf('frxDXY'), t: `US Dollar Index is ${dxy >= 0 ? 'higher' : 'lower'}`, d: `${pm(dxy)} today. A stronger dollar often weighs on EUR/USD, gold and crypto.` });
   if (forexSet.length) insights.push({ t: `${forexSet.filter((s) => chg(s.id) > 0).length} of ${forexSet.length} forex pairs are up`, d: 'Share of tracked forex pairs trading above their daily open.' });
 
-  // ---- live chart
-  const s = useSetup(chartSym, tf, 'mk-chart');
-  const last = s.data.slice(-60), hi = last.length ? Math.max(...last.map((c) => c.h)) : null, lo = last.length ? Math.min(...last.map((c) => c.l)) : null;
-  const trend = s.land?.ict.trend, tc = trend === 'bullish' ? th.buy : trend === 'bearish' ? th.sell : th.gold;
-  const pairs = [...new Set([chartSym, ...db.favs, 'frxEURUSD', 'frxGBPUSD', 'frxUSDJPY', 'frxXAUUSD', 'cryBTCUSD'])].filter((id) => !isBad(id)).slice(0, 9);
-  const mini = (icon: string, t: string, pill: string, pc: string, body: React.ReactNode) => (
-    <View style={{ flex: 1, minWidth: 240, flexDirection: 'row', gap: 12, padding: 14, borderRadius: 6, borderWidth: 1, borderColor: P.border, backgroundColor: P.card }}>
-      <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: P.soft, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={17} color={P.blue} /></View>
-      <View style={{ flex: 1, gap: 3 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ color: P.head, fontSize: 13.5, fontWeight: '700', flex: 1 }}>{t}</Text><View style={{ paddingHorizontal: 10, height: 22, borderRadius: 6, justifyContent: 'center', backgroundColor: pc + '1F' }}><Text style={{ color: pc, fontSize: 11, fontWeight: '700' }}>{pill}</Text></View></View>
-        {body}
-      </View>
-    </View>
-  );
-  const fxp = (v: number | null) => (v == null ? '—' : v.toFixed(s.dec));
-
-  const left = (
-    <View style={{ flex: 1, minWidth: 0, gap: 22 }}>
-      {/* top watchlist + search + category chips */}
-      <Panel style={{ padding: 20, gap: 14 }}>
-        <Head icon="star" title="Top Watchlist" right="View All" onRight={() => setCat('fav')} />
-        {favs.length === 0 ? <Text style={{ color: P.body, fontSize: 12.5 }}>Tap the star on any market to keep it here.</Text> : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>{favs.map((f) => <WatchCard key={f.id} s={f} onSelect={onSelect} />)}</ScrollView>
-        )}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 44, paddingHorizontal: 14, borderRadius: 6, borderWidth: 1, borderColor: P.border, backgroundColor: P.dark ? th.panel2 : '#FAFBFE' }}>
-          <Icon name="search" size={16} color={P.body} />
-          <TextInput value={q} onChangeText={setQ} placeholder="Search markets (symbol, name, or keyword)..." placeholderTextColor={P.body} style={{ flex: 1, color: P.head, fontSize: 13, outlineStyle: 'none' } as any} />
-          {!!q && <Pressable onPress={() => setQ('')} hitSlop={8}><Icon name="close-circle" size={16} color={P.body} /></Pressable>}
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {CATS.filter((c) => c.k !== 'fav' && (c.k === 'all' || counts[c.k] > 0)).map((c) => {
-            const on = cat === c.k && !term;
-            return (
-              <Pressable key={c.k} onPress={() => { setCat(c.k); setQ(''); }} style={((st: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 34, borderRadius: 6, borderWidth: 1, borderColor: on ? P.blue : P.border, backgroundColor: on ? P.blue : st.hovered ? P.alt : P.card, cursor: 'pointer' })) as any}>
-                {c.k !== 'all' && <Icon name={c.icon} size={13} color={on ? th.onAccent : P.blue} />}
-                <Text style={{ color: on ? th.onAccent : P.head, fontSize: 12.5, fontWeight: '600' }}>{c.label}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </Panel>
-
-      {/* market explorer */}
-      <Panel style={{ padding: 20, gap: 14, zIndex: 5 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, zIndex: 6 }}>
-          <Icon name="star" size={19} color={P.blue} />
-          <Text style={{ color: P.head, fontSize: 17, fontWeight: '800' }}>Market Explorer</Text>
-          <Text style={{ color: P.body, fontSize: 11.5, marginLeft: 6 }}>Showing {Math.min(limit, rows.length)} of {rows.length} markets</Text>
-          <View style={{ flex: 1 }} />
-          <View>
-            <Pressable onPress={() => setSortOpen((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: P.border, backgroundColor: P.card, cursor: 'pointer' } as any}>
-              <Text style={{ color: P.body, fontSize: 12 }}>Sort by: <Text style={{ color: P.head, fontWeight: '700' }}>{({ pop: 'Popular', up: 'Top gainers', down: 'Top losers', az: 'A to Z' } as const)[sort]}</Text></Text>
-              <Icon name="chevron-down" size={13} color={P.body} />
-            </Pressable>
-            {sortOpen && (
-              <View style={{ position: 'absolute', top: 38, right: 0, minWidth: 160, padding: 6, borderRadius: 6, borderWidth: 1, borderColor: P.border, backgroundColor: P.card, zIndex: 20, shadowColor: P.shadow, shadowOpacity: 0.16, shadowRadius: 20, shadowOffset: { width: 0, height: 10 } }}>
-                {([['pop', 'Popular'], ['up', 'Top gainers'], ['down', 'Top losers'], ['az', 'A to Z']] as const).map(([k, l]) => (
-                  <Pressable key={k} onPress={() => { setSort(k); setSortOpen(false); }} style={((st: any) => ({ height: 34, paddingHorizontal: 10, borderRadius: 6, justifyContent: 'center', cursor: 'pointer', backgroundColor: sort === k ? P.soft : st.hovered ? P.alt : 'transparent' })) as any}><Text style={{ color: sort === k ? P.blue : P.head, fontSize: 12.5, fontWeight: sort === k ? '700' : '500' }}>{l}</Text></Pressable>
-                ))}
-              </View>
-            )}
-          </View>
-        </View>
-        {rows.length === 0 && <Text style={{ color: P.body, fontSize: 13, padding: 8 }}>{cat === 'fav' && !term ? 'Tap the star on any market to keep it here.' : 'No market matches.'}</Text>}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {shown.map((m) => <View key={m.id} style={{ width: wide ? '49.3%' : '100%' } as any}><Row s={m} onSelect={onSelect} /></View>)}
-        </View>
-        {rows.length > limit && <View style={{ alignItems: 'center' }}><Btn ghost arrow={false} label={`Show more (${rows.length - limit} left)`} onPress={() => setLimit(limit + PAGE)} /></View>}
-      </Panel>
-
-      {/* live chart */}
-      <Panel style={{ padding: 20, gap: 12, zIndex: 4 }}>
-        <Head icon="analytics" title="Live Market Chart" />
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12, zIndex: 6 }}>
-          <View>
-            <Pressable onPress={() => setPairOpen((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 10, borderRadius: 6, borderWidth: 1, borderColor: P.border, backgroundColor: P.card, cursor: 'pointer' } as any}>
-              <Coin s={s.sym} size={22} /><Text style={{ color: P.head, fontSize: 13.5, fontWeight: '700' }}>{s.sym.name}</Text><Icon name="chevron-down" size={13} color={P.body} />
-            </Pressable>
-            {pairOpen && (
-              <View style={{ position: 'absolute', top: 40, left: 0, minWidth: 200, padding: 6, borderRadius: 6, borderWidth: 1, borderColor: P.border, backgroundColor: P.card, zIndex: 30, shadowColor: P.shadow, shadowOpacity: 0.16, shadowRadius: 20, shadowOffset: { width: 0, height: 10 } }}>
-                {pairs.map((id) => (
-                  <Pressable key={id} onPress={() => { setChartSym(id); setPairOpen(false); }} style={((st: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 8, borderRadius: 6, cursor: 'pointer', backgroundColor: id === chartSym ? P.soft : st.hovered ? P.alt : 'transparent' })) as any}>
-                    <Coin s={symOf(id)} size={20} /><Text style={{ color: P.head, fontSize: 12.5, fontWeight: '600' }}>{symOf(id).name}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            )}
-          </View>
-          <TfTabs tf={tf} set={setTf} />
-        </View>
-        <View onLayout={(e) => setCw(Math.round(e.nativeEvent.layout.width))} style={{ borderRadius: 6, overflow: 'hidden' }}>
-          <ChartBody s={s} tf={tf} width={cw} height={340} />
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-          {mini('git-network', 'Market Structure', trend === 'bullish' ? 'Bullish' : trend === 'bearish' ? 'Bearish' : 'Range', tc, <Text style={{ color: P.body, fontSize: 11.5, lineHeight: 16 }}>{s.ready ? s.structure : 'Reading the market…'}</Text>)}
-          {mini('layers', 'Key Levels', 'Last 60 candles', P.blue, (
-            <View style={{ gap: 2 }}>
-              <Text style={{ color: P.body, fontSize: 11.5 }}>Range high: <Text style={{ color: P.head, fontWeight: '700' }}>{fxp(hi)}</Text></Text>
-              <Text style={{ color: P.body, fontSize: 11.5 }}>Range low: <Text style={{ color: P.head, fontWeight: '700' }}>{fxp(lo)}</Text></Text>
-            </View>
-          ))}
-        </View>
-      </Panel>
-    </View>
-  );
+  const left = <Terminal active={active} onSelect={onSelect} />;
 
   const right = (
-    <View style={{ width: two ? 340 : '100%', gap: 22 }}>
-      <Sessions go={(t) => go(t)} style={{ flex: 0, minWidth: 0, padding: 20 }} />
-      <Panel style={{ padding: 20, gap: 8 }}>
+    <View style={{ flexDirection: two ? 'row' : 'column', gap: 22, alignItems: 'stretch' }}>
+      <Panel style={{ flex: two ? 1 : undefined, padding: 20, gap: 8 }}>
         <Head icon="shield-checkmark" title="Forex Market Sentiment" right="News" onRight={() => go(13)} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ width: 170, height: 96, alignItems: 'center' }}>
@@ -304,7 +328,7 @@ export default function MarketsHome({ active, onSelect }: Props) {
           </View>
         </View>
       </Panel>
-      <Panel style={{ padding: 20, gap: 10 }}>
+      <Panel style={{ flex: two ? 1 : undefined, padding: 20, gap: 10 }}>
         <Head icon="trending-up" title="Top Movers" />
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {([['gain', 'Gainers', 'arrow-up', th.buy], ['lose', 'Losers', 'arrow-down', th.sell]] as const).map(([k, l, ic, c]) => (
@@ -328,7 +352,7 @@ export default function MarketsHome({ active, onSelect }: Props) {
           );
         })}
       </Panel>
-      <Panel style={{ padding: 20, gap: 12 }}>
+      <Panel style={{ flex: two ? 1 : undefined, padding: 20, gap: 12 }}>
         <Head icon="grid" title="Market Heatmap" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {heat.map((h) => {
@@ -351,8 +375,8 @@ export default function MarketsHome({ active, onSelect }: Props) {
     <ScrollView style={{ flex: 1, backgroundColor: P.alt, display: active ? 'flex' : 'none' } as any} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <Hero w={w} setCat={(k) => setCat(k)} live={live} />
       <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 24, paddingBottom: 30, gap: 22 }}>
-        <CatCards w={w} cat={cat} setCat={(k) => { setCat(k); setQ(''); }} counts={counts} live={live} />
-        <View style={{ flexDirection: two ? 'row' : 'column', gap: 22, alignItems: 'flex-start' }}>{left}{right}</View>
+        {left}
+        {right}
         <View style={{ flexDirection: bottom ? 'row' : 'column', gap: 22, alignItems: 'stretch' }}>
           <Panel style={{ flex: 1, padding: 20, gap: 12 }}>
             <Head icon="newspaper" title="Latest Market News" right="View All" onRight={() => go(13)} />
@@ -380,7 +404,7 @@ export default function MarketsHome({ active, onSelect }: Props) {
           <LinearGradient colors={['#0F1E3D', '#0F1E3D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, padding: 22, borderRadius: 6, gap: 10, justifyContent: 'center', overflow: 'hidden' }}>
             <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800', lineHeight: 24 }}>Trade Smarter with Our Tools</Text>
             <Text style={{ color: '#DCE6FFCC', fontSize: 12.5, lineHeight: 18 }}>Advanced charts, real-time data, market analysis and more.</Text>
-            <View style={{ alignSelf: 'flex-start', marginTop: 6 }}><Btn label="Explore Tools" onPress={() => go(1)} /></View>
+            <View style={{ alignSelf: 'flex-start', marginTop: 6 }}>{null}</View>
           </LinearGradient>
         </View>
       </View>

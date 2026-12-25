@@ -10,7 +10,7 @@ import { useRealWindow, SITE_MAX } from './win';
 import { usePal, Panel, Footer, useGo } from './DesktopHome.web';
 import { Notices } from './Desktop.web';
 import { perPoint, suggestLots, lotSpec, lotUnits, parseLots, lotsError, fmtLots } from './lots';
-import { TP_SPLIT } from './gemini';
+import { TP_SPLIT } from './tpconst';
 
 // The website's Risk & TP Planner, designed like the "Plan Your Trades with Confidence" mockup: hero, left tips rail, three
 // numbered calculators (account and trade details, position size, trade plan) and a risk / reward analysis. Same maths as the phone screen,

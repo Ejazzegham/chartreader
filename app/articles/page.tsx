@@ -1,4 +1,3 @@
-import AdScript from '../../components/AdScript';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { listArticles, imgUrl, fmtDate } from '../../site/cms';
@@ -19,7 +18,6 @@ export default async function ArticlesPage() {
   const lead = items.find((x) => x.featured) ?? items[0], rest = items.filter((x) => x !== lead);
   return (
     <div className="cms">
-      <AdScript />
       <Header active="articles" />
       <PageHero kind="news" tag="Articles" title="Market insights and trading ideas to study"
         subtitle="Articles on the markets, trading routines, risk and how to get more from your charts. Educational only: there are no signals and no promises here."

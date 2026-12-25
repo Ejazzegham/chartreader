@@ -3,7 +3,7 @@ import { View, Text } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useApp } from './store';
 import { Body, Card, Dim, Row, Btn } from './ui';
-import { TP_SPLIT } from './gemini';
+import { TP_SPLIT } from './tpconst';
 
 // 3-step take profit ladder: TP1 / TP2 / TP3 with the share of the position to close at each.
 export function TpLadder({ rows }: { rows: { label: string; price: string; split: number; r?: string }[] }) {
@@ -74,12 +74,11 @@ export function SetupCard({ side, model, score, grade, entry, sl, tps, rr, f, on
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <ScoreRing score={score} color={sc} label={grade} size={78} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: bc, fontSize: 24, fontWeight: '900' }}>{t(side)}</Text>
           <Text style={{ color: th.text, fontWeight: '700' }}>{model}</Text>
           {badge}
-          <Dim>{t('confluenceScore')} {score}/100</Dim>
+          <Dim>Win probability: insufficient validated data</Dim>
         </View>
       </View>
       <View style={{ height: 12 }} />

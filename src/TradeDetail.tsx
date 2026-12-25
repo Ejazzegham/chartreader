@@ -122,8 +122,6 @@ export default function TradeDetail({ j, onClose }: { j: Trade; onClose: () => v
               </View>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {!!j.grade && chip('Grade', j.grade, th.accent)}
-              {j.score !== undefined && chip('Score', `${Math.round(j.score)}/100`, th.gold)}
               {!!j.tf && chip('Timeframe', TFS.find((x) => x.k === String(j.tf))?.label ?? String(j.tf), th.text)}
               {chip('Direction', t(j.side).toUpperCase(), buy ? th.buy : th.sell)}
             </View>

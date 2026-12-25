@@ -7,7 +7,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from './store';
 import { Icon } from './ui';
 import { ChatMsg, ChatMedia, mediaUrl, MEDIA_HEADERS } from './license';
-import { ChatTr, TrBody } from './ChatTranslate';
 
 // The look of the support chat (user Help screen and admin Chats tab): message bubbles, day dividers, photo / video attachments, and the
 // message box. It only draws; the sending and translating logic stays in Help.tsx / AdminPanel.tsx / ChatTranslate.tsx.
@@ -92,14 +91,14 @@ function MediaTile({ media }: { media: ChatMedia }) {
 
 // ---- one message ----
 // `mine` = written by the person using this screen (user on Help, admin in Chats). `sender` is the small caption on the other side's bubbles.
-export function Bubble({ m, mine, tr, sender }: { m: ChatMsg; mine: boolean; tr: ChatTr; sender?: string }) {
+export function Bubble({ m, mine, sender }: { m: ChatMsg; mine: boolean; sender?: string }) {
   const { th, t } = useApp();
   const shape = { borderRadius: BUBBLE_R, ...(mine ? { borderBottomEndRadius: TAIL_R } : { borderBottomStartRadius: TAIL_R }) };
   const inner = (
     <View style={{ gap: 5 }}>
       {!!sender && !mine && <Text style={{ color: th.accent, fontSize: 10.5, fontWeight: '900', letterSpacing: 0.8 }}>{sender.toUpperCase()}</Text>}
       {!!m.media && <MediaTile media={m.media} />}
-      {!!m.text && <TrBody m={m} tr={tr} me={mine} />}
+      {!!m.text && <Text selectable style={{ color: mine ? th.onAccent : th.text, fontSize: 14, lineHeight: 20 }}>{m.text}</Text>}
       <Text style={{ alignSelf: 'flex-end', color: mine ? th.onAccent : th.dim, opacity: mine ? 0.78 : 1, fontSize: 10.5, fontWeight: '600' }}>
         {clock(m.at)}{m.via === 'email' ? ` · ${t('helpViaMail')}` : ''}
       </Text>

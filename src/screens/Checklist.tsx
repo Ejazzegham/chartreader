@@ -335,10 +335,7 @@ export default function Checklist() {
       <View style={{ width: 44, height: 44, borderRadius: 6, backgroundColor: '#FFFFFF26', alignItems: 'center', justifyContent: 'center' }}><Icon name="trophy" size={22} color="#FFFFFF" /></View>
       <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '900' }}>Trade with Confidence</Text>
       <Text style={{ color: '#EDE9FE', fontSize: 13, lineHeight: 19 }}>The checklist helps you stay focused, reduce mistakes, and build consistent trading habits.</Text>
-      <Pressable accessibilityRole="button" onPress={() => setTab(1)} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderRadius: 6, paddingHorizontal: 18, paddingVertical: 11, marginTop: 6, cursor: 'pointer' } as any}>
-        <Text style={{ color: '#4338CA', fontWeight: '800', fontSize: 13.5 }}>Start Trading</Text>
-        <Icon name="arrow-forward" size={15} color="#4338CA" />
-      </Pressable>
+      {null}
     </LinearGradient>
   );
 

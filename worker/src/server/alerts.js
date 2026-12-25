@@ -24,9 +24,6 @@ const okSym = (x) => typeof x === 'string' && /^[\w.\-]{2,30}$/.test(x);
 // Deriv spike pairs: Boom = BUY only, Crash = SELL only (the same rule as src/verdict.ts, which the gate itself uses)
 let spikeSide = (id) => { const m = /^(BOOM|CRASH)\d+N?$/.exec(id || ''); return m ? (m[1] === 'BOOM' ? 'buy' : 'sell') : null; };
 let analyze = null, judge = null, session = null, yahoo = null, bn = null, vol = null, HTF_OF = {};
-try { vol = require('./analysis/volume'); } catch {}
-try { analyze = require('./analysis/refine').analyzeAll; judge = require('./analysis/verdict').qualify; spikeSide = require('./analysis/verdict').spikeSide || spikeSide; /* same TRADE / WAIT rule as the app */ session = require('./analysis/session'); HTF_OF = require('./analysis/entry').HTF_OF || {}; yahoo = require('./analysis/fallback'); bn = require('./analysis/crypto'); }
-catch (e) { console.log('alerts: analysis files missing (run: node build-analysis.js). Price alerts work, the scanner is off. ' + e.message); }
 
 // ---- market data: Deriv public socket (forex, metals, synthetics, crypto), Binance for bn* pairs, Yahoo as backup / for DXY ----
 const EPS = ['wss://api.derivws.com/trading/v1/options/ws/public', 'wss://ws.derivws.com/websockets/v3?app_id=1089', 'wss://ws.binaryws.com/websockets/v3?app_id=1089'];

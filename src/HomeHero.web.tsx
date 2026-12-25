@@ -9,7 +9,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 const GOLD = '#C8A96A';
 const NAVY = '#0F1E3D';
 const BARS = [30, 44, 38, 58, 50, 70, 60, 80, 66, 88, 76, 96, 82, 100, 86, 98, 78, 92, 70, 84, 62, 74, 54, 66, 46, 58, 40, 50, 34, 44, 30, 38, 26, 32];
-const MARQUEE = ['ICT', 'SMC', 'TOP-DOWN', 'SCANNER', 'CANDLESTICK', 'FOREX', 'GOLD', 'CRYPTO', 'SYNTHETIC INDICES'];
 
 // The wave and the annotation points, in the design's 1280-wide units (x) and "pixels above the horizon" (y). They are scaled to the real size below.
 const WAVE: [string, number[]][] = [['M', [-20, 28]], ['C', [140, 50, 220, 10, 360, 40]], ['S', [560, 100, 680, 60]], ['S', [900, 10, 1020, 75]], ['S', [1200, 120, 1300, 95]]];
@@ -136,26 +135,19 @@ export default function HomeHero({ go }: { go: (t: number) => void }) {
       ))}
 
       <div className="hh-ctr" style={{ top: rowTop, gap }}>
-        <div className="hh-chip hh-fi" style={{ '--d': '.1s', fontSize: mid ? 12 : 10.5 } as any}><i />Smarter analysis. Better decisions.</div>
+        <div className="hh-chip hh-fi" style={{ '--d': '.1s', fontSize: mid ? 12 : 10.5 } as any}><i />Charts, journal and market tools</div>
         <h1 style={{ fontSize: h1 }}>
           <span className="hh-l"><span style={{ '--d': '.2s' } as any}>Trade with a plan.</span></span>
           <span className="hh-l"><span style={{ '--d': '.35s' } as any}><span className="hh-hl">Not a feeling.</span></span></span>
         </h1>
-        <p className="hh-s hh-fi" style={{ '--d': '.55s', fontSize: mid ? 16.5 : 14.5 } as any}>Smart-money analysis for forex, gold, crypto and synthetic indices, with entry, stop loss and three take profits.</p>
+        <p className="hh-s hh-fi" style={{ '--d': '.55s', fontSize: mid ? 16.5 : 14.5 } as any}>Charts, live market data, paper trading and a journal in one place.</p>
         <div className="hh-btns hh-fi" style={{ '--d': '.7s' } as any}>
-          <button type="button" className="hh-b hh-b1" onClick={() => go(1)}>
-            Go to Analysis
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
+          <button type="button" className="hh-b hh-b1" onClick={() => go(2)}>Markets<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
           </button>
           <button type="button" className="hh-b hh-b2" onClick={() => go(2)}>Explore Markets</button>
         </div>
       </div>
 
-      <div className="hh-mq" aria-hidden="true">
-        <div className="hh-mt">
-          {[0, 1].map((r) => MARQUEE.map((m) => <React.Fragment key={r + m}><span>{m}</span><i /></React.Fragment>))}
-        </div>
-      </div>
     </div>
   );
 }

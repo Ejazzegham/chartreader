@@ -11,7 +11,7 @@ import { NAV } from './nav';
 
 // Compact right-hand sidebar: profile, every page, Trade history and the Pro tools. Slides in from the right edge.
 export default function RightSidebar() {
-  const { th, t, menu, setMenu, tab, setTab, account, logout, history, journal, lic, setAdminOpen, setHistOpen, loggedIn, setAuthOpen } = useApp();
+  const { th, t, menu, setMenu, tab, setTab, account, logout, journal, lic, setAdminOpen, setHistOpen, loggedIn, setAuthOpen } = useApp();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const W = Math.min(284, width * 0.76); // slim panel: never more than about three quarters of a phone, 284 px at most
@@ -88,7 +88,7 @@ export default function RightSidebar() {
             </View>
           </Pressable>
           <View style={{ flexDirection: 'row', gap: 6, marginTop: 10 }}>
-            {[[String(history.length), t('statAnalyses'), 'analytics-outline'], [String(journal.length), t('trades'), 'book-outline']].map(([v, k, ic], i) => (
+            {[[String(journal.length), t('trades'), 'book-outline']].map(([v, k, ic], i) => (
               <View key={i} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: th.onAccent + '22', borderRadius: 6, paddingVertical: 6, paddingHorizontal: 8 }}>
                 <Icon name={ic} size={14} color={th.onAccent} />
                 <Text style={{ color: th.onAccent, fontWeight: '900', fontSize: 14 }}>{v}</Text>

@@ -6,7 +6,6 @@ import { useApp } from './store';
 import { Icon } from './ui';
 import { SUPPORT_EMAIL, supportPull, supportSend, supportRead, uploadChatMedia, isNetworkError, ChatMsg } from './license';
 import { loadOutbox, enqueue, flushOutbox, Queued } from './chatOutbox';
-import { useChatTr, TrBar, TrCompose } from './ChatTranslate';
 import { Bubble, Composer, DayDivider, dayKey, useAttach } from './ChatUI';
 
 // The Help screen: chat with the admin + the support email. It is mounted outside the locked / unlocked branches (App.tsx),
@@ -19,7 +18,6 @@ export default function Help() {
   const [text, setText] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [offline, setOffline] = useState(false), [upl, setUpl] = useState(false), [queued, setQueued] = useState<Queued[]>([]); // queued: written while the server was off, sent by themselves later
   const att = useAttach(setErr); // photo / video button
   const since = useRef(0), scroller = useRef<any>(null);
-  const tr = useChatTr(lic.token, msgs, 'admin', settings.lang); // translate the admin's answers into the user's language; the user's own words into the admin's before sending
 
   const load = useCallback(async () => {
     if (!lic.token) { setOffline(true); return; } // no session yet (the server was off at sign-up): messages can still be written, they wait in the outbox
@@ -99,7 +97,7 @@ export default function Help() {
             <Text style={{ color: th.dim, fontSize: 12, lineHeight: 17 }}>{t('helpEmailNote')}</Text>
           </View>
 
-          {!!lic.token && <TrBar tr={tr} />}
+          <Text style={{ fontSize: 11.5, textAlign: 'center', opacity: 0.7, padding: 6, color: '#8A93A6' }}>Roman English is also supported. You can write in English, Urdu or Roman Urdu.</Text>
           {offline && <Text style={{ color: th.sell, fontSize: 13, lineHeight: 19 }}>{t('helpNoServer')}</Text>}
           {!msgs.length && !offline && (
             <View style={{ alignItems: 'center', gap: 8, paddingVertical: 22, paddingHorizontal: 18 }}>
@@ -117,19 +115,19 @@ export default function Help() {
           {msgs.map((m, i) => (
             <React.Fragment key={m.id}>
               {(i === 0 || dayKey(m.at) !== dayKey(msgs[i - 1].at)) && <DayDivider at={m.at} />}
-              <Bubble m={m} mine={m.from === 'user'} tr={tr} sender={t('helpSupport')} />
+              <Bubble m={m} mine={m.from === 'user'} sender={t('helpSupport')} />
             </React.Fragment>
           ))}
           {queued.map((q) => (
             <View key={q.qid} style={{ alignItems: 'flex-end', gap: 2 }}>
-              <Bubble m={{ id: -1, from: 'user', text: q.text, at: q.at }} mine tr={tr} sender={t('helpSupport')} />
+              <Bubble m={{ id: -1, from: 'user', text: q.text, at: q.at }} mine sender={t('helpSupport')} />
               <Text style={{ color: th.dim, fontSize: 11 }}>{t('chWaiting')}</Text>
             </View>
           ))}
         </ScrollView>
 
         {!!err && <Text style={{ color: th.sell, fontSize: 12.5, lineHeight: 18, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: th.solid }}>{err}</Text>}
-        <Composer top={<TrCompose token={lic.token} text={text} setText={setText} out={tr.prefs.out} setOut={(c) => tr.setPrefs({ out: c })} />}
+        <Composer 
           text={text} setText={setText} placeholder={t('helpPlaceholder')} busy={busy} busyLabel={upl ? t('chUploading') : t('chSending')}
           pending={att.pending} onAttach={att.open} onClear={att.clear} onSend={send} />
         {att.sheet}

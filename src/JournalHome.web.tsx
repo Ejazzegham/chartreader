@@ -253,7 +253,7 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
   const P = usePal(), th = P.th;
   const win = useRealWindow(), w = win.width;
   const { journal, signals, desk, skipSetup, clearSignals, closeSignal, breakEven, updateTrade, removeTrade, toast, setTab, setAsym, setHistOpen } = useApp();
-  const [view, setView] = useState<View4>('signals');
+  const [view, setView] = useState<View4>('open');
   const [side, setSide] = useState<'all' | 'buy' | 'sell'>('all'), [q, setQ] = useState(''), [range, setRange] = useState('all'), [strat, setStrat] = useState('all'), [tfF, setTfF] = useState('all'), [order, setOrder] = useState('new');
   const two = w >= 1480; // the live table needs about 1,100px, so the right column only sits beside it on a wide screen
 
@@ -349,7 +349,7 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
           <StatusChip text={s.armed ? 'Waiting' : price ? 'Active' : 'Pending'} color={s.armed ? th.gold : price ? th.buy : P.body} />
         </View>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <Btn2 label="View setup" onPress={() => { setAsym(s.symId); setTab(1); }} />
+          {null}
           <Btn2 label="Take trade" solid onPress={() => onTake(s.id)} />
           <Btn2 label="Skip" tone={th.sell} onPress={() => skipSetup(s)} />
         </View>
@@ -469,21 +469,12 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
   const more = (total: number) => total > limit && <View style={{ alignItems: 'center', paddingTop: 6 }}><Btn ghost arrow={false} label={`Show more (${total - limit} left)`} onPress={() => setLimit(limit + 8)} /></View>;
   const main = (
     <Panel style={{ padding: 20, gap: 14, zIndex: 5 }}>
-      {view === 'signals' && <Head icon="radio-outline" title="Recent Signals" sub={`${shownSigs.length} signals`} right={clear || undefined} />}
+      
       {view === 'open' && <Head icon="pulse-outline" title="Live Trades" sub={`${live.length} active · ${running.length} running · ${live.length - running.length} pending`} right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Text style={{ color: P.body, fontSize: 11.5 }}>{`Updated ${new Date(updated).toLocaleTimeString('en-GB')}`}</Text><Btn2 label={spin ? 'Refreshing…' : 'Refresh'} icon="refresh" disabled={spin} onPress={refreshLive} /></View>} />}
       {view === 'closed' && <Head icon="checkmark-done-outline" title="Closed Trades" sub={`${shownClosed.length} of ${n}${avgR === null ? '' : ` · Average R ${fmtR(avgR)}`}`} right={<View style={{ flexDirection: 'row', gap: 8 }}><Btn2 label="Trade history" icon="receipt-outline" onPress={() => setHistOpen(true)} />{n > 0 && <Btn2 label="Export CSV" icon="share-outline" onPress={exportCsv} />}</View>} />}
       {view === 'insights' && <Head icon="analytics-outline" title="Insights & Analytics" />}
       {filters}
-      {view === 'signals' && (
-        <View style={{ gap: 10 }}>
-          {!desk.autoLog && <View style={{ padding: 12, borderRadius: 6, borderWidth: 1, borderColor: th.gold + '88', backgroundColor: th.gold + '14' }}><Text style={{ color: P.head, fontSize: 12.5 }}>Auto-log is off. Turn it on in the settings on the right to receive setups.</Text></View>}
-          {shownSigs.length === 0 && <Empty icon="radio-outline" title={sigs.length ? 'No signals match your filters' : 'Waiting for setups'} text={sigs.length ? 'Change or clear a filter to see them.' : `Open Analysis (Scanner, Top-Down, ICT, SMC, candlesticks, scalping). Any setup scoring ${desk.minScore}+ is saved here with its entry, stop and targets.`}>
-            {!sigs.length && <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}><Btn2 label="Open Analysis" solid onPress={() => setTab(1)} /><Btn2 label="Open Scanner" onPress={() => setTab(12)} /></View>}
-          </Empty>}
-          {shownSigs.slice(0, limit).map(sigRow)}
-          {more(shownSigs.length)}
-        </View>
-      )}
+      
       {view === 'open' && (
         shownLive.length === 0 ? <Empty icon="pulse-outline" title="No live trades" text="When you take a signal it shows here with the live result, take-profit progress and a break-even stop." /> : (
           <View style={{ borderRadius: 6, borderWidth: 1, borderColor: P.border, overflow: 'hidden', backgroundColor: P.card }}>

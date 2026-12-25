@@ -85,7 +85,7 @@ export default function Detail({ kind, d }: { kind: 'learn' | 'articles'; d: D }
               <p className="note">{LEARN_DISCLAIMER}</p>
             </div>
             <aside className="rail-r">
-              <div className="cta"><b><T>Practise it on a live chart</T></b><p><T>Run the analysis on forex, crypto or Deriv, and rehearse on a demo account first.</T></p><Link href="/analysis" className="btn"><T>Open PoiReader</T></Link></div>
+              <div className="cta"><b><T>Practise it on a live chart</T></b><p><T>Practise on live forex, crypto and Deriv charts with a paper account.</T></p><Link href="/markets" className="btn"><T>Open PoiReader</T></Link></div>
               <AdSlot kind="side" />
             </aside>
           </div>

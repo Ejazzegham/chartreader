@@ -76,7 +76,7 @@ function AnalysisCard({ a, symbol }: { a: C.CAnalysis; symbol: C.CSymbol | null 
         <Text style={{ color: P.head, fontSize: 14.5, fontWeight: '800' }}>{symbol?.name || 'Trade idea'}</Text>
         <View style={{ paddingVertical: 2, paddingHorizontal: 9, borderRadius: 6, backgroundColor: col }}><Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800', letterSpacing: 0.6 }}>{buy ? 'BUY' : 'SELL'}</Text></View>
         {a.tf ? <Tag text={a.tf} color={P.body} /> : null}
-        {a.grade ? <Tag text={'Grade ' + a.grade} color={P.brass} /> : null}
+        
         {a.source ? <Tag text={a.source} color={P.blue} /> : null}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 12, paddingTop: 4 }}>

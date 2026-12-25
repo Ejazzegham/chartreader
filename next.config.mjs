@@ -1,4 +1,5 @@
 import webpack from 'webpack';
+import { fileURLToPath } from 'node:url';
 
 // PoiReader = the same React Native code, drawn in the browser by react-native-web, inside a Next.js site.
 const NATIVE_ONLY = ['expo-notifications', 'expo-local-authentication', 'expo-image-manipulator', 'expo-audio', 'expo-updates', '@react-native-google-signin/google-signin', 'react-native-webview'];
@@ -21,9 +22,9 @@ const nextConfig = {
   },
   webpack(config, { webpack: wp }) {
     // 1. react-native -> react-native-web, and the .web.tsx files win over the phone files (like Metro did)
-    config.resolve.alias = { ...config.resolve.alias, 'react-native$': new URL('./shims/react-native-web.js', import.meta.url).pathname, expo$: new URL('./shims/expo.js', import.meta.url).pathname };
-    for (const m of NATIVE_ONLY) config.resolve.alias[m] = new URL('./shims/empty.js', import.meta.url).pathname;
-    config.resolve.alias['expo-splash-screen'] = new URL('./shims/expo-splash-screen.js', import.meta.url).pathname;
+    config.resolve.alias = { ...config.resolve.alias, 'react-native$': fileURLToPath(new URL('./shims/react-native-web.js', import.meta.url)), expo$: fileURLToPath(new URL('./shims/expo.js', import.meta.url)) };
+    for (const m of NATIVE_ONLY) config.resolve.alias[m] = fileURLToPath(new URL('./shims/empty.js', import.meta.url));
+    config.resolve.alias['expo-splash-screen'] = fileURLToPath(new URL('./shims/expo-splash-screen.js', import.meta.url));
     // expo-font's server-only helper needs node:async_hooks; the app never runs on the server, so use its plain (no-op) version
     config.resolve.extensions = ['.web.tsx', '.web.ts', '.web.js', '.web.jsx', ...config.resolve.extensions];
 
@@ -37,7 +38,7 @@ const nextConfig = {
     const env = { __DEV__: JSON.stringify(process.env.NODE_ENV !== 'production'), 'process.env.EXPO_OS': JSON.stringify('web') };
     for (const [k, v] of Object.entries(process.env)) if (k.startsWith('EXPO_PUBLIC_')) env['process.env.' + k] = JSON.stringify(v);
     config.plugins.push(new wp.DefinePlugin(env));
-    const plainServerContext = new URL('./node_modules/expo-font/build/serverContext.js', import.meta.url).pathname;
+    const plainServerContext = fileURLToPath(new URL('./node_modules/expo-font/build/serverContext.js', import.meta.url));
     config.plugins.push(new wp.NormalModuleReplacementPlugin(/^\.\/serverContext(\.web)?(\.js)?$/, (r) => { if (/expo-font/.test(r.context || '')) r.request = plainServerContext; }));
     return config;
   },

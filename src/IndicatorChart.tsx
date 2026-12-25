@@ -12,7 +12,6 @@ import { useZoom, ChartHud, CrossLayer, Readout, fmtTime } from './ChartZoom';
 import { RadialWheel, Mt5Bar, WheelTf, WheelAction } from './Mt5Wheel';
 import { niceTicks, niceEvery } from './smoothZoom';
 import * as I from './indicators';
-import { candleMarks } from './candles';
 import { IndId, INDICATORS, GROUPS } from './indicators';
 
 export type Level = { label: string; price: number; color: string };
@@ -63,7 +62,6 @@ export default function IndicatorChart({ data: all, width: fullW, dec, height = 
     if (on('ichimoku')) o.ichi = I.ichimoku(all);
     if (on('fib')) o.fib = I.fibonacci(all);
     if (on('sr')) o.sr = I.supportResistance(all);
-    if (on('cdl')) o.cdl = candleMarks(all);
     if (on('rsi')) o.rsi = I.rsiSeries(cl);
     if (on('macd')) o.macd = I.macdSeries(cl);
     if (on('stoch')) o.stoch = I.stoch(all);

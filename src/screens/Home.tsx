@@ -21,7 +21,6 @@ const MAJORS = ['cryBTCUSD', 'cryETHUSD', 'frxXAUUSD', 'frxXAGUSD', 'frxEURUSD',
 const TIPS = [
   'Risk a fixed small percent of the account on every trade. Position size comes from the stop distance, not from a feeling.',
   'A setup that needs to be forced is not a setup. Wait for the sweep, the structure shift and the retest, then act.',
-  'Trade the killzones: London open and the New York open carry most of the day\'s real moves.',
   'Write down why you took each trade. The Journal turns your mistakes into patterns you can fix.',
   'Never move a stop loss further away. Move it to break-even only after price has done its job.',
   'Check the news calendar before you trade. Red-folder events can wipe out a good setup in seconds.',
@@ -31,9 +30,7 @@ const TIPS = [
 type Tool = { key: string; icon: string; tab: number; desc: string; tint: [string, string] };
 
 function PhoneHome() {
-  const { th, t, account, history, journal, signals, positions, desk, setTab, setAmethod, tab, settings, setHistOpen, setHelpOpen, supportUnread } = useApp();
-  const guide = (CONTENT[settings.lang] ?? CONTENT.en).guide;
-  const guideTab = NAV.findIndex((n) => n.key === 'tabGuide');
+  const { th, t, account, journal, signals, positions, desk, setTab, setAmethod, tab, settings, setHistOpen, setHelpOpen, supportUnread } = useApp();
   const gradeCol: Record<string, string> = { 'A+': th.buy, A: th.accent, B: th.gold, C: th.sell };
   const { quotes, db } = useFeed(tab === 0);
   const [sel, setSel] = useState<Sym | null>(null);
@@ -51,11 +48,8 @@ function PhoneHome() {
   const best = journal.length ? Math.max(...journal.map((j) => j.pnl)) : 0;
   const avg = journal.length ? journal.reduce((a, j) => a + j.pnl, 0) / journal.length : 0;
   const tip = TIPS[Math.floor(Date.now() / 864e5) % TIPS.length];
-  const go = (method: string) => { if (method) setAmethod(method); else setAmethod(''); setTab(1); };
+  const go = (method: string) => { if (method) setAmethod(method); else setAmethod(''); setTab(2); };
   const actions: { label: string; icon: string; colors: [string, string]; onPress: () => void }[] = [
-    { label: 'Analysis', icon: 'analytics', colors: ['#8B5CF6', '#5B2EFF'], onPress: () => go('') },
-    { label: 'Scanner', icon: 'search', colors: ['#FF5CA8', '#E11D74'], onPress: () => go('scanner') },
-    { label: 'Scalping', icon: 'speedometer', colors: ['#4C8DFF', '#1D4ED8'], onPress: () => go('scalp') },
     { label: 'Top-Down', icon: 'layers', colors: ['#FFB62E', '#FF7A18'], onPress: () => go('topdown') },
     { label: 'Planner', icon: 'calculator', colors: ['#9D6BFF', '#6D28D9'], onPress: () => setTab(4) },
     { label: 'Journal', icon: 'book', colors: ['#34D399', '#0F9D63'], onPress: () => setTab(3) },
@@ -75,7 +69,6 @@ function PhoneHome() {
   // Pro tools: one featured card (Analysis: scanner, top-down, ICT, SMC, candlesticks, scalping) and a clean 2-column grid for the rest.
   const grid: Tool[] = [
     { key: 'tabNews', icon: 'newspaper', tab: 13, desc: 'navDescNews', tint: [th.gold, th.sell] },
-    { key: 'tabKillzones', icon: 'globe', tab: 8, desc: 'navDescKz', tint: [th.sell, th.gold] },
     { key: 'tabEdge', icon: 'stats-chart', tab: 9, desc: 'navDescEdge', tint: [th.buy, th.accent2] },
   ];
   const pairs: Tool[][] = [];
@@ -143,29 +136,9 @@ function PhoneHome() {
         })()}
 
         {/* ---------- hero ---------- */}
-        <Pressable onPress={() => setTab(1)} style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}>
-          <LinearGradient colors={[th.accent, th.accent2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 6, padding: 20, overflow: 'hidden', shadowColor: th.accent, shadowOpacity: 0.45, shadowRadius: 22, shadowOffset: { width: 0, height: 10 }, elevation: 8 }}>
-            <View style={{ position: 'absolute', right: -40, top: -40, width: 170, height: 170, borderRadius: 85, backgroundColor: th.onAccent + '14' }} />
-            <View style={{ position: 'absolute', right: 30, bottom: -60, width: 130, height: 130, borderRadius: 65, backgroundColor: th.onAccent + '0E' }} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <View style={{ backgroundColor: th.onAccent + '26', borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4 }}>
-                <Text style={{ color: th.onAccent, fontSize: 10.5, fontWeight: '900', letterSpacing: 1 }}>LIVE SIGNALS</Text>
-              </View>
-              <View style={{ backgroundColor: th.onAccent, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 }}>
-                <Text style={{ color: th.accent, fontSize: 10.5, fontWeight: '900', letterSpacing: 1 }}>CRT</Text>
-              </View>
-            </View>
-            <Text style={{ color: th.onAccent, fontSize: 28, fontWeight: '900', marginTop: 12, letterSpacing: -0.6 }}>Trade analysis</Text>
-            <Text style={{ color: th.onAccent + 'D0', lineHeight: 20, marginTop: 4 }}>Scanner, Top-Down, ICT, SMC, candlesticks and scalping. Every setup has an entry, stop loss and 3 take profits, and you choose Take or Skip.</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14 }}>
-              <Text style={{ color: th.onAccent, fontWeight: '900' }}>Open Analysis</Text>
-              <Icon name="arrow-forward" size={16} color={th.onAccent} />
-            </View>
-          </LinearGradient>
-        </Pressable>
+        {null}
 
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {stat('analytics-outline', t('statAnalyses'), String(history.length), th.text)}
           {stat('trophy-outline', t('statWinRate'), `${rate}%`, th.accent)}
           {stat('wallet-outline', t('statPnl'), total.toFixed(2), total >= 0 ? th.buy : th.sell)}
         </View>
@@ -257,7 +230,7 @@ function PhoneHome() {
         {/* ---------- recent setups ---------- */}
         <SectionHeader title="Recent setups" icon="flash-outline" action={t('tabJournal')} onAction={() => setTab(3)} />
         {recent.length === 0 ? (
-          <Card><Body color={th.dim}>No setups yet. Open Analysis, pick a method and the setups you analyze land here.</Body></Card>
+          <Card><Body color={th.dim}>Charts, live market data, paper trading and a journal in one place.</Body></Card>
         ) : (
           <Card style={{ paddingVertical: 4, paddingHorizontal: 14 }}>
             {recent.map((x, i) => {
@@ -271,7 +244,7 @@ function PhoneHome() {
                   </View>
                   <View style={{ alignItems: 'flex-end', gap: 3 }}>
                     <Text style={{ color: c, fontSize: 12, fontWeight: '900' }}>{buy ? 'BUY' : 'SELL'}</Text>
-                    <Text style={{ color: th.dim, fontSize: 11 }}>Grade {x.grade} · {Math.round(x.score)}%</Text>
+                    <Text style={{ color: th.dim, fontSize: 11 }}>Win probability: insufficient validated data</Text>
                   </View>
                 </Pressable>
               );
@@ -297,26 +270,14 @@ function PhoneHome() {
         {/* ---------- pro tools ---------- */}
         <SectionHeader title={t('navProTools').charAt(0) + t('navProTools').slice(1).toLowerCase()} icon="diamond-outline" />
 
-        <Pressable onPress={() => setTab(1)} style={({ pressed }) => ({ opacity: pressed ? 0.92 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] })}>
-          <Card glow style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 }}>
-            <IconTile icon="analytics" size={54} colors={[th.gold, th.sell]} />
-            <View style={{ flex: 1 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={{ color: th.text, fontSize: 17, fontWeight: '900' }}>{t('tabScalp')}</Text>
-                <Badge label="ALL" color={th.gold} />
-              </View>
-              <Text style={{ color: th.dim, fontSize: 12.5, lineHeight: 18, marginTop: 3 }} numberOfLines={3}>{t('navDescScalp')}</Text>
-            </View>
-            <Icon name="chevron-forward" size={20} color={th.dim} />
-          </Card>
-        </Pressable>
+        {null}
 
         <Pressable onPress={() => setTab(2)} style={({ pressed }) => ({ opacity: pressed ? 0.92 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] })}>
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 }}>
             <IconTile icon="pulse" size={54} colors={[th.accent, th.accent2]} />
             <View style={{ flex: 1 }}>
-              <Text style={{ color: th.text, fontSize: 17, fontWeight: '900' }}>Analysis of this chart</Text>
-              <Text style={{ color: th.dim, fontSize: 12.5, lineHeight: 18, marginTop: 3 }} numberOfLines={3}>Open any pair in Markets and tap the analysis button. PoiReader reads its live candles and draws entry, stop loss and 3 take profits.</Text>
+              <Text style={{ color: th.text, fontSize: 17, fontWeight: '900' }}>Markets</Text>
+              <Text style={{ color: th.dim, fontSize: 12.5, lineHeight: 18, marginTop: 3 }} numberOfLines={3}>Charts, live market data, paper trading and a journal in one place.</Text>
             </View>
             <Icon name="chevron-forward" size={20} color={th.dim} />
           </Card>
@@ -337,31 +298,11 @@ function PhoneHome() {
           </View>
         ))}
 
-        <Sessions />
+        {null}
 
         {/* ---------- how to use ---------- */}
-        <SectionHeader title={t('quickStart')} icon="help-circle-outline" action={t('openGuide')} onAction={() => setTab(guideTab)} />
-        <Pressable onPress={() => setTab(guideTab)} style={({ pressed }) => ({ opacity: pressed ? 0.92 : 1 })}>
-          <Card glow style={{ gap: 12 }}>
-            {guide.steps.map((s, i) => (
-              <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View style={{ width: 28, height: 28, borderRadius: 6, backgroundColor: th.accent + '22', alignItems: 'center', justifyContent: 'center' }}><Icon name={s.icon} size={15} color={th.accent} /></View>
-                <Text style={{ flex: 1, color: th.text, fontSize: 13.5, fontWeight: '700' }}>{s.title}</Text>
-              </View>
-            ))}
-            <View style={{ height: 1, backgroundColor: th.line }} />
-            <Text style={{ color: th.dim, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 }}>{guide.gradeTitle}</Text>
-            <View style={{ flexDirection: 'row', gap: 6 }}>
-              {guide.grades.map((g) => (
-                <View key={g.grade} style={{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 6, backgroundColor: (gradeCol[g.grade] ?? th.accent) + '1A', borderWidth: 1, borderColor: (gradeCol[g.grade] ?? th.accent) + '66' }}>
-                  <Text style={{ color: gradeCol[g.grade] ?? th.accent, fontWeight: '900', fontSize: 15 }}>{g.grade}</Text>
-                  <Text style={{ color: th.text, fontSize: 10.5, fontWeight: '700', marginTop: 2 }} numberOfLines={1} adjustsFontSizeToFit>{g.label}</Text>
-                  <Text style={{ color: th.dim, fontSize: 9.5, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{g.range}</Text>
-                </View>
-              ))}
-            </View>
-          </Card>
-        </Pressable>
+        {null}
+        {null}
 
         {/* ---------- shortcuts ---------- */}
         <SectionHeader title={t('quick')} icon="flash-outline" />

@@ -5,7 +5,6 @@ import { showAlert } from './dialog';
 import * as Crypto from 'expo-crypto';
 import { themeFor, Theme } from './theme';
 import { STR, Lang } from './i18n';
-import type { MarketAI } from './gemini';
 import { flushChatOutbox } from './chatOutbox';
 import { setupsToLog } from './inboxSetups';
 import { setReplacedHandler, Lic, NO_LIC, localTrial, isNetworkError, registerLic, loadServer, cloudGet, cloudPut, profilePut, accountDelete, trustedNow, syncClock, loadClock, saveClock, inboxPull, inboxAck, supportPull, adminBadge as fetchAdminBadge, authMail, AUTH_MAIL_FIREBASE_FALLBACK } from './license';
@@ -20,14 +19,13 @@ import { Position, Closed, openPosition as newPosition, closeLots, setLevels as 
 import { NAV } from './nav';
 import { useCreditEngine, CreditsApi } from './creditsEngine';
 import { Vibration, AppState, Platform } from 'react-native';
-import { tabForPath, pathForTab, PRIVATE_SLUGS } from '../site/routes';
+import { tabForPath, pathForTab } from '../site/routes';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, sendPasswordResetEmail, reauthenticateWithCredential, EmailAuthProvider, updatePassword, verifyBeforeUpdateEmail, deleteUser, sendEmailVerification, GoogleAuthProvider, signInWithCredential, getAdditionalUserInfo } from 'firebase/auth';
 import { googleIdToken } from './google';
 import type { User } from 'firebase/auth';
 import { useDemoAcct } from './useDemoAcct';
 import type { DemoAcct } from './demoAccount';
 
-export type Item = { id: string; date: number; result: MarketAI; symbol?: string; tf?: string }; // a saved "Analysis of this chart"
 export type Prefill = { entry: number; sl: number; tps: number[]; symbol?: string };
 // Closed trades. Rows made by the trade desk also carry the extra fields (r, source, grade ...). Old hand-typed rows have none of them.
 export type Trade = { id: string; date: number; symbol: string; side: 'buy' | 'sell'; entry: number; exit: number; size: number; pnl: number; note: string;
@@ -72,7 +70,6 @@ type Ctx = {
   histOpen: boolean; setHistOpen: (v: boolean) => void; // the Trade history window (sidebar, Home and Journal open it)
   helpOpen: boolean; setHelpOpen: (v: boolean) => void; supportUnread: number; setSupportUnread: (n: number) => void; adminBadge: { chats: number; pays: number }; refreshBadges: () => void; // Help & chat screen: unread admin replies (user) and new chats / payments to review (admin)
   adminOpen: boolean; setAdminOpen: (v: boolean) => void; // the admin panel can be opened from the sidebar, Home or Settings
-  history: Item[]; addItem: (r: MarketAI, symbol?: string, tf?: string) => void; removeItem: (id: string) => void; clearHistory: () => void;
   journal: Trade[]; addTrade: (t: Omit<Trade, 'id' | 'date'>) => void; removeTrade: (id: string) => void; updateTrade: (id: string, p: Partial<Trade>) => void;
   // Trade desk: analysis screens log setups, the Journal lets the user take or cancel them, the tracker follows live prices.
   signals: Signal[]; desk: Desk; setDesk: (p: Partial<Desk>) => void;
@@ -119,7 +116,6 @@ export function Provider({ children }: { children: React.ReactNode }) {
   const [lic, _lic] = useState<Lic>(NO_LIC);
   const [licErr, setLicErr] = useState('');
   const [avatar, _avatar] = useState('');
-  const [history, _hist] = useState<Item[]>([]);
   const [journal, _jr] = useState<Trade[]>([]);
   const [signals, _sg] = useState<Signal[]>([]);
   const [positions, _pos] = useState<Position[]>([]);
@@ -128,7 +124,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
   const { acct, setAcct } = useDemoAcct();
   const [toasts, setToasts] = useState<Toast[]>([]);
   const sgRef = useRef<Signal[]>([]), jrRef = useRef<Trade[]>([]), deskRef = useRef<Desk>(DESK0), seen = useRef<Set<string>>(new Set());
-  const histRef = useRef<Item[]>([]), setRef = useRef<Settings>(DEFAULTS);
+  const setRef = useRef<Settings>(DEFAULTS);
   const pinFails = useRef({ n: 0, until: 0 });
   const pushRef = useRef<(now?: boolean) => void>(() => {}), syncEmailRef = useRef<() => Promise<void>>(async () => {});
   const refreshRef = useRef<() => Promise<boolean>>(async () => false), watchRef = useRef({ in: false, verified: true, adminEmail: false, admin: false });
@@ -149,17 +145,6 @@ export function Provider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   // Website: every page has its own address (/markets, /about ...). The tab number and the address of the browser stay in step (back / forward buttons work too).
   const [tab, setTabRaw] = useState(() => (Platform.OS === 'web' && typeof window !== 'undefined') ? tabForPath(window.location.pathname) : 0);
-  // The text under the app belongs to the page that was opened first: show it only there. No ad requests on private pages.
-  const [firstPath] = useState(() => (Platform.OS === 'web' && typeof window !== 'undefined') ? window.location.pathname : '');
-  useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-    const slug = (pathForTab(tab) ?? window.location.pathname).slice(1);
-    const hidden = PRIVATE_SLUGS.includes(slug);
-    document.documentElement.classList.toggle('with-text', !hidden && '/' + slug === firstPath);
-    const w = window as any;
-    (w.adsbygoogle = w.adsbygoogle || []).pauseAdRequests = hidden ? 1 : 0;
-    window.scrollTo(0, 0);
-  }, [tab]);
   const setTab = (i: number) => {
     setTabRaw(i);
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
@@ -197,7 +182,6 @@ export function Provider({ children }: { children: React.ReactNode }) {
       try {
         const st = await load<Partial<Settings> | null>('settings', null);
         if (st && typeof st === 'object') { const n = { ...DEFAULTS, ...st }; setRef.current = n; _set(n); }
-        const h = await load<Item[]>('history', []); if (Array.isArray(h)) { const ok = h.filter((i) => i?.result && typeof (i.result as any).bias === 'string' && Array.isArray(i.result.takeProfits)); histRef.current = ok; _hist(ok); } // old screenshot analyses have another shape and are dropped
         const j0 = await load<Trade[]>('journal', []); if (Array.isArray(j0)) { const j = dedupeTrades(j0); _jr(j); jrRef.current = j; if (j.length !== j0.length) AsyncStorage.setItem('journal', JSON.stringify(j)).catch(() => {}); } // twins written by two sessions are removed once
         const sg = await load<Signal[]>('signals', []); if (Array.isArray(sg)) { const clean = reconcile(sg); _sg(clean); sgRef.current = clean; if (clean.length !== sg.length) AsyncStorage.setItem('signals', JSON.stringify(clean)).catch(() => {}); }
         const ps = await load<Position[]>('positions', []); if (Array.isArray(ps)) { const ok = ps.filter((x) => x && typeof x.id === 'string' && isFinite(x.open) && x.lots > 0); posRef.current = ok; _pos(ok); }
@@ -387,7 +371,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
   }, [unreadCount, loggedIn]);
 
   // ---- cloud backup (see the note near the refs) ----
-  const snapshot = () => ({ v: 1, journal: jrRef.current, signals: sgRef.current, positions: posRef.current, desk: deskRef.current, history: histRef.current.slice(0, 30), skipped: skipRef.current, settings: { theme: setRef.current.theme, lang: setRef.current.lang, nav: setRef.current.nav }, avatar: avatarRef.current });
+  const snapshot = () => ({ v: 1, journal: jrRef.current, signals: sgRef.current, positions: posRef.current, desk: deskRef.current, skipped: skipRef.current, settings: { theme: setRef.current.theme, lang: setRef.current.lang, nav: setRef.current.nav }, avatar: avatarRef.current });
   const pushNow = async () => {
     clearTimeout(pushTimer.current); pushTimer.current = null;
     if (!tokRef.current) return;
@@ -405,7 +389,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
     restoring.current = true; setCloud((c) => ({ ...c, status: 'restoring' }));
     try {
       const r = await cloudGet(tok), d = r.data;
-      const fresh = !jrRef.current.length && !sgRef.current.length && !histRef.current.length && !(deskRef.current.balance > 0);
+      const fresh = !jrRef.current.length && !sgRef.current.length && !(deskRef.current.balance > 0);
       if (d && typeof d === 'object') {
         const union = <T extends { id: string }>(local: T[], remote: any): T[] => { const m = new Map<string, T>(local.map((x) => [x.id, x])); (Array.isArray(remote) ? remote : []).forEach((x: any) => { if (x && typeof x.id === 'string' && !m.has(x.id)) m.set(x.id, x); }); return [...m.values()]; };
         const jr = dedupeTrades(union<Trade>(jrRef.current, d.journal).sort((a, b) => b.date - a.date));
@@ -414,8 +398,6 @@ export function Provider({ children }: { children: React.ReactNode }) {
         if (sg.length !== sgRef.current.length) saveSg(sg);
         const ps = union<Position>(posRef.current, d.positions).filter((x) => x && isFinite(x.open) && x.lots > 0);
         if (ps.length !== posRef.current.length) savePos(ps);
-        const hs = union<Item>(histRef.current, d.history).filter((i) => i?.result && typeof (i.result as any).bias === 'string' && Array.isArray(i.result.takeProfits)).sort((a, b) => b.date - a.date).slice(0, 100);
-        if (hs.length !== histRef.current.length) saveHist(hs);
         if (d.desk && typeof d.desk === 'object' && !(deskRef.current.balance > 0) && Number(d.desk.balance) > 0) setDesk({ ...DESK0, ...d.desk });
         if (fresh && d.settings && typeof d.settings === 'object') setSettings({ theme: d.settings.theme ?? setRef.current.theme, lang: d.settings.lang ?? setRef.current.lang, nav: d.settings.nav ?? setRef.current.nav });
         if (d.avatar && typeof d.avatar === 'string' && !avatarRef.current) setAvatar(d.avatar);
@@ -431,10 +413,6 @@ export function Provider({ children }: { children: React.ReactNode }) {
 
   // Profile picture: a small square JPEG kept on this phone as a data uri. null removes it.
   const setAvatar = (uri: string | null) => { _avatar(uri ?? ''); avatarRef.current = uri ?? ''; schedulePush(); if (uri) AsyncStorage.setItem('avatar', uri).catch(() => {}); else AsyncStorage.removeItem('avatar').catch(() => {}); };
-  const saveHist = (h: Item[]) => { histRef.current = h; _hist(h); AsyncStorage.setItem('history', JSON.stringify(h)).catch(() => {}); schedulePush(); };
-  const addItem = (r: MarketAI, symbol?: string, tf?: string) => saveHist([{ id: String(Date.now()) + Math.floor(Math.random() * 1000), date: Date.now(), result: r, symbol, tf }, ...histRef.current].slice(0, 100)); // keep the newest 100 so storage never fills up
-  const removeItem = (id: string) => saveHist(histRef.current.filter((i) => i.id !== id));
-  const clearHistory = () => saveHist([]);
 
   const saveJr = (j: Trade[]) => { jrRef.current = j; _jr(j); AsyncStorage.setItem('journal', JSON.stringify(j)).catch(() => {}); schedulePush(); };
   // `id` is fixed for a trade that closes from a signal (see toJournal), so a second session closing the same signal writes the SAME row, not a twin.
@@ -667,7 +645,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
   // A new account on the same phone must not inherit the old one's history, journal, license or admin rights.
   const wipeUserData = async () => {
     cloudOk.current = false; clearTimeout(pushTimer.current); pushTimer.current = null; tokRef.current = ''; setCloud({ status: 'idle', at: 0 });
-    saveHist([]); saveJr([]); saveSg([]); savePos([]); saveSkip([]); clearNotes(); setLic(NO_LIC); setAvatar(null);
+    saveJr([]); saveSg([]); savePos([]); saveSkip([]); clearNotes(); setLic(NO_LIC); setAvatar(null);
     sinceRef.current = 0; AsyncStorage.removeItem('inbox_since').catch(() => {});
     await SecureStore.deleteItemAsync('lic').catch(() => {});
   };
@@ -872,12 +850,13 @@ export function Provider({ children }: { children: React.ReactNode }) {
 
   const th = themeFor(settings.theme);
   const t = (k: string) => STR[settings.lang]?.[k] ?? STR.en[k] ?? k;
-  const rtl = settings.lang === 'ar' || settings.lang === 'ur';
+  const rtl = settings.lang === 'ur';
+  useEffect(() => { if (settings.lang !== 'en' && settings.lang !== 'ur') setSettings({ lang: 'en' }); }, [settings.lang]); // removed languages fall back to English
   // Tell the browser which language the page is in; the Urdu font and its taller line height are keyed on html[lang="ur"] (see globals.css).
   useEffect(() => { if (typeof document !== 'undefined' && document.documentElement) document.documentElement.lang = settings.lang; }, [settings.lang]);
 
   return (
-    <C.Provider value={{ acct, setAcct, googleLogin, googleOnly: isGoogleOnly(), th, t, rtl, ready, settings, setSettings, credits, apiKey, live, avatar, setAvatar, lic, licErr, setLic, refreshLic, adminOpen, setAdminOpen, helpOpen, setHelpOpen, supportUnread, setSupportUnread, adminBadge, refreshBadges, histOpen, setHistOpen, notes, notesOpen, setNotesOpen, openNote, markNotesRead, clearNotes, removeNote, history, addItem, removeItem, clearHistory, journal, addTrade, removeTrade, updateTrade, signals, positions, openPos, closePos, setPosLevels: setPosLevelsFn, posBreakEven: posBreakEvenFn, desk, setDesk, logSignal, logSetup, proposeSignal, skipSetup, unskipSetup, skippedCount: skipped.length, setupHandled, takeSignal, partialClose, ackTp, pushState, startPush, alarms, raiseAlarm, dismissAlarm, cancelSignal, closeSignal, breakEven, clearSignals, track, toasts, toast, dismissToast, account, loggedIn, locked, covered, emailVerified, sendVerify, signup, enter, login, resetPassword, changePassword, logout, resetAccount, cloud, syncNow, saveProfile, changeEmail, deleteAccount, setPin, checkPin, pinWait, tab, setTab, authOpen, setAuthOpen, menu, setMenu, prefill, setPrefill, amethod, setAmethod, asym, setAsym, bioUnlock, lockNow }}>
+    <C.Provider value={{ acct, setAcct, googleLogin, googleOnly: isGoogleOnly(), th, t, rtl, ready, settings, setSettings, credits, apiKey, live, avatar, setAvatar, lic, licErr, setLic, refreshLic, adminOpen, setAdminOpen, helpOpen, setHelpOpen, supportUnread, setSupportUnread, adminBadge, refreshBadges, histOpen, setHistOpen, notes, notesOpen, setNotesOpen, openNote, markNotesRead, clearNotes, removeNote, journal, addTrade, removeTrade, updateTrade, signals, positions, openPos, closePos, setPosLevels: setPosLevelsFn, posBreakEven: posBreakEvenFn, desk, setDesk, logSignal, logSetup, proposeSignal, skipSetup, unskipSetup, skippedCount: skipped.length, setupHandled, takeSignal, partialClose, ackTp, pushState, startPush, alarms, raiseAlarm, dismissAlarm, cancelSignal, closeSignal, breakEven, clearSignals, track, toasts, toast, dismissToast, account, loggedIn, locked, covered, emailVerified, sendVerify, signup, enter, login, resetPassword, changePassword, logout, resetAccount, cloud, syncNow, saveProfile, changeEmail, deleteAccount, setPin, checkPin, pinWait, tab, setTab, authOpen, setAuthOpen, menu, setMenu, prefill, setPrefill, amethod, setAmethod, asym, setAsym, bioUnlock, lockNow }}>
       {children}
     </C.Provider>
   );

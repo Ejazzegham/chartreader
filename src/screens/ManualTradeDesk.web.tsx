@@ -1,3 +1,4 @@
+import { spikeBlock } from '../spike';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, TextInput } from 'react-native';
 import Svg, { Polyline, Defs, LinearGradient as SvgGrad, Stop, Path } from 'react-native-svg';
@@ -97,6 +98,7 @@ export default function ManualTradeDesk() {
   const estPnl = px && isFinite(tpV) && isFinite(lots) ? (side === 'buy' ? 1 : -1) * (tpV - px) * perPoint(lots, symId, px, rate) : undefined;
 
   const place = (sd: 'buy' | 'sell') => {
+    const blocked = spikeBlock(`${symId} ${sym.name}`, sd); if (blocked) { toast(blocked, 'bad'); return; }
     const now = Date.now(); if (now - lastSend.current < 500) return; lastSend.current = now;
     const price = sd === 'buy' ? ask : bid; // BUY fills at the ask, SELL at the bid
     if (isClosed(symId)) { toast(`${sym.name}: the market is closed right now.`, 'bad'); return; }

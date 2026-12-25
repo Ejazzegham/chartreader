@@ -9,8 +9,6 @@ import HeroFx from './HeroFx';
 
 const POINTS: { title: string; text: string }[] = [
   { title: 'TRADE or WAIT, clearly', text: 'One answer per chart. A trade is shown only when the methods and the higher timeframe agree; otherwise you see why to wait.' },
-  { title: 'ICT, SMC and PR Analysis', text: 'Liquidity sweeps, order blocks, fair value gaps and structure, with a double-checked entry, stop loss and three take profits.' },
-  { title: 'Scanner and alerts', text: 'Scans forex, gold, crypto and synthetic indices and notifies you of every A / A+ setup, even when the app is closed.' },
   { title: 'Risk, journal and discipline', text: 'Lot size from your stop, a daily loss limit, journal insights and an equity curve.' },
 ];
 
@@ -27,13 +25,13 @@ export default function Landing({ stacked = false }: { stacked?: boolean }) {
           <LogoMark size={44} radius={6} />
           <View>
             <Text style={{ color: tx, fontSize: 20, fontWeight: '700', letterSpacing: -0.2 }}>PoiReader</Text>
-            <Text style={{ color: HERO_BRASS, fontSize: 10, fontWeight: '700', letterSpacing: 2.2 }}>ANALYZE · LEARN · TRADE</Text>
+            <Text style={{ color: HERO_BRASS, fontSize: 10, fontWeight: '700', letterSpacing: 2.2 }}>TRADING TOOLS</Text>
           </View>
         </View>}
         <View style={{ gap: 16 }}>
           <View style={{ width: 36, height: 2, backgroundColor: HERO_BRASS }} />
           <Text style={{ color: tx, fontSize: stacked ? 30 : 40, fontWeight: '700', letterSpacing: -1, lineHeight: stacked ? 36 : 46 }}>Read the market.{'\n'}Trade with precision.</Text>
-          <Text style={{ color: soft, fontSize: 16, lineHeight: 25, maxWidth: 520 }}>Smart-money analysis for forex, gold, crypto and synthetic indices. A clear TRADE with entry, stop loss and three take profits, or a clear WAIT.</Text>
+          <Text style={{ color: soft, fontSize: 16, lineHeight: 25, maxWidth: 520 }}>Charts, live market data, paper trading and a journal in one place.</Text>
         </View>
         <View style={{ gap: 20, maxWidth: 540 }}>
           {POINTS.map((f) => (

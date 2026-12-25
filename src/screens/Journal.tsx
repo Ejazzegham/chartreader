@@ -233,9 +233,6 @@ function SignalCard({ s, price, onTake, onCancel, onRisk }: { s: Signal; price?:
     <Card glow={near} style={{ gap: 12 }}>
       <Head s={s} right={
         <View style={{ alignItems: 'flex-end', gap: 4 }}>
-          <View style={{ backgroundColor: gradeCol(th, s.grade) + '22', borderColor: gradeCol(th, s.grade) + '77', borderWidth: 1, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 }}>
-            <Text style={{ color: gradeCol(th, s.grade), fontWeight: '900', fontSize: 12 }}>{s.grade} · {s.score}</Text>
-          </View>
           {s.armed && <Badge label="WAIT" color={th.gold} />}
         </View>
       } />
@@ -400,7 +397,7 @@ export default function Journal({ embedded = false, active: activeProp }: { embe
   const active = activeProp ?? tab === 3;
   const wide = useLayout().mode === 'desktop'; // website: the journal section of the Paper Trade page (src/JournalHome.web.tsx)
   useFeed(active);
-  const [view, setView] = useState<TabKey>('signals');
+  const [view, setView] = useState<TabKey>('open');
   const [filter, setFilter] = useState<'all' | 'buy' | 'sell'>('all');
   const [taking, setTaking] = useState<string | null>(null);
   const [managing, setManaging] = useState<string | null>(null);
@@ -597,37 +594,13 @@ export default function Journal({ embedded = false, active: activeProp }: { embe
         {showSet && settings}
 
         <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: th.panel, borderRadius: 6, borderWidth: 1, borderColor: th.line, padding: 4, gap: 4 }}>
-          <Pill label="Signals" icon="radio-outline" on={view === 'signals'} onPress={() => setView('signals')} count={sigs.length} />
+          
           <Pill label="Live" icon="pulse-outline" on={view === 'open'} onPress={() => setView('open')} count={live.length} live={running.length > 0} />
           <Pill label="Closed" icon="checkmark-done-outline" on={view === 'closed'} onPress={() => setView('closed')} />
           <Pill label="Insights" icon="analytics-outline" on={view === 'insights'} onPress={() => setView('insights')} />
         </View>
 
-        {view === 'signals' && (
-          <>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              {(['all', 'buy', 'sell'] as const).map((k) => {
-                const on = filter === k, c = k === 'buy' ? th.buy : k === 'sell' ? th.sell : th.accent;
-                return <Pressable key={k} onPress={() => setFilter(k)} style={{ paddingHorizontal: 14, height: 34, borderRadius: 6, justifyContent: 'center', borderWidth: 1, borderColor: on ? c : th.line, backgroundColor: on ? c + '22' : th.panel }}><Text style={{ color: on ? c : th.dim, fontWeight: '900', fontSize: 12 }}>{k === 'all' ? 'All' : k === 'buy' ? 'Buy' : 'Sell'}</Text></Pressable>;
-              })}
-              <View style={{ flex: 1 }} />
-              {sigs.length > 0 && <Pressable onPress={() => confirmAction('Clear all setups?', 'Setups that are still waiting will be removed. Trades you already took are not touched.', clearSignals, 'Clear')} hitSlop={8}><Text style={{ color: th.sell, fontWeight: '800', fontSize: 12.5 }}>Clear all</Text></Pressable>}
-            </View>
-            {!desk.autoLog && <Card style={{ borderColor: th.gold }}><Body color={th.gold}>Auto-log is off. Turn it on with the settings button above to receive setups.</Body></Card>}
-            {shownSigs.length === 0 && (
-              <Empty icon="radio-outline" title="Waiting for setups" text={`Open Analysis (Scanner, Top-Down, ICT, SMC, candlesticks, scalping). Any setup scoring ${desk.minScore}+ is saved here with its entry, stop and targets. No typing needed.`}>
-                <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
-                  <View><Btn ghost label="Analysis" icon="analytics" onPress={() => setTab(1)} /></View>
-                  <View><Btn ghost label="Scanner" icon="radio" onPress={() => setTab(12)} /></View>
-                </View>
-              </Empty>
-            )}
-            {shownSigs.map((x) => (
-              <SignalCard key={x.id} s={x} price={px(x.symId)} onTake={() => { setTakeMode('limit'); setTaking(x.id); }} onCancel={() => skipSetup(x)}
-                onRisk={() => { setPrefill({ entry: x.entry, sl: x.sl, tps: [...x.tps], symbol: x.name }); setTab(4); }} />
-            ))}
-          </>
-        )}
+        
 
         {view === 'open' && (
           <>

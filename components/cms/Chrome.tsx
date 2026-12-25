@@ -9,8 +9,8 @@ import './cms.css';
 // the same floating white bar (64 px, 6 px corners), the same links in the same order, the same underline on the open page, the same dark footer.
 // Server components: plain links, so every page is a real address (the app pages are /analysis, /markets ... see site/routes.ts).
 const LINKS: [string, string][] = [
-  ['Home', '/'], ['Analysis', '/analysis'], ['TradingView', '/markets'], ['News', '/news'], ['Market Hours', '/forex-market-hours'],
-  ['Community', '/community'], ['Paper Trade', '/paper-trade'], ['How to Use', '/how-to-use'], ['Learn', '/learn'], ['Articles', '/articles'],
+  ['Home', '/'], ['TradingView', '/markets'], ['Analysis', '/analysis'], ['News', '/news'], ['Market Hours', '/forex-market-hours'],
+  ['Community', '/community'], ['Paper Trade', '/paper-trade'], ['Learn', '/learn'], ['Articles', '/articles'],
 ];
 const TOOLS: [string, string][] = [
   ['Risk & TP Planner', '/risk-calculator'], ['Trade Checklist', '/trade-checklist'], ['History', '/history'], ['Prop Firms', '/prop-firms'],

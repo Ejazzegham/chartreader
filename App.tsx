@@ -11,7 +11,6 @@ import Markets from './src/screens/Markets';
 import Journal from './src/screens/Journal';
 import { useLayout } from './src/win';
 import Risk from './src/screens/Risk';
-import History from './src/screens/History';
 import Settings from './src/screens/Settings';
 import ForexHours from './src/screens/ForexHours';
 import PropFirms from './src/screens/PropFirms';
@@ -19,14 +18,13 @@ import Brokers from './src/screens/Brokers';
 import CryptoExchanges from './src/screens/CryptoExchanges';
 import Community from './src/screens/Community';
 import TradeEdge, { GoEdgeChecklist } from './src/screens/TradeEdge';
-import Analysis from './src/screens/Analysis';
 import News from './src/screens/News';
-import Guide from './src/screens/Guide';
 import About from './src/screens/About';
 import ManualTrade from './src/screens/ManualTrade';
 import RightSidebar from './src/RightSidebar';
 import TradeHistory from './src/TradeHistory';
 import TradingView from './src/screens/TradingView';
+import ProAnalysis from './src/screens/ProAnalysis';
 import NotificationCenter from './src/NotificationCenter';
 import AdminPanel from './src/screens/AdminPanel';
 import Help from './src/Help';
@@ -70,10 +68,14 @@ const GoPaper = function GoPaper() {
   useEffect(() => { if (tab === 23) setTab(16); }, [tab]);
   return null;
 };
-const AnalysisPage = function AnalysisPage() { return <Gate what="Analysis"><Analysis /></Gate>; };
+const Gone = function Gone() { // removed pages: keep the tab number, go Home
+  const { tab, setTab } = useApp();
+  useEffect(() => { if ([1, 5, 7, 10, 12, 14].includes(tab)) setTab(0); }, [tab]);
+  return null;
+};
 const PaperTradePage = function PaperTradePage() { return <Gate what="Paper Trade"><ManualTrade /></Gate>; };
 // Analysis (tab 1) and Paper Trade (tab 16, and the phone Journal at tab 3) need an account and a live trial / plan; everything else is open to guests (see src/Gate.tsx).
-const COMPS = [Home, AnalysisPage, Markets, JournalPage, Risk, History, Settings, Go('ict', 7), ForexHours, TradeEdge, Go('topdown', 10), GoEdgeChecklist, Go('scanner', 12), News, Guide, About, PaperTradePage, PropFirms, Brokers, CryptoExchanges, Community, GoHistory, TradingView, GoPaper]; // same order as NAV in src/nav.ts
+const COMPS = [Home, Gone, Markets, JournalPage, Risk, Gone, Settings, Gone, ForexHours, TradeEdge, Gone, GoEdgeChecklist, Gone, News, Gone, About, PaperTradePage, PropFirms, Brokers, CryptoExchanges, Community, GoHistory, TradingView, GoPaper, ProAnalysis]; // same order as NAV in src/nav.ts
 const TABS = NAV.map((n, i) => ({ key: n.key, icon: n.icon, Comp: COMPS[i] }));
 
 // Every page stays mounted (so charts keep their state). The one you open fades and rises in.

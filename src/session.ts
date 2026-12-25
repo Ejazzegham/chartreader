@@ -1,5 +1,11 @@
 import type { Candle } from './markets';
-import { nyOffsetHours } from './ict';
+export const nyOffsetHours = (d: Date): number => {
+  const y = d.getUTCFullYear();
+  const nth = (month: number, dow: number, k: number) => { const first = new Date(Date.UTC(y, month, 1)).getUTCDay(); return 1 + ((dow - first + 7) % 7) + 7 * (k - 1); };
+  const start = Date.UTC(y, 2, nth(2, 0, 2), 7), end = Date.UTC(y, 10, nth(10, 0, 1), 6); // 2:00 EST = 07:00 UTC, 2:00 EDT = 06:00 UTC
+  const t = d.getTime();
+  return t >= start && t < end ? 1 : 0;
+};
 
 // =====================================================================================
 // Is this market really trading right now? A setup built on Friday's last candles is not a setup.

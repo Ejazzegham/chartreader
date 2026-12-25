@@ -1,3 +1,4 @@
+import { spikeBlock } from '../spike';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, TextInput, Vibration, LayoutChangeEvent } from 'react-native';
 import Modal from '../Modal';
@@ -76,6 +77,7 @@ export default function ManualTrade() {
 
   const rate = (id: string) => quotes[id]?.price;
   const send = (side: 'buy' | 'sell') => {
+    const blocked = spikeBlock(`${symId} ${sym.name}`, side); if (blocked) { toast(blocked, 'bad'); return; }
     const now = Date.now();
     if (now - lastSend.current < 700) return; // a double tap must not send two orders
     lastSend.current = now;

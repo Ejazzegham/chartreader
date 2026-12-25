@@ -25,7 +25,7 @@ export default function ForexHoursHome({ active }: { active: boolean }) {
       </View>
       <View style={{ width: '100%', maxWidth: SITE_MAX, alignSelf: 'center', paddingHorizontal: pad, paddingTop: 24, paddingBottom: 30, gap: 20 }}>
         <Notices flush />
-        <ForexHoursBody active={active} w={Math.min(w, SITE_MAX) - pad * 2} onAnalysis={(m) => go(1, m)} onGuide={() => go(14)} />
+        {null}
       </View>
       <Footer w={w} go={go} />
     </ScrollView>

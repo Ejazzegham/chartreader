@@ -171,7 +171,6 @@ const community = require('./community')({
 const visits = require('./visits')({ file: DBF + '.visits.json' }); // visitor counter of the home page (server/visits.js)
 const geo = require('./geo')({ upstream }); // country / city of members for the home page map (server/geo.js)
 const proxy = require('./proxy')(); // GET /proxy?u=... for the website (browsers block most sites)
-const translator = require('./translate')({ upstream, getKey: () => db.geminiKey, getModel: () => process.env.TRANSLATE_MODEL || db.model || 'gemini-3.8-flash' }); // chat translation: its own small limits, see translate.js
 const authMail = { ready: () => false, handle: async () => null, send: async () => { throw new Error('off'); } }; // branded mail lives in the Netlify function; see worker/README.md // branded account emails (reset / confirm / change email); off until configured, see authmail.js
 const INBOUND_SECRET = process.env.INBOUND_SECRET || ''; // shared secret for /inbound/email (see EMAIL_TO_APP.md). Empty = email-to-app is off.
 
@@ -220,7 +219,6 @@ http.createServer(async (req, res) => {
     if (u === '/support/send') return send(200, support.userSend(s, b.text, b.media));  // open to everybody who is logged in, also after the trial ended
     if (u === '/support/pull') return send(200, support.userPull(s, b.since));
     if (u === '/support/read') return send(200, support.userRead(s));
-    if (u === '/translate') return send(200, await translator.run(s, b));      // also open after the trial ended, like the chat itself
     if (u.startsWith('/push/') || u.startsWith('/alerts/') || u.startsWith('/inbox/')) { const r = await alerts.handle(u, s, b); if (r) return send(200, r); }
     if (u === '/sync/get') { const r = syncRead(s.pid), p = db.people[s.pid]; return send(200, { data: r ? r.data : null, updatedAt: r ? r.updatedAt : 0, profile: { name: p.name || '', phone: p.phone || '' } }); }
     if (u === '/sync/put') {
@@ -264,22 +262,7 @@ http.createServer(async (req, res) => {
       if (!pid) return send(404, { error: 'No user with that email' });
       return send(200, credits.grant(pid, b.credits));
     }
-    if (u.startsWith('/gemini/')) {
-      if (!lic(s.pid, s.admin, s.token).entitled && !credits.hasUnlock(s.pid)) return send(402, { error: 'Free trial ended. Subscribe, or use a credit to unlock an analysis.' }); // a person with an open credit analysis may use the AI too
-      const model = db.model || decodeURIComponent(u.slice(8).split('?')[0]);
-      if (!/^[\w.\-]+$/.test(model)) return send(400, { error: 'Bad model' });
-      if (!db.geminiKey) return send(503, { error: 'Analysis is not available right now. Please try again later.' });
-      const day = new Date().toISOString().slice(0, 10), uk = s.pid + ':' + day;
-      if (!s.admin && (db.usage[uk] || 0) >= DAILY_AI) return send(429, { error: `Daily analysis limit (${DAILY_AI}) reached. Try again tomorrow.` });
-      db.usage[uk] = (db.usage[uk] || 0) + 1; for (const x of Object.keys(db.usage)) if (!x.endsWith(day)) delete db.usage[x];
-      let g;
-      try { g = await upstream(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': db.geminiKey }, body: raw }, 90000); }
-      catch (e) { db.usage[uk] = Math.max(0, db.usage[uk] - 1); return send(504, { error: e.name === 'TimeoutError' ? 'The analysis took too long. Try again.' : 'Could not reach the analysis service.' }); }
-      if (!g.ok) db.usage[uk] = Math.max(0, (db.usage[uk] || 1) - 1); // a failed call does not use up the user's daily allowance
-      const body = await g.text();
-      if (!g.ok) { let m = ''; try { m = JSON.parse(body)?.error?.message || ''; } catch {} return send(g.status === 429 ? 429 : 502, { error: m || 'The analysis service returned an error (' + g.status + ').' }); }
-      res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); return res.end(body);
-    }
+    if (u.startsWith('/gemini/')) return send(410, { error: 'AI analysis was removed' });
     send(404, { error: 'Not found' });
   } catch (e) { send(400, { error: e.message }); }
 }).listen(PORT, () => { globalThis.__CR = { alerts, db: () => db }; });

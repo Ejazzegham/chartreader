@@ -165,7 +165,7 @@ export default function About() {
           </View>
           <Text style={{ color: '#B8C7E6', fontSize: 12.5, lineHeight: 19 }}>{x.footBlurb}</Text>
         </View>
-        {col(x.colQuick, [[t('tabHome'), () => setTab(0)], [t('tabAnalyze'), () => setTab(1)], [t('tabMarkets'), () => setTab(2)], [t('tabJournal'), () => setTab(3)], [t('tabTools'), () => setTab(4)]])}
+        {col(x.colQuick, [[t('tabHome'), () => setTab(0)], [t('tabMarkets'), () => setTab(2)], [t('tabJournal'), () => setTab(3)], [t('tabTools'), () => setTab(4)]])}
         {col(x.colMarkets, ['Forex', 'Crypto', 'Metals', 'Deriv', 'Indices'].map((m) => [m, () => setTab(2)] as [string, () => void]))}
         {col(x.colSupport, [[x.helpCenter, () => setTab(14)], [c.contactTitle, () => mail()], [t('tabSettings'), () => setTab(6)]])}
         <View style={{ gap: 8, width: wide ? 230 : '100%', maxWidth: 300 } as any}>
