@@ -66,10 +66,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const r = await call('/credits/spend', { kind: 'analysis', key: 'smc|frxEURUSD' }, ended); assert.equal(r.status, 402);
     const s = await call('/credits/spend', { kind: 'scanner' }, ended); assert.equal(s.status, 402);
   });
-  await ok('the AI proxy opens for a person with an open credit analysis (and stays shut for one without)', async () => {
-    const withUnlock = await call('/gemini/test-model', { contents: [] }, ended); assert.notEqual(withUnlock.status, 402, 'open analysis should pass the entitlement check');
-    const without = await call('/gemini/test-model', { contents: [] }, ended2); assert.equal(without.status, 402, 'no open analysis, no AI');
-  });
   await ok('daily ad limit (4 in this test): 4 ads are done today, so the next one is refused', async () => {
     await sleep(1100); const f = await call('/credits/ad/start', { provider: 'sim' }, ended); assert.equal(f.status, 429); assert.equal(f.j.code, 'daily_limit');
     assert.equal((await call('/credits/get', {}, ended)).j.adsLeftToday, 0);

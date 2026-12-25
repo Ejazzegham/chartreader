@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, TextInput } from 'react-native';
 import SignupMap from './SignupMap';
 import Svg, { Path, Defs, LinearGradient as SvgGrad, Stop } from 'react-native-svg';
@@ -259,7 +259,6 @@ function Hero({ w, go }: { w: number; go: (t: number) => void }) {
             <ChartHeader s={s} sub={d.tf === '60' ? '1 minute' : TFB.find((x) => x[0] === d.tf)?.[1]} onPick={(id) => setDash({ sym: id, market: groupOf(symOf(id).cat) })} />
             <TfTabs tf={d.tf} set={(k) => setDash({ tf: k })} />
             <FillChart s={s} tf={d.tf} min={280} />
-            {null}
           </Panel>
           <View style={{ width: two ? 280 : '100%', gap: 16 }}>
             <Panel style={{ padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -443,7 +442,6 @@ function Cta({ w, go }: { w: number; go: (t: number) => void }) {
             <Text style={{ color: '#FFFFFF', fontSize: 24, fontWeight: '700', letterSpacing: -0.3 }}>Ready to trade with a plan?</Text>
             <Text style={{ color: '#B4C0D8', fontSize: 14.5, lineHeight: 22, maxWidth: 560 }}>Charts, live market data, paper trading and a journal in one place.</Text>
           </View>
-          {null}
         </View>
       </View>
     </View>
@@ -457,8 +455,6 @@ export default function DesktopHome() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: usePalBg() }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
       <Hero w={w} go={go} />
-      {null}
-      {null}
       <Why w={w} />
       <Members w={w} />
       <Cta w={w} go={go} />

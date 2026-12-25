@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Pressable, ScrollView, TextInput, Platform, Linking } from 'react-native';
+import { View, Text, Pressable, ScrollView, TextInput, Platform } from 'react-native';
 import Modal from '../Modal';
 import { useApp } from '../store';
 import { Screen, Card, Icon } from '../ui';

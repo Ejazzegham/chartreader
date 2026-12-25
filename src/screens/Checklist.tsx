@@ -335,7 +335,6 @@ export default function Checklist() {
       <View style={{ width: 44, height: 44, borderRadius: 6, backgroundColor: '#FFFFFF26', alignItems: 'center', justifyContent: 'center' }}><Icon name="trophy" size={22} color="#FFFFFF" /></View>
       <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '900' }}>Trade with Confidence</Text>
       <Text style={{ color: '#EDE9FE', fontSize: 13, lineHeight: 19 }}>The checklist helps you stay focused, reduce mistakes, and build consistent trading habits.</Text>
-      {null}
     </LinearGradient>
   );
 

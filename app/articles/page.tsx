@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { listArticles, imgUrl, fmtDate } from '../../site/cms';
+import { listArticles, fmtDate } from '../../site/cms';
 import { Header, Footer } from '../../components/cms/Chrome';
 import Grid, { Cover } from '../../components/cms/Grid';
 import PageHero from '../../components/cms/PageHero';

@@ -11,7 +11,7 @@ import {
 } from './forexHours';
 
 // Forex Market Hours: time zone converter (live session cards + 24 hour timeline), best overlaps, how to use, FAQ and a call to action.
-// One body for the website and the phone. It only needs the window width and a callback to open the Analysis page.
+// One body for the website and the phone. It only needs the window width.
 // All times come from src/forexHours.ts, so they follow every city's daylight saving by themselves.
 
 const WEB = Platform.OS === 'web';
@@ -113,7 +113,7 @@ const BULLETS = [
   'Match the pair to its home sessions, for example JPY pairs in Tokyo and EUR pairs in London.',
 ];
 
-export default function ForexHoursBody({ active, w, onAnalysis, onGuide }: { active: boolean; w: number; onAnalysis: (method?: string) => void; onGuide?: () => void }) {
+export default function ForexHoursBody({ active, w, onGuide }: { active: boolean; w: number; onGuide?: () => void }) {
   const P = useFxPal(), th = P.th;
   const [tzId, setTzId] = useState('local');
   const [h24, setH24] = useState(false);
@@ -328,21 +328,6 @@ export default function ForexHoursBody({ active, w, onAnalysis, onGuide }: { act
         </View>
       </Box>
 
-      {/* call to action */}
-      <View style={[{ padding: 22, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 18 }, noteSurface(th, P.blue)]}>
-        <View style={{ flex: 1, minWidth: 240, gap: 4 }}>
-          <Text style={{ color: P.head, fontSize: 20, fontWeight: '900' }}>Trade when the market is moving</Text>
-          <Text style={{ color: P.body, fontSize: 13.5, lineHeight: 20, maxWidth: 560 }}>Pick the hours that suit you, then analyze a pair from a session that is open. Looking for ICT killzones? They are part of the ICT analysis.</Text>
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          <Pressable accessibilityRole="button" onPress={() => onAnalysis()} style={((s: any) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 48, paddingHorizontal: 24, borderRadius: 6, backgroundColor: P.blue, opacity: s.hovered ? 0.92 : 1, ...hand })) as any}>
-            <Icon name="stats-chart" size={16} color={th.onAccent} /><Text style={{ color: th.onAccent, fontSize: 14.5, fontWeight: '700' }}>Open Analysis</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => onAnalysis('ict')} style={((s: any) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 48, paddingHorizontal: 22, borderRadius: 6, borderWidth: 1.5, borderColor: P.blue + '66', backgroundColor: s.hovered ? P.soft : 'transparent', ...hand })) as any}>
-            <Text style={{ color: P.blue, fontSize: 14.5, fontWeight: '700' }}>ICT Killzones</Text><Icon name="arrow-forward" size={16} color={P.blue} />
-          </Pressable>
-        </View>
-      </View>
     </View>
   );
 }

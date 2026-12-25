@@ -12,7 +12,7 @@ import { PageFooter } from '../SiteFooter';
 import { useRealWindow, SITE_MAX } from '../win';
 import { SYMBOLS, EXTRA, db, quotes, setWatch, useFeed, symOf, TFS, chg, priceDec, loadCrypto, toggleFav, isClosed } from '../markets';
 import { futAligned } from '../fallback';
-import { perPoint, usdPerQuote, lotUnits, lotSpec, parseLots, lotsError, fmtLots } from '../lots';
+import { perPoint, lotSpec, parseLots, lotsError, fmtLots } from '../lots';
 import { totalPnl, floating, Position } from '../positions';
 import { bookedMoney, openMoney } from '../trades';
 import { manualTarget, MANUAL_TAB } from '../manualTarget';

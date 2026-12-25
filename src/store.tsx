@@ -16,7 +16,6 @@ import { initPush, registerPush, unregisterPush, setBadge, onPushEvent, PushStat
 import { notifTarget, NotifData } from './notifTarget';
 import { Signal, Desk, DESK0, Ev, CloseSetup, step, closeNow, partialClose as partialClosePos, isDuplicate, isOldDemoDesk, liveOpposite, dropOpposite, reconcile, dedupeTrades, Skipped, isSkipped, pruneSkipped, liveSame, wasTaken, TAKEN_HOURS, money, stopAtBE } from './trades';
 import { Position, Closed, openPosition as newPosition, closeLots, setLevels as setPosLevels, toBreakEven as posBreakEven, stepPosition } from './positions';
-import { NAV } from './nav';
 import { useCreditEngine, CreditsApi } from './creditsEngine';
 import { Vibration, AppState, Platform } from 'react-native';
 import { tabForPath, pathForTab } from '../site/routes';

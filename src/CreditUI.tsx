@@ -11,7 +11,7 @@ import * as L from './license';
 //   <CreditBar />          the thin status bar at the top of Analysis for people without premium access.
 //   <LockedAnalysis ... /> the card that stands in front of a method + pair until 1 credit is used.
 // Google Play: a build that must not point people to outside payments (STORE_BUILD) hides the "Premium" buttons.
-const STORE = !!(L as any).STORE_BUILD;
+const STORE = L.STORE_BUILD;
 const PREMIUM_TAB = 16; // the Paper Trade page: it shows the plans / payment page to anybody without access
 
 function Segments({ done, total, color, off }: { done: number; total: number; color: string; off: string }) {

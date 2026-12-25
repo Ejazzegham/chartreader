@@ -6,7 +6,7 @@ import { LinearGradient } from '../FlatGradient';
 import { useApp } from '../store';
 import { Screen, Card, Body, Icon, IconTile, SectionHeader, Badge } from '../ui';
 import { useFeed, chg, nameOf, setWatch, symOf, Sym, SYMBOLS } from '../markets';
-import { Sessions, SymbolSheet } from '../MarketWidgets';
+import { SymbolSheet } from '../MarketWidgets';
 import EquityCurve from '../Equity';
 import NewsBanner from '../NewsBanner';
 import GuardBanner from '../Guard';
@@ -14,8 +14,6 @@ import AdminAccess from '../AdminAccess';
 import { totalR, money, todayPnl } from '../trades';
 import { totalPnl } from '../positions';
 import { MANUAL_TAB } from '../manualTarget';
-import { NAV } from '../nav';
-import { CONTENT } from '../guideContent';
 
 const MAJORS = ['cryBTCUSD', 'cryETHUSD', 'frxXAUUSD', 'frxXAGUSD', 'frxEURUSD', 'frxGBPUSD', 'frxUSDJPY', 'frxUSDCAD'];
 const TIPS = [
@@ -136,7 +134,6 @@ function PhoneHome() {
         })()}
 
         {/* ---------- hero ---------- */}
-        {null}
 
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {stat('trophy-outline', t('statWinRate'), `${rate}%`, th.accent)}
@@ -270,7 +267,6 @@ function PhoneHome() {
         {/* ---------- pro tools ---------- */}
         <SectionHeader title={t('navProTools').charAt(0) + t('navProTools').slice(1).toLowerCase()} icon="diamond-outline" />
 
-        {null}
 
         <Pressable onPress={() => setTab(2)} style={({ pressed }) => ({ opacity: pressed ? 0.92 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] })}>
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 }}>
@@ -298,11 +294,8 @@ function PhoneHome() {
           </View>
         ))}
 
-        {null}
 
         {/* ---------- how to use ---------- */}
-        {null}
-        {null}
 
         {/* ---------- shortcuts ---------- */}
         <SectionHeader title={t('quick')} icon="flash-outline" />

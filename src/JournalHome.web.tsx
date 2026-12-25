@@ -349,7 +349,6 @@ export default function JournalHome({ active, px, onTake, onManage, settings, sh
           <StatusChip text={s.armed ? 'Waiting' : price ? 'Active' : 'Pending'} color={s.armed ? th.gold : price ? th.buy : P.body} />
         </View>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          {null}
           <Btn2 label="Take trade" solid onPress={() => onTake(s.id)} />
           <Btn2 label="Skip" tone={th.sell} onPress={() => skipSetup(s)} />
         </View>

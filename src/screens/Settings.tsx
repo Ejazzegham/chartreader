@@ -5,11 +5,9 @@ import { shareText } from '../dialog';
 
 import Modal from '../Modal';
 import { useApp } from '../store';
-import { capitalOf, parseStart } from '../demoAccount';
 import { Screen, Field, Dim, Btn, Segment, Icon, confirmAction, AppHeader, HeroBanner } from '../ui';
 import { useWindowDimensions, useLayout } from '../win';
 import { auth } from '../firebase';
-import { TFS } from '../markets';
 import { THEMES, STYLES, themeId, themeLabel } from '../theme';
 import { LANGS } from '../i18n';
 import { PAY, PLANS, getServer, setServer, pushTest, APP_DOWNLOAD_URL } from '../license';

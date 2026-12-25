@@ -1,5 +1,5 @@
 import type { Article } from './articles';
-import { pic, cover, slugs, rel, WARN } from './ict-shared';
+import { pic, cover, slugs, rel } from './ict-shared';
 import { ICT_01 } from './ict-lesson-01';
 
 export const ICT_1: Article[] = [

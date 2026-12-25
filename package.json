@@ -9,12 +9,9 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "expo:start": "expo start",
-    "expo:android": "expo start --android",
-    "build:server": "node worker/scripts/build-analysis.js",
-    "backtest": "node worker/scripts/backtest.js"
+    "expo:android": "expo start --android"
   },
   "dependencies": {
-    "@expo/metro-runtime": "~57.0.16",
     "@expo/vector-icons": "~15.1.1",
     "@react-native-async-storage/async-storage": "~3.1.1",
     "@react-native-google-signin/google-signin": "^16.1.5",
