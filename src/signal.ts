@@ -3,6 +3,10 @@ import type { Candle } from './markets';
 import { atr, atrSeries } from './ta';
 import { structure } from './candleRead';
 import { trend } from './proAnalysis';
+import { spikeBlock } from './spike';
+
+// Stop size in ATR and the largest spread allowed, as a share of the stop. Tight stops and wide spreads lost the most in back tests.
+const MIN_STOP = 2.5, MAX_STOP = 4, MAX_SPREAD = 0.1;
 
 export type Zone = { lo: number; hi: number; t: number };
 export type Zones = Record<'demand' | 'supply' | 'bullOb' | 'bearOb' | 'bullFvg' | 'bearFvg', Zone | null>;
@@ -68,7 +72,7 @@ export function grade(s: Setup): string {
 
 // Every rule must pass, otherwise there is no trade. Zones come from the SAME candles the chart shows (c);
 // t1 / t2 are the higher timeframes. `now` (seconds) rejects a closed market or an old feed.
-export function build(c: Candle[], t1: Candle[], t2: Candle[], gran: number, now = Date.now() / 1000): { setup: Setup | null; checks: Check[]; dir: 1 | -1 | 0 } {
+export function build(c: Candle[], t1: Candle[], t2: Candle[], gran: number, now = Date.now() / 1000, market: { symbol?: string; spread?: number } = {}): { setup: Setup | null; checks: Check[]; dir: 1 | -1 | 0 } {
   const checks: Check[] = [];
   if (c.length < 60 || t1.length < 50 || t2.length < 50) return { setup: null, checks, dir: 0 };
   const dir = trend(t1), same = dir !== 0 && trend(t2) === dir;
@@ -78,7 +82,10 @@ export function build(c: Candle[], t1: Candle[], t2: Candle[], gran: number, now
   const last = c[c.length - 1], live = now - last.t < Math.max(3600, gran * 2);
   checks.push({ ok: live, text: live ? 'Market is open and prices are live' : 'Market is closed or prices are old' });
   if (!live) return no();
-  const side = dir as 1 | -1, z = zonesOf(c), zh = zonesOf(t1), a = atr(c.slice(0, -1)), price = last.c;
+  const side = dir as 1 | -1;
+  const blocked = spikeBlock(market.symbol ?? '', side > 0 ? 'buy' : 'sell');
+  if (blocked) { checks.push({ ok: false, text: blocked }); return no(); }
+  const z = zonesOf(c), zh = zonesOf(t1), a = atr(c.slice(0, -1)), price = last.c;
   const found = (side > 0 ? [z.bullOb, z.demand, z.bullFvg] : [z.bearOb, z.supply, z.bearFvg])
     .filter((q) => !!q && (side > 0 ? last.l > q.hi : last.h < q.lo)) as Zone[]; // the forming candle has not tapped it
   checks.push({ ok: found.length > 0, text: found.length ? 'Fresh order block, FVG or demand / supply zone on this timeframe' : 'No fresh zone in the trend direction on this timeframe' });
@@ -86,18 +93,20 @@ export function build(c: Candle[], t1: Candle[], t2: Candle[], gran: number, now
   const against = (side > 0 ? [z.supply, z.bearOb, zh.supply, zh.bearOb] : [z.demand, z.bullOb, zh.demand, zh.bullOb]).filter(Boolean) as Zone[];
   const plans = found.sort((p, q) => (side > 0 ? q.hi - p.hi : p.lo - q.lo)).map((zone) => {
     const entry = side > 0 ? zone.hi : zone.lo, far = side > 0 ? zone.lo : zone.hi;
-    const risk = Math.max(Math.abs(entry - far) + a * 0.25, a * 0.8), sl = entry - side * risk;
+    const risk = Math.max(Math.abs(entry - far) + a * 0.25, a * MIN_STOP), sl = entry - side * risk;
     const near = side * (price - entry) > 0 && Math.abs(price - entry) <= risk * 1.5; // TP1 is 2 risks away: further out, the move already happened
-    const sized = risk <= a * 2.5;
+    const sized = risk <= a * MAX_STOP;
+    const cheap = (market.spread ?? 0) <= risk * MAX_SPREAD; // unknown spread passes
     const room = against.every((o) => { const d = side * ((side > 0 ? o.lo : o.hi) - entry); return d < 0 || d >= risk * 2; });
-    return { zone, entry, sl, risk, near, sized, room };
+    return { zone, entry, sl, risk, near, sized, cheap, room };
   });
   // the closest zone that passes everything; if none does, explain why the closest one failed
-  const p = plans.find((q) => q.near && q.sized && q.room) ?? plans[0];
+  const p = plans.find((q) => q.near && q.sized && q.cheap && q.room) ?? plans[0];
   checks.push({ ok: p.near, text: p.near ? 'Price is close enough to the zone' : 'Price is too far from the zone' });
   checks.push({ ok: p.sized, text: p.sized ? 'Stop size is normal for this market' : 'Zone is too wide, stop would be too big' });
+  checks.push({ ok: p.cheap, text: p.cheap ? 'Spread is small compared with the stop' : 'Spread is too big for this stop' });
   checks.push({ ok: p.room, text: p.room ? 'Room for at least 1:2 before the opposite zone' : 'Opposite zone is closer than 1:2' });
-  if (!p.near || !p.sized || !p.room) return no();
+  if (!p.near || !p.sized || !p.cheap || !p.room) return no();
   const { entry, sl, risk, zone } = p;
   return { setup: { side, t: c[c.length - 2].t, zt: zone.t, zlo: zone.lo, zhi: zone.hi, entry, sl, tp1: entry + side * risk * 2, tp2: entry + side * risk * 3, status: 'waiting', tp1Hit: false, extra: confluence(c.slice(0, -1), zone, side, entry) }, checks, dir };
 }

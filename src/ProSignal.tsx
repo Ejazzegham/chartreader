@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useApp } from './store';
-import { TFS, watchCandles, Candle, symOf } from './markets';
+import { TFS, watchCandles, Candle, symOf, spreadOf } from './markets';
 import { trend } from './proAnalysis';
 import { build, track, zonesOf, isOpen, grade, HIGHER, Setup, Zone } from './signal';
 import { read } from './candleRead';
@@ -11,7 +11,7 @@ import { read } from './candleRead';
 export function useProSignal(symId: string, tf = '900', reload = 0) {
   const [feed, setFeed] = useState<{ sym: string; d: Record<string, Candle[]> }>({ sym: symId, d: {} });
   const [saved, setSaved] = useState<{ key: string; s: Setup | null } | null>(null);
-  const key = `pro_sig_v2:${symId}:${tf}`; // each timeframe keeps its own setup
+  const key = `pro_sig_v3:${symId}:${tf}`; // each timeframe keeps its own setup
   useEffect(() => {
     let off = false;
     setFeed({ sym: symId, d: {} });
@@ -25,7 +25,8 @@ export function useProSignal(symId: string, tf = '900', reload = 0) {
   }, [key]);
   const data = feed.sym === symId ? feed.d : {};
   const c = data[tf] ?? [], [h1, h2] = HIGHER[tf] ?? HIGHER['900'];
-  const fresh = useMemo(() => build(c, data[h1] ?? [], data[h2] ?? [], +tf), [data[tf], data[h1], data[h2], tf]);
+  const spread = spreadOf(symId)?.abs;
+  const fresh = useMemo(() => build(c, data[h1] ?? [], data[h2] ?? [], +tf, Date.now() / 1000, { symbol: symId, spread }), [data[tf], data[h1], data[h2], tf, symId, spread]);
   const zones = useMemo(() => TFS.map((f) => ({ ...f, trend: data[f.k] ? trend(data[f.k]) : null, z: data[f.k] ? zonesOf(data[f.k]) : null, r: data[f.k] ? read(data[f.k]) : null })), [feed]);
   const ready = saved?.key === key;
   let setup = ready && saved!.s ? track(saved!.s, c, +tf) : null;
