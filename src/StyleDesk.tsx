@@ -1,13 +1,14 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { useApp } from './store';
 import IndicatorChart from './IndicatorChart';
-import { TFS } from './markets';
+import { TFS, spreadOf } from './markets';
 import { trend } from './proAnalysis';
 import { scalp, ScalpTrade, HOLD } from './scalp';
 import { spikeBlock } from './spike';
-import { isOpen } from './signal';
-import { ProSig, signalTitle, signalZones } from './ProSignal';
+import { isOpen, replay, HIGHER, Setup } from './signal';
+import { TradeDraw } from './TradeLayer';
+import { ProSig, signalTitle } from './ProSignal';
 
 const DESKS = [
   { name: 'Scalping', sub: 'Trades last minutes', tfs: ['60', '300'] },
@@ -37,7 +38,10 @@ function tested(id: string, tf: string, synthetic: boolean) {
   const g = FX.includes(id) ? 0 : id === 'cryBTCUSD' ? 1 : id === 'frxWTI' ? 2 : -1;
   return g < 0 || !AVG[tf] ? 'This signal has not been tested on this market and timeframe.' : `Past testing (${['forex and gold', 'Bitcoin', 'oil'][g]}): ${AVG[tf][g]} per trade. R is the amount risked.`;
 }
-const RESULT: Record<ScalpTrade['status'], string> = { open: 'Open', won: 'Won', lost: 'Lost', timeout: 'Closed on time' };
+const RESULT: Record<ScalpTrade['status'], string> = { open: 'Open', won: 'Won', lost: 'Lost', timeout: 'Closed on time', be: 'Break-even' };
+const ENDED: Partial<Record<Setup['status'], string>> = { won: 'Won', lost: 'Lost', be: 'Break-even', active: 'Open', waiting: 'Waiting for entry' };
+const fromScalp = (t: ScalpTrade): TradeDraw => ({ t0: t.t, side: t.side, entry: t.entry, sl: t.sl, tps: [t.tp], arm: t.arm, beT: t.beT, endT: t.endT, end: t.end, result: RESULT[t.status], filled: true, poi: t.poi });
+const fromZone = (s: Setup): TradeDraw => ({ t0: s.fillT ?? s.t, side: s.side, entry: s.entry, sl: s.sl, tps: [s.tp1, s.tp2], arm: s.tp1, beT: s.beT, endT: s.endT, end: s.end, result: ENDED[s.status] ?? '', filled: s.status !== 'waiting', poi: s.zlo === undefined ? undefined : { lo: s.zlo, hi: s.zhi!, t: s.zt } });
 
 export function StyleDesk({ p, tf, setTf, width }: { p: ProSig; tf: string; setTf: (k: string) => void; width: number }) {
   const { th } = useApp();
@@ -46,21 +50,37 @@ export function StyleDesk({ p, tf, setTf, width }: { p: ProSig; tf: string; setT
   const text = { color: th.text, fontSize: 13 }, dim = { color: th.dim, fontSize: 12 }, head = { color: th.text, fontSize: 15, fontWeight: '800' as const };
   const card = { backgroundColor: th.panel, borderColor: th.line, borderWidth: 1, borderRadius: 12, padding: 18, gap: 10 };
 
-  let side = 0, status = '', rows: [string, number][] = [], recent: ScalpTrade[] = [];
+  const [pick, setPick] = useState<number | null>(null); // a past setup the visitor tapped
+  useEffect(() => setPick(null), [p.sym.id, tf]);
+  const [h1, h2] = HIGHER[tf] ?? HIGHER['900'];
+  // past zone setups are rebuilt only when a new candle closes
+  const past = useMemo(() => (quick ? [] : replay(candles, p.data[h1] ?? [], p.data[h2] ?? [], +tf, { symbol: p.sym.id, spread: spreadOf(p.sym.id)?.abs })), [p.sym.id, tf, candles[candles.length - 2]?.t, p.data[h1]?.length, p.data[h2]?.length]);
+
+  let side = 0, status = '', rows: [string, number][] = [], history: TradeDraw[] = [], current: TradeDraw | undefined;
   if (quick) {
     const gran = +tf, all = scalp(candles, gran, tf === '60' ? 'fade' : 'rsi2').filter((t) => !spikeBlock(p.sym.id, t.side > 0 ? 'buy' : 'sell'));
-    recent = all.slice(-5).reverse();
     const t = all[all.length - 1], stale = !candles.length || Date.now() / 1000 - candles[candles.length - 1].t > gran * 3;
     const live = !stale && t?.status === 'open' ? t : null;
+    history = all.slice(-8).map(fromScalp);
+    current = live ? fromScalp(live) : undefined;
     side = live?.side ?? 0;
     status = candles.length < 210 ? 'Loading candles…' : stale ? 'Market is closed or prices are old.' : live ? `Trade open. Close it after ${HOLD - live.held} more candles.` : 'No setup now. Wait for the next one.';
-    if (live) rows = [['Target', live.tp], ['Entry', live.entry], ['Stop', live.sl]];
+    if (live) rows = [['Target', live.tp], ['Entry', live.entry], ['Stop', live.beT ? live.entry : live.sl]];
   } else {
     const s = p.setup && isOpen(p.setup) ? p.setup : null;
+    history = past.filter((x) => ['won', 'lost', 'be'].includes(x.status) && x.t !== s?.t).slice(-8).map(fromZone);
+    current = s ? fromZone(s) : undefined;
+    if (current) history = [...history, current];
     side = s?.side ?? 0;
     status = signalTitle(p);
-    if (s) rows = [['Target 2', s.tp2], ['Target 1', s.tp1], ['Entry', s.entry], ['Stop', s.sl]];
+    if (s) rows = [['Target 2', s.tp2], ['Target 1', s.tp1], ['Entry', s.entry], ['Stop', s.tp1Hit ? s.entry : s.sl]];
   }
+  history.reverse();
+  const chosen = history.find((x) => x.t0 === pick);
+  const shown = chosen ?? current ?? history[0];
+  // a finished setup: cut the chart shortly after its exit so the whole drawing is on screen
+  const cut = shown?.endT ? candles.findIndex((k) => k.t > shown.endT!) : -1;
+  const view = cut > 0 ? candles.slice(0, Math.min(candles.length, cut + 15)) : candles;
   rows.sort((a, b) => b[1] - a[1]);
   const span = rows.length ? rows[0][1] - rows[rows.length - 1][1] : 1;
   const tone = side > 0 ? th.buy : side < 0 ? th.sell : th.dim;
@@ -106,17 +126,26 @@ export function StyleDesk({ p, tf, setTf, width }: { p: ProSig; tf: string; setT
         ))}
         <Text style={dim}>{tested(p.sym.id, tf, p.sym.cat === 'deriv')}</Text>
       </View>
-      {width > 80 && candles.length > 1 && <IndicatorChart data={candles} width={width} dec={p.dec} height={420} gran={+tf} levels={rows.map(([n, price]) => ({ label: n, price, color: paint(n) }))} zones={quick ? [] : signalZones(p, tf, th)} />}
+      {shown && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <Text style={[head, { flex: 1 }]}>{shown === current ? 'Live setup on the chart' : `Past setup on the chart: ${shown.side > 0 ? 'Buy' : 'Sell'}, ${shown.result}`}</Text>
+          {!!chosen && <Pressable accessibilityRole="button" onPress={() => setPick(null)} style={{ borderWidth: 1, borderColor: th.accent, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 }}><Text style={[text, { color: th.accent }]}>Back to latest</Text></Pressable>}
+        </View>
+      )}
+      {!!shown && <Text style={dim}>{`Break-even: move the stop to ${f(shown.entry)} when price reaches ${f(shown.arm)}.`}</Text>}
+      {width > 80 && view.length > 1 && <IndicatorChart key={`${p.sym.id}:${tf}:${shown?.t0}`} data={view} width={width} dec={p.dec} height={460} gran={view === candles ? +tf : undefined} trade={shown} />}
       <View style={card}>
         <Text style={head}>{`${desk.name} setup on ${label(tf)}`}</Text>
         <Text style={dim}>{RULE[tf] ?? 'Enters at an untouched price zone, in the direction of the higher timeframe trend.'}</Text>
-        {quick ? recent.map((t) => (
-          <View key={t.t} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={dim}>{new Date(t.t * 1000).toLocaleTimeString()}</Text>
+        {!!history.length && <Text style={[text, { fontWeight: '700' }]}>Tap a setup to draw it on the chart</Text>}
+        {history.map((t) => (
+          <Pressable key={t.t0} accessibilityRole="button" onPress={() => setPick(t.t0)} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: shown?.t0 === t.t0 ? th.gold : th.line }}>
+            <Text style={dim}>{new Date(t.t0 * 1000).toLocaleString()}</Text>
             <Text style={{ color: t.side > 0 ? th.buy : th.sell, fontSize: 12, fontWeight: '700' }}>{t.side > 0 ? 'Buy' : 'Sell'}</Text>
-            <Text style={dim}>{RESULT[t.status]}</Text>
-          </View>
-        )) : (
+            <Text style={dim}>{t.result}</Text>
+          </Pressable>
+        ))}
+        {!quick && (
           <>
             {!side && p.checks.map((c) => <Text key={c.text} style={{ color: c.ok ? th.buy : th.dim, fontSize: 12.5 }}>{(c.ok ? '✓  ' : '○  ') + c.text}</Text>)}
             {desk.tfs.map((k) => {

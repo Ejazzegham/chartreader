@@ -10,8 +10,8 @@ const MIN_STOP = 2.5, MAX_STOP = 4, MAX_SPREAD = 0.1;
 
 export type Zone = { lo: number; hi: number; t: number };
 export type Zones = Record<'demand' | 'supply' | 'bullOb' | 'bearOb' | 'bullFvg' | 'bearFvg', Zone | null>;
-export type Status = 'waiting' | 'active' | 'won' | 'lost' | 'missed' | 'expired' | 'cancelled' | 'stale';
-export type Setup = { side: 1 | -1; t: number; zt: number; entry: number; sl: number; tp1: number; tp2: number; status: Status; tp1Hit: boolean; extra?: Check[]; zlo?: number; zhi?: number };
+export type Status = 'waiting' | 'active' | 'won' | 'lost' | 'missed' | 'expired' | 'cancelled' | 'stale' | 'be';
+export type Setup = { side: 1 | -1; t: number; zt: number; entry: number; sl: number; tp1: number; tp2: number; status: Status; tp1Hit: boolean; fillT?: number; beT?: number; endT?: number; end?: number; extra?: Check[]; zlo?: number; zhi?: number };
 // Entry timeframe -> the two higher timeframes that must agree on direction.
 export const HIGHER: Record<string, [string, string]> = { '60': ['300', '900'], '180': ['900', '3600'], '300': ['900', '3600'], '900': ['3600', '14400'], '1800': ['3600', '14400'], '3600': ['14400', '86400'], '7200': ['14400', '86400'], '14400': ['86400', '86400'], '86400': ['86400', '86400'] };
 export type Check = { ok: boolean; text: string };
@@ -116,17 +116,23 @@ export function build(c: Candle[], t1: Candle[], t2: Candle[], gran: number, now
 export function track(s: Setup, m15: Candle[], gran = 900): Setup {
   if (!isOpen(s) || !m15.length) return s;
   let status: Status = 'waiting', tp1Hit = false;
+  let fillT: number | undefined, beT: number | undefined, endT: number | undefined, end: number | undefined;
   const buy = s.side > 0;
   for (const k of m15) {
     if (k.t <= s.t) continue;
     const best = buy ? k.h : -k.l, worst = buy ? k.l : -k.h, x = (v: number) => s.side * v;
     if (status === 'waiting') {
       if (k.t - s.t > 96 * gran) status = 'expired'; // checked first: an order that is too old can no longer fill
-      else if (worst <= x(s.entry)) status = worst <= x(s.sl) ? 'lost' : 'active';
+      else if (worst <= x(s.entry)) { status = worst <= x(s.sl) ? 'lost' : 'active'; fillT = k.t; if (status === 'lost') { endT = k.t; end = s.sl; } }
       else if (best >= x(s.tp1)) status = 'missed';
     } else {
-      if (worst <= x(s.sl)) status = 'lost';
-      else { if (best >= x(s.tp1)) tp1Hit = true; if (best >= x(s.tp2)) status = 'won'; }
+      // break-even: after TP1 the stop moves to the entry, from the next candle on
+      const stop = tp1Hit ? s.entry : s.sl;
+      if (worst <= x(stop)) { status = tp1Hit ? 'be' : 'lost'; endT = k.t; end = stop; }
+      else {
+        if (!tp1Hit && best >= x(s.tp1)) { tp1Hit = true; beT = k.t; }
+        if (best >= x(s.tp2)) { status = 'won'; endT = k.t; end = s.tp2; }
+      }
     }
     if (status !== 'waiting' && status !== 'active') break;
   }
@@ -136,7 +142,7 @@ export function track(s: Setup, m15: Candle[], gran = 900): Setup {
     const tooOld = m15.length >= 200 && m15[m15.length - 1].t - s.t > 96 * gran;
     return tooOld ? { ...s, status: s.status === 'waiting' ? 'expired' : 'stale' } : s;
   }
-  return { ...s, status, tp1Hit };
+  return { ...s, status, tp1Hit, fillT, beT, endT, end };
 }
 
 // One step in a setup's life: follow the saved one, then drop or replace it. The page and scripts/backtest.ts both use this.
@@ -152,4 +158,21 @@ export function advance(saved: Setup | null, fresh: { setup: Setup | null; dir: 
     if (!setup || done || closer) setup = next;
   }
   return setup;
+}
+
+// Past setups on the loaded candles, built one candle at a time by the same rules (no look-ahead). Used to draw them.
+export function replay(c: Candle[], h1: Candle[], h2: Candle[], gran: number, market: { symbol?: string; spread?: number } = {}): Setup[] {
+  const out: Setup[] = [];
+  let s: Setup | null = null, a = 0, b = 0, view = c;
+  const keep = () => { if (s) { if (out[out.length - 1]?.t === s.t) out[out.length - 1] = s; else out.push(s); } };
+  for (let i = Math.max(60, c.length - 500); i < c.length - 1; i++) {
+    const n = c[i + 1];
+    view = [...c.slice(0, i + 1), { t: n.t, o: n.o, h: n.o, l: n.o, c: n.o }];
+    while (a < h1.length && h1[a].t <= n.t) a++;
+    while (b < h2.length && h2[b].t <= n.t) b++;
+    s = advance(s, build(view, h1.slice(0, a), h2.slice(0, b), gran, n.t, market), view, gran);
+    keep();
+  }
+  if (s) { s = track(s, c, gran); keep(); }
+  return out;
 }

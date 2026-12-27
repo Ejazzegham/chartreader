@@ -28,3 +28,8 @@ ok(advance(mk({ t: late[198].t }), { setup: null, dir: -1 }, late, 900)?.status 
 ok(build([], [], [], 900).setup === null, 'no data, no setup');
 
 if (fails) process.exit(1);
+
+// break-even: TP1 first, then price comes back to the entry
+const be = track(mk({ status: 'active' }), [bar(0, 101, 101, 101, 101), bar(1, 101, 101, 99.8, 100), bar(2, 100, 102.2, 100.5, 102), bar(3, 102, 102, 99.9, 100)]);
+ok(be.status === 'be' && be.end === 100 && be.beT === 1800, 'after TP1 the stop moves to entry');
+if (fails) process.exit(1);

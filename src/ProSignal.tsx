@@ -46,7 +46,7 @@ export function signalTitle(p: ProSig) {
   const s = p.setup;
   if (!s) return p.loading ? 'Loading…' : 'No trade: rules not met';
   const side = s.side > 0 ? 'Buy' : 'Sell', label = TFS.find((f) => f.k === p.tf)?.label ?? '';
-  return `${label}: ` + { waiting: `${side} limit: waiting for entry`, active: `${side} trade active${s.tp1Hit ? ', TP1 hit' : ''}`, won: `${side} closed: TP2 hit`, lost: `${side} closed: stop hit${s.tp1Hit ? ' after TP1' : ''}`, missed: `${side} missed: price left without filling`, expired: `${side} expired without filling`, cancelled: `${side} cancelled: trend turned`, stale: `${side} closed: too old to follow` }[s.status];
+  return `${label}: ` + { waiting: `${side} limit: waiting for entry`, active: `${side} trade active${s.tp1Hit ? ', TP1 hit' : ''}`, won: `${side} closed: TP2 hit`, lost: `${side} closed: stop hit${s.tp1Hit ? ' after TP1' : ''}`, missed: `${side} missed: price left without filling`, expired: `${side} expired without filling`, cancelled: `${side} cancelled: trend turned`, stale: `${side} closed: too old to follow`, be: `${side} closed at break-even after TP1` }[s.status];
 }
 
 export function signalLevels(p: ProSig, th: any) {

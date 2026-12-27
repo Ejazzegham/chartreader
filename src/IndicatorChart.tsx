@@ -25,7 +25,8 @@ const PANE_H = 92;
 
 // Candle chart for the Analysis View: indicators drawn on the price (overlays) and under it (panes). Every one can be switched on or off,
 // and the eye button hides or shows all of them at once without losing the selection.
-export default function IndicatorChart({ data: all, width: fullW, dec, height = 300, levels = [], zones = [], gran, onAlert, tfs, onTf }: { zones?: ZoneBox[]; data: Candle[]; width: number; dec: number; height?: number; levels?: Level[]; gran?: number; onAlert?: (price: number) => void; tfs?: WheelTf[]; onTf?: (k: string) => void }) {
+import { TradeLayer, TradeDraw } from './TradeLayer';
+export default function IndicatorChart({ data: all, width: fullW, dec, height = 300, levels = [], zones = [], trade, gran, onAlert, tfs, onTf }: { trade?: TradeDraw; zones?: ZoneBox[]; data: Candle[]; width: number; dec: number; height?: number; levels?: Level[]; gran?: number; onAlert?: (price: number) => void; tfs?: WheelTf[]; onTf?: (k: string) => void }) {
   const { th } = useApp();
   const [st, setSt] = useState<Saved>(DEFAULT);
   const [panel, setPanel] = useState(false);
@@ -129,7 +130,8 @@ export default function IndicatorChart({ data: all, width: fullW, dec, height = 
   const padR = 62, W = width - padR, s0 = z.start, e0 = z.end, n = z.slots, step = W / n, bw = Math.max(1, step * 0.66);
   const vis = ha.slice(s0, e0), real = all.slice(s0, e0);
   const lv = levels.filter((l) => isFinite(l.price));
-  const { hi, lo } = z.fitY(Math.max(...vis.map((c) => c.h), ...lv.map((l) => l.price)), Math.min(...vis.map((c) => c.l), ...lv.map((l) => l.price)));
+  const extra = trade ? [trade.entry, trade.sl, ...trade.tps] : []; // keep the whole setup in view
+  const { hi, lo } = z.fitY(Math.max(...vis.map((c) => c.h), ...lv.map((l) => l.price), ...extra), Math.min(...vis.map((c) => c.l), ...lv.map((l) => l.price), ...extra));
   const rng = hi - lo || 1, y = (v: number) => 8 + (1 - (v - lo) / rng) * (height - 16);
   const X = (i: number) => (i - s0) * step + step / 2 + z.shift;   // i = index into the FULL arrays (shift = the smooth, fractional scroll)
   const last = all[all.length - 1], lc = last.c >= last.o ? th.buy : th.sell;
@@ -273,6 +275,7 @@ export default function IndicatorChart({ data: all, width: fullW, dec, height = 
               </G>
             );
           })}
+          {trade && <TradeLayer q={trade} data={all} X={X} y={y} W={W} dec={dec} th={th} />}
           {lv.map((l, i) => (
             <G key={`lv${i}`}><Line x1={0} x2={W} y1={y(l.price)} y2={y(l.price)} stroke={l.color} strokeWidth={1.4} strokeDasharray={l.color === th.accent ? undefined : '6 3'} /><Rect x={W + 1} y={y(l.price) - 7.5} width={padR - 2} height={15} rx={4} fill={l.color} /><SvgText x={W + 5} y={y(l.price) + 3.2} fontSize={8.5} fontWeight="800" fill={ink(l.color)}>{l.label} {l.price.toFixed(dec)}</SvgText></G>
           ))}
