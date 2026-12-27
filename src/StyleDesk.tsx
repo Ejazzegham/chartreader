@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { useApp } from './store';
 import IndicatorChart from './IndicatorChart';
@@ -6,9 +6,9 @@ import { TFS, spreadOf } from './markets';
 import { trend } from './proAnalysis';
 import { scalp, ScalpTrade, HOLD } from './scalp';
 import { spikeBlock } from './spike';
-import { isOpen, replay, HIGHER, Setup } from './signal';
+import { isOpen, Setup } from './signal';
 import { TradeDraw } from './TradeLayer';
-import { ProSig, signalTitle } from './ProSignal';
+import type { ProSig } from './ProSignal';
 
 const DESKS = [
   { name: 'Scalping', sub: 'Trades last minutes', tfs: ['60', '300'] },
@@ -50,37 +50,35 @@ export function StyleDesk({ p, tf, setTf, width }: { p: ProSig; tf: string; setT
   const text = { color: th.text, fontSize: 13 }, dim = { color: th.dim, fontSize: 12 }, head = { color: th.text, fontSize: 15, fontWeight: '800' as const };
   const card = { backgroundColor: th.panel, borderColor: th.line, borderWidth: 1, borderRadius: 12, padding: 18, gap: 10 };
 
-  const [pick, setPick] = useState<number | null>(null); // a past setup the visitor tapped
-  useEffect(() => setPick(null), [p.sym.id, tf]);
-  const [h1, h2] = HIGHER[tf] ?? HIGHER['900'];
-  // past zone setups are rebuilt only when a new candle closes
-  const past = useMemo(() => (quick ? [] : replay(candles, p.data[h1] ?? [], p.data[h2] ?? [], +tf, { symbol: p.sym.id, spread: spreadOf(p.sym.id)?.abs })), [p.sym.id, tf, candles[candles.length - 2]?.t, p.data[h1]?.length, p.data[h2]?.length]);
-
-  let side = 0, status = '', rows: [string, number][] = [], history: TradeDraw[] = [], current: TradeDraw | undefined;
+  // only the setup that is live right now is shown and drawn; finished ones disappear
+  const gran = +tf, stale = !candles.length || Date.now() / 1000 - candles[candles.length - 1].t > gran * 3;
+  let side = 0, call = 'Wait', status = 'No setup now. Wait for the next one.', rows: [string, number][] = [], current: TradeDraw | undefined;
   if (quick) {
-    const gran = +tf, all = scalp(candles, gran, tf === '60' ? 'fade' : 'rsi2').filter((t) => !spikeBlock(p.sym.id, t.side > 0 ? 'buy' : 'sell'));
-    const t = all[all.length - 1], stale = !candles.length || Date.now() / 1000 - candles[candles.length - 1].t > gran * 3;
-    const live = !stale && t?.status === 'open' ? t : null;
-    history = all.slice(-8).map(fromScalp);
-    current = live ? fromScalp(live) : undefined;
-    side = live?.side ?? 0;
-    status = candles.length < 210 ? 'Loading candles…' : stale ? 'Market is closed or prices are old.' : live ? `Trade open. Close it after ${HOLD - live.held} more candles.` : 'No setup now. Wait for the next one.';
-    if (live) rows = [['Target', live.tp], ['Entry', live.entry], ['Stop', live.beT ? live.entry : live.sl]];
+    const all = scalp(candles, gran, tf === '60' ? 'fade' : 'rsi2').filter((t) => !spikeBlock(p.sym.id, t.side > 0 ? 'buy' : 'sell'));
+    const t = all[all.length - 1], live = !stale && t?.status === 'open' ? t : null;
+    if (live) {
+      const word = live.side > 0 ? 'Buy' : 'Sell', fresh = live.held <= 1; // only the first candle after the signal is an entry
+      side = live.side;
+      current = fromScalp(live);
+      call = `${word} ${fresh ? 'now' : 'running'}`;
+      status = fresh ? `Enter at market now. Close after ${HOLD} candles if neither level is hit.` : `Already started. Do not enter late. It ends within ${HOLD - live.held} candles.`;
+      rows = [['Target', live.tp], ['Entry', live.entry], ['Stop', live.beT ? live.entry : live.sl]];
+    }
+    if (candles.length < 210) status = 'Loading candles…';
   } else {
-    const s = p.setup && isOpen(p.setup) ? p.setup : null;
-    history = past.filter((x) => ['won', 'lost', 'be'].includes(x.status) && x.t !== s?.t).slice(-8).map(fromZone);
-    current = s ? fromZone(s) : undefined;
-    if (current) history = [...history, current];
-    side = s?.side ?? 0;
-    status = signalTitle(p);
-    if (s) rows = [['Target 2', s.tp2], ['Target 1', s.tp1], ['Entry', s.entry], ['Stop', s.tp1Hit ? s.entry : s.sl]];
+    const x = !stale && p.setup && isOpen(p.setup) ? p.setup : null;
+    if (x) {
+      const word = x.side > 0 ? 'Buy' : 'Sell', waiting = x.status === 'waiting';
+      side = x.side;
+      current = fromZone(x);
+      call = `${word} ${waiting ? 'limit' : 'running'}`;
+      status = waiting ? `Setup ready. Place a ${word.toLowerCase()} limit order at ${f(x.entry)} with this stop and these targets. Cancel it if the setup disappears.`
+        : x.tp1Hit ? 'TP1 reached and the stop is at entry. Do not enter now.' : 'Price already reached the entry. Do not enter late.';
+      rows = [['Target 2', x.tp2], ['Target 1', x.tp1], ['Entry', x.entry], ['Stop', x.tp1Hit ? x.entry : x.sl]];
+    }
+    if (p.loading) status = 'Loading candles…';
   }
-  history.reverse();
-  const chosen = history.find((x) => x.t0 === pick);
-  const shown = chosen ?? current ?? history[0];
-  // a finished setup: cut the chart shortly after its exit so the whole drawing is on screen
-  const cut = shown?.endT ? candles.findIndex((k) => k.t > shown.endT!) : -1;
-  const view = cut > 0 ? candles.slice(0, Math.min(candles.length, cut + 15)) : candles;
+  if (stale && candles.length) status = 'Market is closed or prices are old.';
   rows.sort((a, b) => b[1] - a[1]);
   const span = rows.length ? rows[0][1] - rows[rows.length - 1][1] : 1;
   const tone = side > 0 ? th.buy : side < 0 ? th.sell : th.dim;
@@ -112,7 +110,7 @@ export function StyleDesk({ p, tf, setTf, width }: { p: ProSig; tf: string; setT
       </View>
       <View style={[card, { borderTopWidth: 4, borderTopColor: tone }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-          <Text style={{ color: tone, fontSize: 34, fontWeight: '900' }}>{side > 0 ? 'Buy' : side < 0 ? 'Sell' : 'Wait'}</Text>
+          <Text style={{ color: tone, fontSize: 34, fontWeight: '900' }}>{call}</Text>
           <Text style={[dim, { flex: 1, minWidth: 180 }]}>{status}</Text>
         </View>
         {rows.map(([name, price], i) => (
@@ -126,25 +124,11 @@ export function StyleDesk({ p, tf, setTf, width }: { p: ProSig; tf: string; setT
         ))}
         <Text style={dim}>{tested(p.sym.id, tf, p.sym.cat === 'deriv')}</Text>
       </View>
-      {shown && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-          <Text style={[head, { flex: 1 }]}>{shown === current ? 'Live setup on the chart' : `Past setup on the chart: ${shown.side > 0 ? 'Buy' : 'Sell'}, ${shown.result}`}</Text>
-          {!!chosen && <Pressable accessibilityRole="button" onPress={() => setPick(null)} style={{ borderWidth: 1, borderColor: th.accent, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 }}><Text style={[text, { color: th.accent }]}>Back to latest</Text></Pressable>}
-        </View>
-      )}
-      {!!shown && <Text style={dim}>{`Break-even: move the stop to ${f(shown.entry)} when price reaches ${f(shown.arm)}.`}</Text>}
-      {width > 80 && view.length > 1 && <IndicatorChart key={`${p.sym.id}:${tf}:${shown?.t0}`} data={view} width={width} dec={p.dec} height={460} gran={view === candles ? +tf : undefined} trade={shown} />}
+      {!!current && <Text style={dim}>{`Break-even: move the stop to ${f(current.entry)} when price reaches ${f(current.arm)}.`}</Text>}
+      {width > 80 && candles.length > 1 && <IndicatorChart key={`${p.sym.id}:${tf}`} data={candles} width={width} dec={p.dec} height={460} gran={gran} trade={current} />}
       <View style={card}>
         <Text style={head}>{`${desk.name} setup on ${label(tf)}`}</Text>
         <Text style={dim}>{RULE[tf] ?? 'Enters at an untouched price zone, in the direction of the higher timeframe trend.'}</Text>
-        {!!history.length && <Text style={[text, { fontWeight: '700' }]}>Tap a setup to draw it on the chart</Text>}
-        {history.map((t) => (
-          <Pressable key={t.t0} accessibilityRole="button" onPress={() => setPick(t.t0)} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: shown?.t0 === t.t0 ? th.gold : th.line }}>
-            <Text style={dim}>{new Date(t.t0 * 1000).toLocaleString()}</Text>
-            <Text style={{ color: t.side > 0 ? th.buy : th.sell, fontSize: 12, fontWeight: '700' }}>{t.side > 0 ? 'Buy' : 'Sell'}</Text>
-            <Text style={dim}>{t.result}</Text>
-          </Pressable>
-        ))}
         {!quick && (
           <>
             {!side && p.checks.map((c) => <Text key={c.text} style={{ color: c.ok ? th.buy : th.dim, fontSize: 12.5 }}>{(c.ok ? '✓  ' : '○  ') + c.text}</Text>)}

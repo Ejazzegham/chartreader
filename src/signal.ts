@@ -159,20 +159,3 @@ export function advance(saved: Setup | null, fresh: { setup: Setup | null; dir: 
   }
   return setup;
 }
-
-// Past setups on the loaded candles, built one candle at a time by the same rules (no look-ahead). Used to draw them.
-export function replay(c: Candle[], h1: Candle[], h2: Candle[], gran: number, market: { symbol?: string; spread?: number } = {}): Setup[] {
-  const out: Setup[] = [];
-  let s: Setup | null = null, a = 0, b = 0, view = c;
-  const keep = () => { if (s) { if (out[out.length - 1]?.t === s.t) out[out.length - 1] = s; else out.push(s); } };
-  for (let i = Math.max(60, c.length - 500); i < c.length - 1; i++) {
-    const n = c[i + 1];
-    view = [...c.slice(0, i + 1), { t: n.t, o: n.o, h: n.o, l: n.o, c: n.o }];
-    while (a < h1.length && h1[a].t <= n.t) a++;
-    while (b < h2.length && h2[b].t <= n.t) b++;
-    s = advance(s, build(view, h1.slice(0, a), h2.slice(0, b), gran, n.t, market), view, gran);
-    keep();
-  }
-  if (s) { s = track(s, c, gran); keep(); }
-  return out;
-}

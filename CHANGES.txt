@@ -31,3 +31,6 @@ If you copied src/ScalpCard.tsx from the earlier zip, delete it.
 
 CHART SETUPS
 New: src/TradeLayer.tsx. Changed: src/IndicatorChart.tsx and the analysis files. Break-even is now part of the rules.
+
+LIVE ONLY
+Only the live setup is shown and drawn. Past setups were removed.

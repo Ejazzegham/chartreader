@@ -6,7 +6,8 @@ export type TradeDraw = { t0: number; side: 1 | -1; entry: number; sl: number; t
 // One full setup drawn on the chart: zone (POI), risk and reward areas, entry, stop, targets, break-even and the exit.
 export function TradeLayer({ q, data, X, y, W, dec, th }: { q: TradeDraw; data: { t: number }[]; X: (i: number) => number; y: (v: number) => number; W: number; dec: number; th: any }) {
   const at = (t: number) => { let i = data.length - 1; while (i > 0 && data[i].t > t) i--; return i; };
-  const x0 = Math.max(0, X(at(q.t0))), x1 = q.endT ? X(at(q.endT)) : W, right = Math.min(W, Math.max(x1, x0 + 60));
+  const x0 = Math.max(0, Math.min(X(at(q.t0)), W - 130)), // a new setup still gets a readable width
+    x1 = q.endT ? X(at(q.endT)) : W, right = Math.min(W, Math.max(x1, x0 + 60));
   const area = (a: number, b: number, color: string) => <Rect x={x0} y={Math.min(y(a), y(b))} width={Math.max(0, right - x0)} height={Math.abs(y(a) - y(b))} fill={color + '26'} />;
   const line = (name: string, price: number, color: string, dash?: string) => (
     <G key={name}>
