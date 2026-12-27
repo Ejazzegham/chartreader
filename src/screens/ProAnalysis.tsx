@@ -1,12 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useProSignal, SignalPanel, signalTitle, signalLevels, signalZones } from '../ProSignal';
+import { useProSignal } from '../ProSignal';
+import { StyleDesk } from '../StyleDesk';
 import { View, Text, TextInput, Pressable, ScrollView } from 'react-native';
 import { useApp } from '../store';
 import { Screen, Icon } from '../ui';
-import IndicatorChart from '../IndicatorChart';
-import { SYMBOLS, TFS, Sym, symOf, useFeed, setWatch, chg, isBad, db, toggleFav, refreshWatch } from '../markets';
+import { SYMBOLS, Sym, symOf, useFeed, setWatch, chg, isBad, db, toggleFav, refreshWatch } from '../markets';
 import { Coin } from '../MarketWidgets';
-import { trend } from '../proAnalysis';
 
 const WATCH = 'Watchlist';
 const GROUPS = [WATCH, 'Forex', 'Metals', 'Oil', 'Crypto', 'Deriv', 'Indices'];
@@ -20,7 +19,7 @@ export default function ProAnalysis() {
   const [tab, setTab] = useState(WATCH);
   const picked = useRef(false); // true once the visitor chooses a pair; until then the first watchlist pair is shown
   const { quotes } = useFeed(true);
-  const [tf, setTf] = useState('900');
+  const [tf, setTf] = useState('3600'); // H1: the spread is a much smaller part of the stop than on M15
   const [reload, setReload] = useState(0);
   const [at, setAt] = useState('');
   const p = useProSignal(sym.id, tf, reload);
@@ -41,13 +40,10 @@ export default function ProAnalysis() {
   useEffect(() => { if (!p.loading) setAt(new Date().toLocaleTimeString()); }, [p.loading, sym.id, tf, reload]);
   const choose = (s: Sym) => { picked.current = true; setSym(s); };
   const refresh = () => { refreshWatch(); setReload((n) => n + 1); };
-  const data = p.data, candles = data[tf] || [], last = p.last, d = p.dec;
-  const word = (v: number) => (v > 0 ? 'Up' : v < 0 ? 'Down' : 'Sideways');
-  const colour = (v: number) => ({ color: v > 0 ? th.buy : v < 0 ? th.sell : th.dim });
-  const note = sym.cat === 'deriv' ? 'Synthetic market: prices are random. Levels are for practice only.' : '';
+  const last = p.last, d = p.dec;
   const wide = w >= 900, mainW = wide ? w - 306 : w;
   return (
-    <Screen fx="tradingview" icon="analytics" tag="Markets" title={t('tabProAnalysis')} subtitle="Trend on every timeframe, key zones on the chart and an unproven trade signal.">
+    <Screen fx="tradingview" icon="analytics" tag="Markets" title={t('tabProAnalysis')} subtitle="Scalping, intraday and swing desks with their own signals and setups.">
       <View style={{ gap: 14 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {GROUPS.filter((g) => g === WATCH || all.some((s) => groupOf(s) === g)).map((g) => (
@@ -87,11 +83,9 @@ export default function ProAnalysis() {
                 <Coin s={sym} size={40} />
                 <View style={{ flexGrow: 1 }}>
                   <Text style={[text, { fontSize: 22, fontWeight: '800' }]}>{sym.name}</Text>
-                  <Text style={[{ fontWeight: '700' }, p.setup ? colour(p.setup.side) : dim]}>{signalTitle(p)}</Text>
                 </View>
                 <Text style={[text, { fontSize: 26, fontWeight: '800' }]}>{last ? last.toFixed(d) : '—'}</Text>
               </View>
-              <Text style={dim}>{note}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
                 <Pressable accessibilityRole="button" onPress={refresh} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 16, borderRadius: 6, backgroundColor: th.accent }}>
                   <Icon name="refresh" size={16} color={th.onAccent} />
@@ -100,16 +94,7 @@ export default function ProAnalysis() {
                 <Text style={dim}>{at ? `Last checked ${at}` : ''}</Text>
               </View>
             </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {TFS.map((f) => (
-                <Pressable key={f.k} accessibilityRole="button" onPress={() => setTf(f.k)} style={{ flexGrow: 1, minWidth: 64, padding: 8, alignItems: 'center', borderWidth: 1, borderRadius: 6, backgroundColor: th.panel, borderColor: tf === f.k ? th.accent : th.line }}>
-                  <Text style={[text, { fontWeight: '700' }]}>{f.label}</Text>
-                  <Text style={[colour(trend(data[f.k] || [])), { fontSize: 11 }]}>{data[f.k] ? word(trend(data[f.k])) : '…'}</Text>
-                </Pressable>
-              ))}
-            </View>
-            {mainW > 80 && candles.length > 1 && <IndicatorChart data={candles} width={mainW} dec={d} height={440} levels={signalLevels(p, th)} zones={signalZones(p, tf, th)} gran={+tf} />}
-            <SignalPanel p={p} />
+            <StyleDesk p={p} tf={tf} setTf={setTf} width={mainW} />
           </View>
         </View>
       </View>

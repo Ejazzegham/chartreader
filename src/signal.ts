@@ -10,7 +10,7 @@ const MIN_STOP = 2.5, MAX_STOP = 4, MAX_SPREAD = 0.1;
 
 export type Zone = { lo: number; hi: number; t: number };
 export type Zones = Record<'demand' | 'supply' | 'bullOb' | 'bearOb' | 'bullFvg' | 'bearFvg', Zone | null>;
-export type Status = 'waiting' | 'active' | 'won' | 'lost' | 'missed' | 'expired' | 'cancelled';
+export type Status = 'waiting' | 'active' | 'won' | 'lost' | 'missed' | 'expired' | 'cancelled' | 'stale';
 export type Setup = { side: 1 | -1; t: number; zt: number; entry: number; sl: number; tp1: number; tp2: number; status: Status; tp1Hit: boolean; extra?: Check[]; zlo?: number; zhi?: number };
 // Entry timeframe -> the two higher timeframes that must agree on direction.
 export const HIGHER: Record<string, [string, string]> = { '60': ['300', '900'], '180': ['900', '3600'], '300': ['900', '3600'], '900': ['3600', '14400'], '1800': ['3600', '14400'], '3600': ['14400', '86400'], '7200': ['14400', '86400'], '14400': ['86400', '86400'], '86400': ['86400', '86400'] };
@@ -30,7 +30,7 @@ function bull(c: Candle[]) {
     const a = at[i]; // volatility as it was then, so old zones do not appear and vanish
     const lo = c[i - 1].h, hi = c[i + 1].l;
     if (hi - lo <= a * 0.1) continue; // no fair value gap
-    if (hi <= price && untouched(i + 2, lo)) fvg = nearer({ lo, hi, t: c[i].t }, fvg);
+    if (hi <= price && untouched(i + 2, hi)) fvg = nearer({ lo, hi, t: c[i].t }, fvg); // fresh = price has not come back to the entry edge
     for (let j = i - 1; j >= i - 4; j--) { // order block: last down candle before the move that broke structure
       if (c[j].c >= c[j].o) continue;
       const prior = Math.max(...c.slice(Math.max(0, j - 10), j).map((k) => k.h));
@@ -48,7 +48,8 @@ export function zonesOf(data: Candle[]): Zones {
   return { demand: b.demand, bullOb: b.ob, bullFvg: b.fvg, supply: mirror(s.demand), bearOb: mirror(s.ob), bearFvg: mirror(s.fvg) };
 }
 
-// Extra SMC / ICT evidence for a zone. It grades a setup and never creates one.
+// Extra SMC / ICT context for a zone. It is shown for study only: in replays it did not separate winners from losers,
+// so it never creates, filters or grades a setup.
 function confluence(h1: Candle[], zone: Zone, side: 1 | -1, entry: number): Check[] {
   const c = side > 0 ? h1 : flip(h1), out: Check[] = [];
   const add = (ok: boolean, yes: string, no: string) => out.push({ ok, text: ok ? yes : no });
@@ -64,11 +65,6 @@ function confluence(h1: Candle[], zone: Zone, side: 1 | -1, entry: number): Chec
   }
   return out;
 }
-export function grade(s: Setup): string {
-  if (!s.extra?.length) return '';
-  const r = s.extra.filter((c) => c.ok).length / s.extra.length;
-  return r === 1 ? 'A+' : r >= 0.6 ? 'A' : 'B';
-}
 
 // Every rule must pass, otherwise there is no trade. Zones come from the SAME candles the chart shows (c);
 // t1 / t2 are the higher timeframes. `now` (seconds) rejects a closed market or an old feed.
@@ -76,7 +72,10 @@ export function build(c: Candle[], t1: Candle[], t2: Candle[], gran: number, now
   const checks: Check[] = [];
   if (c.length < 60 || t1.length < 50 || t2.length < 50) return { setup: null, checks, dir: 0 };
   const dir = trend(t1), same = dir !== 0 && trend(t2) === dir;
-  checks.push({ ok: same, text: same ? `Both higher timeframes trend ${dir > 0 ? 'up' : 'down'}` : 'Higher timeframes do not agree on a trend' });
+  const [h1, h2] = HIGHER[String(gran)] ?? HIGHER['900'], way = dir > 0 ? 'up' : 'down';
+  // H4 and D1 have only D1 above them, so do not claim two confirmations there
+  const agree = h1 !== h2 ? `Both higher timeframes trend ${way}` : h1 === String(gran) ? `The D1 trend is ${way} (there is no higher timeframe to confirm it)` : `The D1 trend is ${way} (the only higher timeframe)`;
+  checks.push({ ok: same, text: same ? agree : 'Higher timeframes do not agree on a trend' });
   if (!same) return { setup: null, checks, dir: 0 };
   const no = () => ({ setup: null, checks, dir });
   const last = c[c.length - 1], live = now - last.t < Math.max(3600, gran * 2);
@@ -97,14 +96,16 @@ export function build(c: Candle[], t1: Candle[], t2: Candle[], gran: number, now
     const near = side * (price - entry) > 0 && Math.abs(price - entry) <= risk * 1.5; // TP1 is 2 risks away: further out, the move already happened
     const sized = risk <= a * MAX_STOP;
     const cheap = (market.spread ?? 0) <= risk * MAX_SPREAD; // unknown spread passes
-    const room = against.every((o) => { const d = side * ((side > 0 ? o.lo : o.hi) - entry); return d < 0 || d >= risk * 2; });
+    // an opposite zone must be wholly behind the entry, or at least 2 risks ahead (an entry INSIDE one has no room)
+    const room = against.every((o) => side * ((side > 0 ? o.hi : o.lo) - entry) < 0 || side * ((side > 0 ? o.lo : o.hi) - entry) >= risk * 2);
     return { zone, entry, sl, risk, near, sized, cheap, room };
   });
   // the closest zone that passes everything; if none does, explain why the closest one failed
   const p = plans.find((q) => q.near && q.sized && q.cheap && q.room) ?? plans[0];
   checks.push({ ok: p.near, text: p.near ? 'Price is close enough to the zone' : 'Price is too far from the zone' });
   checks.push({ ok: p.sized, text: p.sized ? 'Stop size is normal for this market' : 'Zone is too wide, stop would be too big' });
-  checks.push({ ok: p.cheap, text: p.cheap ? 'Spread is small compared with the stop' : 'Spread is too big for this stop' });
+  const cost = market.spread ? ` (${Math.round((market.spread / p.risk) * 100)}% of the amount risked)` : ' (spread unknown on this feed)';
+  checks.push({ ok: p.cheap, text: (p.cheap ? 'Spread is small compared with the stop' : 'Spread is too big for this stop') + cost });
   checks.push({ ok: p.room, text: p.room ? 'Room for at least 1:2 before the opposite zone' : 'Opposite zone is closer than 1:2' });
   if (!p.near || !p.sized || !p.cheap || !p.room) return no();
   const { entry, sl, risk, zone } = p;
@@ -120,15 +121,35 @@ export function track(s: Setup, m15: Candle[], gran = 900): Setup {
     if (k.t <= s.t) continue;
     const best = buy ? k.h : -k.l, worst = buy ? k.l : -k.h, x = (v: number) => s.side * v;
     if (status === 'waiting') {
-      if (worst <= x(s.entry)) { status = worst <= x(s.sl) ? 'lost' : 'active'; }
+      if (k.t - s.t > 96 * gran) status = 'expired'; // checked first: an order that is too old can no longer fill
+      else if (worst <= x(s.entry)) status = worst <= x(s.sl) ? 'lost' : 'active';
       else if (best >= x(s.tp1)) status = 'missed';
-      else if (k.t - s.t > 96 * gran) status = 'expired';
     } else {
       if (worst <= x(s.sl)) status = 'lost';
       else { if (best >= x(s.tp1)) tp1Hit = true; if (best >= x(s.tp2)) status = 'won'; }
     }
     if (status !== 'waiting' && status !== 'active') break;
   }
-  if (m15[0].t > s.t) return s; // history no longer reaches back to the setup: leave it as saved
+  if (m15[0].t > s.t) {
+    // The history no longer reaches back to the setup, so its result cannot be known. Close it, or it would block new setups for ever.
+    // A short history (a feed still loading, or a backup feed) proves nothing: leave the setup as saved.
+    const tooOld = m15.length >= 200 && m15[m15.length - 1].t - s.t > 96 * gran;
+    return tooOld ? { ...s, status: s.status === 'waiting' ? 'expired' : 'stale' } : s;
+  }
   return { ...s, status, tp1Hit };
+}
+
+// One step in a setup's life: follow the saved one, then drop or replace it. The page and scripts/backtest.ts both use this.
+export function advance(saved: Setup | null, fresh: { setup: Setup | null; dir: number }, c: Candle[], gran: number): Setup | null {
+  let setup = saved ? track(saved, c, gran) : null;
+  // an unfilled order is dropped when both higher timeframes turn against it
+  if (setup?.status === 'waiting' && fresh.dir === -setup.side) setup = { ...setup, status: 'cancelled' };
+  const next = fresh.setup;
+  if (next) {
+    const done = !!setup && !isOpen(setup) && setup.zt !== next.zt;
+    // price left early and built a newer, closer zone: move the UNFILLED order to it (a filled trade never moves)
+    const closer = setup?.status === 'waiting' && next.side === setup.side && next.zt > setup.zt && next.side * (next.entry - setup.entry) > 0;
+    if (!setup || done || closer) setup = next;
+  }
+  return setup;
 }
