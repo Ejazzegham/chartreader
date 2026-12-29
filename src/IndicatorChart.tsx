@@ -26,7 +26,7 @@ const PANE_H = 92;
 // Candle chart for the Analysis View: indicators drawn on the price (overlays) and under it (panes). Every one can be switched on or off,
 // and the eye button hides or shows all of them at once without losing the selection.
 import { TradeLayer, TradeDraw } from './TradeLayer';
-export default function IndicatorChart({ data: all, width: fullW, dec, height = 300, levels = [], zones = [], trade, gran, onAlert, tfs, onTf }: { trade?: TradeDraw; zones?: ZoneBox[]; data: Candle[]; width: number; dec: number; height?: number; levels?: Level[]; gran?: number; onAlert?: (price: number) => void; tfs?: WheelTf[]; onTf?: (k: string) => void }) {
+export default function IndicatorChart({ data: all, width: fullW, dec, height = 300, levels = [], zones = [], marks = [], trade, gran, onAlert, tfs, onTf }: { marks?: { t: number; p: number; text: string; color: string; t2?: number; p2?: number }[]; trade?: TradeDraw; zones?: ZoneBox[]; data: Candle[]; width: number; dec: number; height?: number; levels?: Level[]; gran?: number; onAlert?: (price: number) => void; tfs?: WheelTf[]; onTf?: (k: string) => void }) {
   const { th } = useApp();
   const [st, setSt] = useState<Saved>(DEFAULT);
   const [panel, setPanel] = useState(false);
@@ -237,6 +237,16 @@ export default function IndicatorChart({ data: all, width: fullW, dec, height = 
           {!!bollFill && <Polygon points={bollFill} fill={C.boll + '14'} />}
 
           <ZoneBoxes zones={zones} data={all} start={s0} step={step} shift={z.shift} W={W} H={height} y={y} />
+          {marks.map((m, i) => {
+            const at = (t: number) => X(all.findIndex((c) => c.t === t)), x = at(m.t), x2 = m.t2 ? at(m.t2) : x;
+            if (x2 < 0 || x > W) return null;
+            return (
+              <G key={`m${i}`}>
+                {m.p2 !== undefined && <Line x1={x} y1={y(m.p)} x2={x2} y2={y(m.p2)} stroke={m.color} strokeWidth={1.2} />}
+                <SvgText x={(x + x2) / 2} y={y(m.p) - 4} textAnchor="middle" fontSize={10} fontWeight="800" fill={m.color}>{m.text}</SvgText>
+              </G>
+            );
+          })}
           {/* price: candles, Heikin Ashi or line */}
           {st.type === 'line' ? (
             <Polyline points={vis.map((c, i) => `${X(s0 + i)},${y(c.c)}`).join(' ')} fill="none" stroke={th.accent} strokeWidth={2} />

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useProSignal } from '../ProSignal';
-import { StyleDesk } from '../StyleDesk';
+import { EngineDesk } from '../EngineDesk';
+
 import { View, Text, TextInput, Pressable, ScrollView } from 'react-native';
 import { useApp } from '../store';
 import { Screen, Icon } from '../ui';
@@ -19,10 +19,7 @@ export default function ProAnalysis() {
   const [tab, setTab] = useState(WATCH);
   const picked = useRef(false); // true once the visitor chooses a pair; until then the first watchlist pair is shown
   const { quotes } = useFeed(true);
-  const [tf, setTf] = useState('3600'); // H1: the spread is a much smaller part of the stop than on M15
   const [reload, setReload] = useState(0);
-  const [at, setAt] = useState('');
-  const p = useProSignal(sym.id, tf, reload);
   const [q, setQ] = useState('');
   const [w, setW] = useState(0);
   const text = { color: th.text }, dim = { color: th.dim, fontSize: 12 };
@@ -37,13 +34,12 @@ export default function ProAnalysis() {
   // every visit to the page starts on the watchlist
   useEffect(() => { if (page === 24) { setTab(WATCH); setQ(''); } }, [page]);
   useEffect(() => { if (!picked.current && db.favs[0]) setSym(symOf(db.favs[0])); }, [db.favs[0]]); // saved favourites load a moment after the page
-  useEffect(() => { if (!p.loading) setAt(new Date().toLocaleTimeString()); }, [p.loading, sym.id, tf, reload]);
   const choose = (s: Sym) => { picked.current = true; setSym(s); };
   const refresh = () => { refreshWatch(); setReload((n) => n + 1); };
-  const last = p.last, d = p.dec;
+  const last = quotes[sym.id]?.price ?? 0, d = quotes[sym.id]?.dec ?? dec(last);
   const wide = w >= 900, mainW = wide ? w - 306 : w;
   return (
-    <Screen fx="tradingview" icon="analytics" tag="Markets" title={t('tabProAnalysis')} subtitle="Scalping, intraday and swing desks with their own signals and setups.">
+    <Screen fx="tradingview" icon="analytics" tag="Markets" title={t('tabProAnalysis')} subtitle="Automatic ICT / SMC analysis drawn on the chart.">
       <View style={{ gap: 14 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {GROUPS.filter((g) => g === WATCH || all.some((s) => groupOf(s) === g)).map((g) => (
@@ -89,12 +85,11 @@ export default function ProAnalysis() {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
                 <Pressable accessibilityRole="button" onPress={refresh} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 16, borderRadius: 6, backgroundColor: th.accent }}>
                   <Icon name="refresh" size={16} color={th.onAccent} />
-                  <Text style={{ color: th.onAccent, fontWeight: '700' }}>{p.loading ? 'Checking…' : 'Refresh analysis'}</Text>
+                  <Text style={{ color: th.onAccent, fontWeight: '700' }}>Refresh analysis</Text>
                 </Pressable>
-                <Text style={dim}>{at ? `Last checked ${at}` : ''}</Text>
               </View>
             </View>
-            <StyleDesk p={p} tf={tf} setTf={setTf} width={mainW} />
+            <EngineDesk symId={sym.id} dec={d} width={mainW} reload={reload} />
           </View>
         </View>
       </View>
