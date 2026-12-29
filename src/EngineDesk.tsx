@@ -3,8 +3,8 @@ import { View, Text, Pressable } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useApp } from './store';
 import IndicatorChart from './IndicatorChart';
-import { Candle, watchCandles } from './markets';
-import { analyze, validate, finished, Setup } from './engine';
+import { Candle, watchCandles, symOf } from './markets';
+import { analyze, validate, spikeStats, finished, Setup } from './engine';
 
 const PROFILES = { Scalping: ['3600', '900', '60'], Intraday: ['14400', '3600', '300'], Swing: ['86400', '14400', '900'] };
 const NAME: Record<string, string> = { '60': 'M1', '300': 'M5', '900': 'M15', '3600': 'H1', '14400': 'H4', '86400': 'D1' };
@@ -27,7 +27,10 @@ export function EngineDesk({ symId, dec, width, reload }: { symId: string; dec: 
 
   const ready = data.key === key && tfs.every((_, i) => (data.d[i]?.length ?? 0) > 60);
   const a = useMemo(() => (ready ? data.d.map(analyze) : null), [data, ready]);
-  const res = a ? validate(symId, a) : null;
+  const full = `${symId} ${symOf(symId).name}`; // the name is what marks Boom / Crash / DEX pairs
+  const res = a ? validate(full, a) : null;
+  const sp = a ? spikeStats(full, a[2].c) : null;
+  const missing = res?.checks.filter((c) => !c.ok).map((c) => c.text.toLowerCase()) ?? [];
   const entryC = data.d[2] ?? [], stale = !ready || Date.now() / 1000 - entryC[entryC.length - 1].t > +tfs[2] * 3;
   const held = locked?.key === key && !(ready && finished(locked.s, entryC)) ? locked.s : null;
   const setup = held ?? (!stale ? res?.setup ?? null : null);
@@ -70,6 +73,10 @@ export function EngineDesk({ symId, dec, width, reload }: { symId: string; dec: 
         {!!x && line('Liquidity', x.sweep ? (x.sweep.side > 0 ? 'Sell-side swept' : 'Buy-side swept') : 'No sweep')}
         {!!res?.poi && line('POI', `${res.poi.kind} ${f(res.poi.lo)} – ${f(res.poi.hi)}`)}
         {!!setup && [line('Entry', f(setup.entry)), line('Stop loss', f(setup.sl)), ...setup.tps.map((v, i) => line(`TP${i + 1}  (1:${(Math.abs(v - setup.entry) / Math.abs(setup.entry - setup.sl)).toFixed(1)})`, f(v)))]}
+        {!!sp && line(`Spikes in last ${sp.sample} ${NAME[tfs[2]]} candles`, `${sp.count}`)}
+        {!!sp && sp.every !== null && line('Average gap', `${sp.every} candles`)}
+        {!!sp && sp.since !== null && line('Since last spike', `${sp.since} candles`)}
+        {!!res && !setup && !stale && <Text style={{ color: th.text, fontSize: 13 }}>{!res.side ? 'No clear trend on the higher timeframes, so there is no trade.' : missing.length ? `A ${res.side > 0 ? 'buy' : 'sell'} is still waiting for: ${missing.join(', ')}.` : 'All checks passed.'}</Text>}
         {!setup && res?.checks.map((c) => <Text key={c.text} style={{ color: c.ok ? th.buy : th.dim, fontSize: 12.5 }}>{(c.ok ? '✓ ' : '○ ') + c.text}</Text>)}
         <Text style={{ color: th.dim, fontSize: 11 }}>Not backtested yet. For study only, not financial advice.</Text>
       </View>

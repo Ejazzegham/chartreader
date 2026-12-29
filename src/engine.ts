@@ -74,6 +74,19 @@ export type Analysis = ReturnType<typeof analyze>;
 export type Setup = { side: 1 | -1; t: number; entry: number; sl: number; tps: number[]; poi: Poi };
 export type Check = { ok: boolean; text: string };
 
+// Boom / Crash (and DEX) statistics from the candles. They describe the past and never predict the next spike.
+export function spikeStats(symbol: string, c: Candle[]) {
+  const side: Dir = spikeBlock(symbol, 'sell') ? 1 : spikeBlock(symbol, 'buy') ? -1 : 0;
+  if (!side || c.length < 60) return null;
+  const moves = c.map((k) => Math.abs(k.c - k.o)).sort((a, b) => a - b), med = moves[moves.length >> 1];
+  const at = c.map((k, i) => ((k.c - k.o) * side > med * 5 ? i : -1)).filter((i) => i >= 0);
+  return {
+    side, count: at.length, sample: c.length,
+    every: at.length > 1 ? Math.round((at[at.length - 1] - at[0]) / (at.length - 1)) : null,
+    since: at.length ? c.length - 1 - at[at.length - 1] : null,
+  };
+}
+
 // frames: [trend, structure / POI, entry]
 export function validate(symbol: string, [h, m, e]: Analysis[]) {
   const side = (h.trend || m.trend) as Dir, last = e.c[e.c.length - 1], price = last.c;
@@ -89,11 +102,18 @@ export function validate(symbol: string, [h, m, e]: Analysis[]) {
   add(!!poi, 'Valid POI found');
   add(!!poi && side * ((poi.lo + poi.hi) / 2 - m.eq) <= 0, side > 0 ? 'POI is in discount' : 'POI is in premium');
   add(e.c.slice(-10).some((k, i) => (k.c - k.o) * side > e.atr * 1.2), 'Displacement candle');
+  const vol = e.c.slice(-30).map((k) => k.v ?? 0);
+  if (vol.every((v) => v > 0)) { // real volume only: synthetic indices have none, so the check is left out
+    const avg = vol.slice(0, 20).reduce((a, v) => a + v, 0) / 20;
+    add(e.c.slice(-10).some((k) => (k.c - k.o) * side > 0 && (k.v ?? 0) > avg * 1.2), 'Volume expansion with the move');
+  }
   add(e.trend === side, 'Entry timeframe BOS / CHoCH');
   const body = Math.abs(last.c - last.o), wick = side > 0 ? Math.min(last.o, last.c) - last.l : last.h - Math.max(last.o, last.c);
   const prev = e.c[e.c.length - 2], engulf = (last.c - last.o) * side > 0 && body > Math.abs(prev.c - prev.o);
   add(!!poi && last.l <= poi.hi && last.h >= poi.lo && (engulf || wick > body * 1.5), 'Retest of POI with rejection candle');
   if (spikeBlock(symbol, side > 0 ? 'buy' : 'sell')) add(false, 'No trades against the spike direction');
+  const sp = spikeStats(symbol, e.c);
+  if (sp) add(sp.since === null || sp.since > 3, 'Cooldown after the last spike is over');
   let setup: Setup | null = null;
   if (poi && checks.every((x) => x.ok)) {
     const entry = price, sl = (side > 0 ? Math.min(poi.lo, last.l) : Math.max(poi.hi, last.h)) - side * e.atr * 0.5;
