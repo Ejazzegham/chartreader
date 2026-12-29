@@ -3,42 +3,44 @@ import { View, Text, Pressable } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useApp } from './store';
 import IndicatorChart from './IndicatorChart';
-import { Candle, watchCandles, symOf } from './markets';
+import { Candle, watchCandles, symOf, TFS } from './markets';
 import { analyze, validate, spikeStats, finished, Setup } from './engine';
 
 const PROFILES = { Scalping: ['3600', '900', '60'], Intraday: ['14400', '3600', '300'], Swing: ['86400', '14400', '900'] };
-const NAME: Record<string, string> = { '60': 'M1', '300': 'M5', '900': 'M15', '3600': 'H1', '14400': 'H4', '86400': 'D1' };
+const NAME: Record<string, string> = Object.fromEntries(TFS.map((t) => [t.k, t.label]));
 const LAYERS = ['Structure', 'Liquidity', 'Zones', 'Trade'] as const;
 
 export function EngineDesk({ symId, dec, width, reload }: { symId: string; dec: number; width: number; reload: number }) {
   const { th } = useApp();
   const [mode, setMode] = useState<keyof typeof PROFILES>('Intraday');
-  const [view, setView] = useState(1);
+  const [view, setView] = useState('3600'); // timeframe on the chart
   const [off, setOff] = useState<string[]>([]);
-  const [data, setData] = useState<{ key: string; d: Candle[][] }>({ key: '', d: [] });
+  const [data, setData] = useState<{ sym: string; d: Record<string, Candle[]> }>({ sym: '', d: {} });
   const [locked, setLocked] = useState<{ key: string; s: Setup } | null>(null);
   const tfs = PROFILES[mode], key = `engine:${symId}:${mode}`;
-  useEffect(() => {
-    const d: Candle[][] = [[], [], []];
-    const stops: any[] = tfs.map((k, i) => watchCandles(symId, +k, (c) => { d[i] = c; setData({ key, d: [...d] }); }, () => {}, undefined, 500));
-    return () => stops.forEach((s) => typeof s === 'function' && s());
-  }, [key, reload]);
+  useEffect(() => { // every timeframe of the pair, so switching is instant
+    const d: Record<string, Candle[]> = {};
+    setData({ sym: symId, d: {} });
+    const stops: any[] = TFS.map((t) => watchCandles(symId, +t.k, (c) => { d[t.k] = c; setData({ sym: symId, d: { ...d } }); }, () => {}, undefined, 500));
+    return () => stops.forEach((x) => typeof x === 'function' && x());
+  }, [symId, reload]);
   useEffect(() => { AsyncStorage.getItem(key).then((v) => v && setLocked({ key, s: JSON.parse(v) })).catch(() => {}); }, [key]);
 
-  const ready = data.key === key && tfs.every((_, i) => (data.d[i]?.length ?? 0) > 60);
-  const a = useMemo(() => (ready ? data.d.map(analyze) : null), [data, ready]);
+  const all = useMemo(() => Object.fromEntries((data.sym === symId ? Object.entries(data.d) : []).filter(([, c]) => c.length > 60).map(([k, c]) => [k, analyze(c)])), [data, symId]);
+  const ready = tfs.every((k) => !!all[k]);
+  const a = ready ? tfs.map((k) => all[k]) : null;
   const full = `${symId} ${symOf(symId).name}`; // the name is what marks Boom / Crash / DEX pairs
   const res = a ? validate(full, a) : null;
   const sp = a ? spikeStats(full, a[2].c) : null;
   const missing = res?.checks.filter((c) => !c.ok).map((c) => c.text.toLowerCase()) ?? [];
-  const entryC = data.d[2] ?? [], stale = !ready || Date.now() / 1000 - entryC[entryC.length - 1].t > +tfs[2] * 3;
+  const entryC = (data.sym === symId && data.d[tfs[2]]) || [], stale = !ready || Date.now() / 1000 - entryC[entryC.length - 1].t > +tfs[2] * 3;
   const held = locked?.key === key && !(ready && finished(locked.s, entryC)) ? locked.s : null;
   const setup = held ?? (!stale ? res?.setup ?? null : null);
   useEffect(() => {
     if (!held && setup && !finished(setup, entryC)) { setLocked({ key, s: setup }); AsyncStorage.setItem(key, JSON.stringify(setup)).catch(() => {}); }
   }, [setup?.t, key]);
 
-  const x = a?.[view], f = (v: number) => v.toFixed(dec), on = (l: string) => !off.includes(l);
+  const x = all[view], shown = (data.sym === symId && data.d[view]) || [], f = (v: number) => v.toFixed(dec), on = (l: string) => !off.includes(l);
   const color = { struct: '#3b82f6', liq: '#f59e0b', bull: th.buy, bear: th.sell };
   const zones = x && on('Zones') ? (['OB', 'FVG', 'IFVG', 'Breaker'] as const).flatMap((kind) => ([1, -1] as const).flatMap((side) => {
     const z = x.pois.filter((p) => p.kind === kind && p.side === side).pop();
@@ -51,21 +53,50 @@ export function EngineDesk({ symId, dec, width, reload }: { symId: string; dec: 
   const marks = x ? x.marks.filter((m) => on(m.color === 'liq' ? 'Liquidity' : 'Structure')).slice(-14).map((m) => ({ ...m, color: color[m.color] })) : [];
 
   const status = !ready ? 'Loading candles…' : held ? 'CONFIRMED' : stale ? 'Market closed or prices are old' : setup ? 'CONFIRMED' : 'WAIT FOR CONFIRMATION';
-  const chip = (label: string, active: boolean, press: () => void) => (
-    <Pressable key={label} accessibilityRole="button" onPress={press} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: active ? th.accent : th.line, backgroundColor: th.panel }}>
-      <Text style={{ color: active ? th.accent : th.dim, fontWeight: '700', fontSize: 12.5 }}>{label}</Text>
-    </Pressable>
-  );
-  const row = { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 };
+  const row = { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, gap: 8 };
+  const caption = { color: th.dim, fontSize: 11, fontWeight: '700' as const, letterSpacing: 0.6 };
+  const tone = (d?: number) => (d === undefined ? th.dim : d > 0 ? th.buy : d < 0 ? th.sell : th.dim);
+  const dot: Record<string, string> = { Structure: color.struct, Liquidity: color.liq, Zones: '#a855f7', Trade: th.buy };
+  const agree = a && res?.side ? a.filter((v) => v.trend === res.side).length : 0;
   const card = { backgroundColor: th.panel, borderColor: th.line, borderWidth: 1, borderRadius: 12, padding: 16, gap: 8 };
   const line = (k: string, v: string) => <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><Text style={{ color: th.dim }}>{k}</Text><Text style={{ color: th.text, fontWeight: '700' }}>{v}</Text></View>;
   const word = (d: number) => (d > 0 ? 'Bullish' : d < 0 ? 'Bearish' : 'Sideways');
   return (
     <View style={{ gap: 12 }}>
-      <View style={row}>{(Object.keys(PROFILES) as (keyof typeof PROFILES)[]).map((m) => chip(m, m === mode, () => setMode(m)))}</View>
-      <View style={row}>{tfs.map((k, i) => chip(`${NAME[k]}  ${a ? word(a[i].trend) : '…'}`, i === view, () => setView(i)))}</View>
-      <View style={row}>{LAYERS.map((l) => chip(l, on(l), () => setOff(on(l) ? [...off, l] : off.filter((o) => o !== l))))}</View>
-      {width > 80 && (data.d[view]?.length ?? 0) > 1 && data.key === key && <IndicatorChart key={`${key}:${view}`} data={data.d[view]} width={width} dec={dec} height={480} gran={+tfs[view]} zones={zones} levels={levels} marks={marks} />}
+      <View style={[card, { padding: 12, gap: 12 }]}>
+        <View style={[row, { justifyContent: 'space-between' }]}>
+          <View style={{ flexDirection: 'row', backgroundColor: th.panel2, borderRadius: 10, padding: 4, gap: 4 }}>
+            {(Object.keys(PROFILES) as (keyof typeof PROFILES)[]).map((m) => (
+              <Pressable key={m} accessibilityRole="tab" accessibilityState={{ selected: m === mode }} onPress={() => { setMode(m); setView(PROFILES[m][1]); }} style={{ paddingVertical: 8, paddingHorizontal: 18, borderRadius: 8, backgroundColor: m === mode ? th.accent : 'transparent' }}>
+                <Text style={{ color: m === mode ? th.onAccent : th.dim, fontWeight: '800', fontSize: 13 }}>{m}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text style={{ color: th.dim, fontSize: 12 }}>{`Analysis: ${tfs.map((k) => NAME[k]).join(' → ')}${res?.side ? `  ·  ${agree}/3 agree` : ''}`}</Text>
+        </View>
+        <Text style={caption}>TIMEFRAME</Text>
+        <View style={[row, { gap: 6 }]}>
+          {TFS.map((t) => {
+            const on1 = t.k === view, d = all[t.k]?.trend;
+            return (
+              <Pressable key={t.k} accessibilityRole="button" accessibilityState={{ selected: on1 }} onPress={() => setView(t.k)} style={{ flexGrow: 1, flexBasis: 64, alignItems: 'center', paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: on1 ? th.accent : th.line, backgroundColor: on1 ? th.panel2 : th.panel }}>
+                <Text style={{ color: on1 ? th.accent : th.text, fontWeight: '800', fontSize: 13 }}>{t.label}</Text>
+                <Text style={{ color: tone(d), fontSize: 11, fontWeight: '700' }}>{d === undefined ? '…' : d > 0 ? '▲ Bull' : d < 0 ? '▼ Bear' : '— Flat'}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <View style={[row, { borderTopWidth: 1, borderTopColor: th.line, paddingTop: 10, gap: 16 }]}>
+          <Text style={caption}>SHOW ON CHART</Text>
+          {LAYERS.map((l) => (
+            <Pressable key={l} accessibilityRole="switch" accessibilityState={{ checked: on(l) }} onPress={() => setOff(on(l) ? [...off, l] : off.filter((o) => o !== l))} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 }}>
+              <View style={{ width: 12, height: 12, borderRadius: 3, borderWidth: 2, borderColor: dot[l], backgroundColor: on(l) ? dot[l] : 'transparent' }} />
+              <Text style={{ color: on(l) ? th.text : th.dim, fontWeight: '700', fontSize: 12.5 }}>{l}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+      {width > 80 && shown.length > 1 && <IndicatorChart key={`${symId}:${view}`} data={shown} width={width} dec={dec} height={480} gran={+view} zones={zones} levels={levels} marks={marks} />}
       <View style={card}>
         <Text style={{ color: setup ? (setup.side > 0 ? th.buy : th.sell) : th.text, fontSize: 22, fontWeight: '900' }}>{setup ? `${setup.side > 0 ? 'BUY' : 'SELL'}: ${status}` : status}</Text>
         {!!a && line('Bias', res?.side ? (res.side > 0 ? 'BUY' : 'SELL') : 'None')}
